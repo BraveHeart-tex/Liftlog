@@ -17,8 +17,8 @@ const commentUrl = `${url}#issuecomment-1`;
 const pushed = 'abc1234';
 
 // A fake `gh` first on PATH that keeps the issue in a state file: edits, comments and close
-// change it, views read it back, and every call is logged. Project calls answer from fixed
-// responses; item-edit stores the Status the next item-list reports.
+// change it, views read it back, and every call is logged. Project GraphQL reads answer from
+// fixed responses; item-edit stores the Status the item read-back reports.
 const fakeGh = `#!/usr/bin/env node
 const { appendFileSync, readFileSync, writeFileSync } = require('node:fs')
 const args = process.argv.slice(2)
@@ -46,12 +46,17 @@ if (key === 'issue view') {
   state.issue.state = 'CLOSED'
   state.issue.stateReason = 'COMPLETED'
   save()
-} else if (key === 'project list') {
-  out({ projects: [{ number: 4, title: 'LiftLog', id: 'PVT_liftlog' }] })
-} else if (key === 'project field-list') {
-  out({ fields: [{ id: 'F_status', name: 'Status', options: [{ id: 'O_progress', name: 'In progress' }, { id: 'O_done', name: 'Done' }] }] })
-} else if (key === 'project item-list') {
-  out({ items: [{ id: 'I_existing', status: state.status, content: { url: '${url}' } }] })
+} else if (key === 'api graphql') {
+  const query = args.find(a => a.startsWith('query=')) ?? ''
+  const content = { number: 42, url: '${url}', repository: { nameWithOwner: 'BraveHeart-tex/Liftlog' } }
+  const fieldValues = { nodes: [{ name: state.status, field: { name: 'Status' } }] }
+  if (query.includes('field(name:')) {
+    out({ data: { user: { projectV2: { id: 'PVT_liftlog', status: { id: 'F_status', options: [{ id: 'O_progress', name: 'In progress' }, { id: 'O_done', name: 'Done' }] }, priority: null } } } })
+  } else if (query.includes('items(')) {
+    out({ data: { user: { projectV2: { items: { nodes: [{ id: 'I_existing', content, fieldValues }] } } } } })
+  } else {
+    out({ data: { node: { project: { id: 'PVT_liftlog' }, content, fieldValues } } })
+  }
 } else if (key === 'project item-edit') {
   state.status = flag('--single-select-option-id') === 'O_done' ? 'Done' : 'In progress'
   save()
@@ -198,7 +203,10 @@ test('posts the evidence with attachments, closes and sets Done, reading each ba
   const sequence = calls.map(
     ({ args }) =>
       args.slice(0, 2).join(' ') +
-      (args[0] === 'issue' && args[1] === 'view' ? ` ${args.at(-1)}` : '')
+      (args[0] === 'issue' && args[1] === 'view' ? ` ${args.at(-1)}` : '') +
+      (args[1] === 'graphql'
+        ? ` ${args[3].includes('field(name:') ? 'project' : args[3].includes('items(') ? 'items' : 'node'}`
+        : '')
   );
   assert.deepEqual(sequence, [
     'issue view number,url,state,body',
@@ -210,12 +218,10 @@ test('posts the evidence with attachments, closes and sets Done, reading each ba
     'issue view comments',
     'issue close',
     'issue view state,stateReason',
-    'project list',
-    'project field-list',
-    'project item-list',
+    'api graphql project',
+    'api graphql items',
     'project item-edit',
-    'project list',
-    'project item-list'
+    'api graphql node'
   ]);
   const comment = calls.find(({ args }) => args[1] === 'comment')!;
   assert.deepEqual(comment.args, [

@@ -27,8 +27,9 @@ reparent an issue, or commit/push docs, without approval of the exact write plan
 1. **Inspect.** Read the issue, comments, blockers, parent/siblings, cited ADRs,
    decisions and doc sections, relevant [glossary](../../../docs/glossary.md) entries
    and nearby code. Identify shipped, stale, duplicated, conflicting or externally
-   owned work. Distinguish missing product decisions from questions answerable by
-   research.
+   owned work; find related and duplicate issues, including legacy IDs, with the
+   LiftLog Project query in [issue tracker](../../../docs/agents/issue-tracker.md#conventions).
+   Distinguish missing product decisions from questions answerable by research.
    _Done when_ each material claim has a current source or an explicit unknown.
 
 2. **Choose depth.** Give a short initial assessment: status, stale findings,

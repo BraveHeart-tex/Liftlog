@@ -4,7 +4,7 @@ import { run, setStatus } from './project-status.mjs';
 
 // Starts work on an issue (docs/tickets.md "Selecting work"): reads the issue and its
 // relations, refuses a closed issue or an open blocker, then sets the issue's LiftLog Project
-// Status to In progress through project-status.mjs. Prints
+// Status to In progress through project-status.mjs, verified on the Project item. Prints
 // { issue, parent, subIssues, blockedBy, base } as JSON.
 const gh = (...args) => JSON.parse(run('gh', args));
 
@@ -50,7 +50,7 @@ try {
   }
 
   const base = run('git', ['rev-parse', 'HEAD']).trim();
-  setStatus(issue.url, 'In progress');
+  setStatus(issue, 'In progress');
   const { number, title, url, body } = issue;
   const comments = raw.comments.map(c => ({
     author: c.author?.login ?? null,

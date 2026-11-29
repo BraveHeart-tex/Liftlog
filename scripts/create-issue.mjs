@@ -2,14 +2,23 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 // Plain Node runs this script, so the @/ alias cannot resolve here.
 // eslint-disable-next-line no-restricted-imports
+import {
+  addItem,
+  findItem,
+  readItemFields,
+  readProject,
+  REPO as repo,
+  selections,
+  writeFields
+} from './project-status.mjs';
+// eslint-disable-next-line no-restricted-imports
 import { lintParent, lintTicket } from './ticket-lint.mjs';
 
-// Creates or resumes one issue under docs/tickets.md. All local inputs and Project
-// metadata are validated before writes. Resume reconciles the same expected specification;
-// it refuses different content rather than turning this into a generic editing command.
-const repo = 'BraveHeart-tex/Liftlog';
-const owner = 'BraveHeart-tex';
-const projectTitle = 'LiftLog';
+// Creates or resumes one issue under docs/tickets.md in the LiftLog Project
+// (project-status.mjs). All local inputs, Project fields and relationship targets are
+// validated before writes; a parent or blocker must already be in the Project. Resume
+// reconciles the same expected specification; it refuses different content rather than
+// turning this into a generic editing command.
 const areaLabels = ['ui', 'data', 'native', 'tooling'];
 const states = [
   'needs-triage',
@@ -163,47 +172,11 @@ try {
   }
 
   unfinished.shift();
-  const project = json(
-    'project',
-    'list',
-    '--owner',
-    owner,
-    '--format',
-    'json',
-    '--limit',
-    '1000'
-  ).projects.find(p => p.title === projectTitle);
-
-  if (!project) {
-    throw new Error(`${projectTitle} Project not found`);
-  }
-
-  const fields = json(
-    'project',
-    'field-list',
-    String(project.number),
-    '--owner',
-    owner,
-    '--format',
-    'json',
-    '--limit',
-    '1000'
-  ).fields;
-  const selections = [
-    ['Status', 'Backlog'],
-    ['Priority', options.priority]
-  ]
-    .filter(([, value]) => value)
-    .map(([name, value]) => {
-      const field = fields.find(f => f.name === name);
-      const option = field?.options?.find(o => o.name === value);
-
-      if (!option) {
-        throw new Error(`Missing Project option ${name}: ${value}`);
-      }
-
-      return { name, value, field: field.id, option: option.id };
-    });
+  const project = readProject();
+  const chosen = selections(project, {
+    Status: 'Backlog',
+    Priority: options.priority
+  });
   const view = ref =>
     json(
       'issue',
@@ -226,6 +199,14 @@ try {
     if (target.pull_request) {
       throw new Error('Relationships must reference issues, not pull requests');
     }
+  }
+
+  const outside = [...targets.keys()].filter(n => !findItem(n));
+
+  if (outside.length) {
+    throw new Error(
+      `Relationship targets not in the LiftLog Project: ${outside.map(n => `#${n}`).join(', ')}`
+    );
   }
 
   unfinished.shift();
@@ -315,60 +296,9 @@ try {
   }
 
   unfinished.shift();
-  let item;
-
-  try {
-    item = json(
-      'project',
-      'item-add',
-      String(project.number),
-      '--owner',
-      owner,
-      '--url',
-      issue.url,
-      '--format',
-      'json'
-    );
-  } catch (error) {
-    // The Project's auto-add workflow can add the issue first; continue with its item.
-    if (!/Content already exists/.test(error.message)) {
-      throw error;
-    }
-
-    item = json(
-      'api',
-      'graphql',
-      '-f',
-      'query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){issue(number:$number){projectItems(first:100){nodes{id project{id}}}}}}',
-      '-f',
-      `owner=${owner}`,
-      '-f',
-      `name=${repo.split('/')[1]}`,
-      '-F',
-      `number=${issue.number}`
-    ).data.repository.issue.projectItems.nodes.find(
-      n => n.project.id === project.id
-    );
-
-    if (!item) {
-      throw error;
-    }
-  }
-
-  for (const selection of selections) {
-    run(
-      'project',
-      'item-edit',
-      '--id',
-      item.id,
-      '--project-id',
-      project.id,
-      '--field-id',
-      selection.field,
-      '--single-select-option-id',
-      selection.option
-    );
-  }
+  // Reuse the item when the Project's auto-add workflow already added the issue.
+  const itemId = findItem(issue.number)?.id ?? addItem(issue);
+  writeFields(project, itemId, chosen);
 
   unfinished.shift();
   saved = view(issue.number);
@@ -384,27 +314,15 @@ try {
     throw new Error('Read-back mismatch: relationships');
   }
 
-  // Query the exact item, avoiding truncated Project item lists.
-  const result = json(
-    'api',
-    'graphql',
-    '-f',
-    `query=query($id:ID!){node(id:$id){... on ProjectV2Item{fieldValues(first:100){nodes{... on ProjectV2ItemFieldSingleSelectValue{name field{... on ProjectV2SingleSelectField{name}}}}}}}}`,
-    '-f',
-    `id=${item.id}`
-  );
-  const actual = result.data.node.fieldValues.nodes;
+  const actual = readItemFields(project, itemId);
 
-  for (const { name, value } of selections) {
-    if (!actual.some(f => f.field?.name === name && f.name === value)) {
+  for (const { name, value } of chosen) {
+    if (actual[name] !== value) {
       throw new Error(`Read-back mismatch: Project ${name}`);
     }
   }
 
-  if (
-    options['parent-ticket'] &&
-    actual.some(f => f.field?.name === 'Priority' && f.name)
-  ) {
+  if (options['parent-ticket'] && actual.Priority) {
     throw new Error('Read-back mismatch: parent ticket has Priority');
   }
 

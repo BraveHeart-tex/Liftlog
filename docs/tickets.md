@@ -10,7 +10,9 @@ change set. Name domain concepts with [glossary](glossary.md) terms.
 
 Use `gh` from the repo root (it targets `BraveHeart-tex/Liftlog`). Issues live in the
 **LiftLog** GitHub Project
-([board](https://github.com/users/BraveHeart-tex/projects/4)), which holds `Status`
+([board](https://github.com/users/BraveHeart-tex/projects/4)), owner `BraveHeart-tex`,
+number `4`, configured in `scripts/project-status.mjs`. It is the source for issue
+discovery ([finding issues](agents/issue-tracker.md#conventions)) and holds `Status`
 (Backlog, To Do, In progress, In review, Done, Canceled) and `Priority` (Urgent, High,
 Medium, Low). Its views: **Next up** (open `ready-for-agent`), **Board** (by Status),
 **Triage** (open `needs-triage`, `needs-info`, `ready-for-human`) and **Roadmap**.
@@ -27,7 +29,7 @@ node scripts/start-issue.mjs <n|url>
 
 It refuses a closed issue or one with an open blocker, naming the reason. Otherwise it
 sets the issue's Project `Status` to In progress (adding the issue to the Project
-first) and prints JSON: the issue with its body and comments, `parent`, `subIssues`,
+first), reads it back from that Project item and prints JSON: the issue with its body and comments, `parent`, `subIssues`,
 `blockedBy`, and the review baseline commit `base`. It needs the `project` scope
 (`gh auth refresh -s project`).
 
@@ -191,12 +193,13 @@ node scripts/create-issue.mjs --title "..." --body-file "$body_file" \
 - Without `--resume`, the command refuses to create an issue whose title matches an
   open issue, writes nothing and reports that issue's number with its `--resume`
   command.
-- When the Project's auto-add workflow adds the issue first, the command continues with
-  that Project item.
-- The command adds the issue to the LiftLog Project, sets Backlog and applicable
-  Priority, then reads back title, exact body, labels, relationships and Project
-  fields. Success prints compact JSON with the number, URL, Status, Priority, labels
-  and verified relationships.
+- Before any write, a `--parent` or `--blocked-by` target must be an issue in the
+  LiftLog Project; the command refuses one outside it and writes nothing.
+- After creating the issue, the command reuses its Project item when the Project's
+  auto-add workflow already added it, otherwise adds it. It sets Backlog and applicable
+  Priority on that item, then reads back title, exact body, labels, relationships and
+  the item's Project fields. Success prints compact JSON with the number, URL, Status,
+  Priority, labels and verified relationships.
 - On failure, it exits non-zero and prints one JSON line on stderr: `error`,
   `unfinished` steps and, once the issue exists, `url` and `resume`. Read that line
   whole; never filter it. Fix the reported cause and rerun the same inputs with

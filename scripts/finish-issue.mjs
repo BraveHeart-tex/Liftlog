@@ -11,13 +11,14 @@ import { join } from 'node:path';
 
 // Plain Node runs this script, so the @/ alias cannot resolve here.
 // eslint-disable-next-line no-restricted-imports
-import { readStatus, run, setStatus } from './project-status.mjs';
+import { run, setStatus } from './project-status.mjs';
 
 // Closes an issue (docs/tickets.md "Closing"), the counterpart to start-issue.mjs. Checks
 // first and writes nothing on refusal: a closed issue, an issue with no criteria, a missing
 // attachment, or an evidence file citing no commit on origin/main. Then ticks every
 // criterion box, posts the evidence comment with its attachments, closes the issue as
-// completed and sets its LiftLog Project Status to Done, reading each write back.
+// completed and sets its LiftLog Project Status to Done, reading each write back; Status is
+// read back from the exact Project item.
 const USAGE =
   'Usage: node scripts/finish-issue.mjs <n> --evidence <file> [--attach <png>...]';
 const UPLOAD = /https:\/\/github\.com\/user-attachments\/[^\s)"']+/g;
@@ -162,12 +163,7 @@ function finish({ ref, evidence, attach }) {
     throw new Error(`Read-back: #${number} is not closed as completed.`);
   }
 
-  setStatus(issue.url, 'Done');
-  const status = readStatus(issue.url);
-
-  if (status !== 'Done') {
-    throw new Error(`Read-back: #${number} Project Status is ${status}.`);
-  }
+  const { Status: status } = setStatus(issue, 'Done');
 
   process.stdout.write(
     `${JSON.stringify(

@@ -28,7 +28,9 @@ afterEach(() =>
 );
 
 // A fake `gh` first on PATH that keeps issue, relationship and Project state in a JSON file,
-// so creation, partial failure and resume run end to end without touching GitHub.
+// so creation, partial failure and resume run end to end without touching GitHub. Project
+// items are keyed by issue number; issues 7, 8 and 9 start in the Project unless `outside`
+// lists them, and `autoAdd` puts each new issue in the Project as GitHub automation would.
 // Runs this Node directly, without an env lookup on each of the file's hundreds of calls.
 const fake = `#!${process.execPath}
 const fs = require('node:fs')
@@ -44,28 +46,39 @@ const key = a.slice(0, 2).join(' ')
 s.seen[key] = (s.seen[key] ?? 0) + 1
 if (s.failAt === key && (!s.failNth || s.failNth === s.seen[key])) fail('injected failure')
 let out = {}
-if (key === 'project list') out = {projects:[{title:'LiftLog',id:'P',number:4}]}
-else if (key === 'project field-list') out = {fields:[
- {name:'Status',id:'S',options:[{name:'Backlog',id:'B'}]},
- {name:'Priority',id:'F',options:['Urgent','High','Medium','Low'].map(name => ({name,id:name}))}]}
-else if (key === 'issue create') {
+const query = a.find(x => x.startsWith('query=')) ?? ''
+const inProject = n => s.items.includes(n) || ([7, 8, 9].includes(n) && !(s.outside ?? []).includes(n))
+const content = n => ({number:n,url:url(n),repository:{nameWithOwner:'BraveHeart-tex/Liftlog'}})
+if (key === 'issue create') {
  const n = s.next++
  s.creates++
  s.issues[n] = {number:n,url:url(n),title:value('--title'),body:fs.readFileSync(value('--body-file'),'utf8'),labels:a.flatMap((x,i) => x === '--label' ? [{name:a[i+1]}] : []),parent:null,blockedBy:{nodes:[]}}
+ if (s.autoAdd) s.items.push(n)
  out = url(n)
 }
 else if (key === 'issue view') out = {...s.issues[a[2]], ...(s.mismatch === 'body' ? {body:'changed'} : {}), ...(s.mismatch === 'labels' ? {labels:[]} : {}), ...(s.mismatch === 'title' ? {title:'changed'} : {}), ...(s.mismatch === 'relationships' ? {parent:{number:999}} : {})}
 else if (key === 'issue edit') s.issues[a[2]].body = fs.readFileSync(value('--body-file'),'utf8')
 else if (key === 'project item-add') {
+ const n = Number(value('--url').split('/').at(-1))
+ s.items.push(n)
  if (s.alreadyInProject) fail('GraphQL: Content already exists in this project (addProjectV2ItemById)')
- out = {id:'I'}
+ out = {id:'I' + n}
 }
 else if (key === 'project item-edit') {
  if (s.fail) fail('injected denial')
  s.fields[value('--field-id')] = value('--single-select-option-id')
 }
-else if (key === 'api graphql' && a.some(x => x.includes('projectItems'))) out = {data:{repository:{issue:{projectItems:{nodes:[{id:'Other',project:{id:'Q'}},{id:'I',project:{id:'P'}}]}}}}}
-else if (key === 'api graphql') out = {data:{node:{fieldValues:{nodes:s.mismatch === 'fields' ? [] : Object.entries(s.fields).map(([key,name]) => ({name:name === 'B' ? 'Backlog':name,field:{name:key === 'S' ? 'Status':'Priority'}}))}}}}
+else if (key === 'api graphql' && query.includes('field(name:')) out = {data:{user:{projectV2:{id:'P',
+ status:{id:'S',options:[{name:'Backlog',id:'B'}]},
+ priority:{id:'F',options:['Urgent','High','Medium','Low'].map(name => ({name,id:name}))}}}}}
+else if (key === 'api graphql' && query.includes('items(')) {
+ const n = Number(a.find(x => x.startsWith('filter=')).split('#').at(-1))
+ out = {data:{user:{projectV2:{items:{nodes:inProject(n) ? [{id:'I' + n,content:content(n),fieldValues:{nodes:[]}}] : []}}}}}
+}
+else if (key === 'api graphql') {
+ const n = Number(a.find(x => x.startsWith('id=')).slice(4))
+ out = {data:{node:{project:{id:'P'},content:content(n),fieldValues:{nodes:s.mismatch === 'fields' ? [] : Object.entries(s.fields).map(([key,name]) => ({name:name === 'B' ? 'Backlog':name,field:{name:key === 'S' ? 'Status':'Priority'}}))}}}}
+}
 else if (a[0] === 'api') {
  const endpoint = a.find(x => x.startsWith('repos/'))
  const parts = endpoint.split('?')[0].split('/')
@@ -113,6 +126,7 @@ type State = {
   creates: number;
   fields: Record<string, string>;
   issues: Record<string, Issue>;
+  items: number[];
 };
 
 // macOS scans each new executable on its first run, for about 300 ms, so the fake `gh` is
@@ -146,6 +160,7 @@ function harness() {
       creates: 0,
       fields: {},
       issues: {},
+      items: [],
       next: 42,
       seen: {}
     })
@@ -376,7 +391,7 @@ for (const flag of ['--parent', '--blocked-by', '--resume']) {
 test('resume diagnostics retain identity even when metadata discovery fails', () => {
   const h = harness();
   assert.equal(h.invoke().status, 0);
-  h.patch({ failAt: 'project list' });
+  h.patch({ failAt: 'api graphql' });
   const result = h.invoke(['--resume', '42']);
   assert.equal(result.status, 1);
   assert.ok(result.stderr.includes(issueUrl));
@@ -424,16 +439,64 @@ test('non-parent ticket bodies fail the ticket rules before any GitHub call', ()
   assert.deepEqual(h.state().calls, []);
 });
 
+const lookups = (calls: string[][], n: number) =>
+  calls.filter(a => a.includes(`filter=repo:BraveHeart-tex/Liftlog #${n}`));
+const itemEdits = (calls: string[][]) =>
+  calls.filter(a => a[1] === 'item-edit').map(a => a[a.indexOf('--id') + 1]);
+
+test('reuses the Project item when automation already added the issue', () => {
+  const h = harness();
+  h.patch({ autoAdd: true });
+  const result = h.invoke();
+  assert.equal(result.status, 0, result.stderr);
+  const { calls, fields } = h.state();
+  assert.equal(
+    calls.some(a => a[1] === 'item-add'),
+    false
+  );
+  assert.deepEqual(itemEdits(calls), ['I42', 'I42']);
+  assert.deepEqual(fields, { S: 'B', F: 'High' });
+  assert.ok(calls.at(-1)?.includes('id=I42'));
+});
+
 test('continues with the existing Project item when auto-add won the race', () => {
   const h = harness();
   h.patch({ alreadyInProject: true });
   const result = h.invoke();
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(h.state().fields, { S: 'B', F: 'High' });
-  assert.ok(
-    h.state().calls.some(a => a[1] === 'graphql' && a.includes('number=42'))
-  );
+  const { calls, fields } = h.state();
+  assert.deepEqual(fields, { S: 'B', F: 'High' });
+  assert.equal(lookups(calls, 42).length, 2);
+  assert.deepEqual(itemEdits(calls), ['I42', 'I42']);
 });
+
+for (const extra of [
+  ['--parent', '7'],
+  ['--blocked-by', '9,7']
+]) {
+  test(`refuses a relationship target outside the Project before any write: ${extra.join(' ')}`, () => {
+    const h = harness();
+    h.patch({ outside: [7] });
+    const result = h.invoke(extra);
+    assert.equal(result.status, 1);
+    const diagnostics = JSON.parse(result.stderr);
+    assert.match(diagnostics.error, /not in the LiftLog Project: #7$/);
+    assert.equal('url' in diagnostics, false);
+    assert.deepEqual(diagnostics.unfinished.slice(0, 2), [
+      'resolve Project',
+      'create issue'
+    ]);
+    assert.equal(h.state().creates, 0);
+    assert.equal(
+      h
+        .state()
+        .calls.some(a =>
+          ['create', 'item-add', 'item-edit', '--method'].includes(a[1])
+        ),
+      false
+    );
+  });
+}
 
 test('refuses an open same-title duplicate without creating and names its resume', () => {
   const h = harness();
