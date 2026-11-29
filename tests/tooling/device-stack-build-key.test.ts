@@ -19,9 +19,9 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 
 // `device:stack build-key` on temporary copies of this checkout: tracked and untracked
 // files, node_modules linked, a fake `java` on PATH and a private Gradle user home. Every
-// case starts in beforeAll on its own clone of the copy, a few at a time, and its test
-// awaits the result. Cases that change only inputs outside the fingerprint reuse the
-// baseline fingerprint.
+// case starts in beforeAll and its test awaits the result. Single-file changes reuse
+// checkouts between runs. Cases that change only inputs outside the fingerprint
+// reuse the baseline fingerprint.
 const script = resolve('scripts/device-stack.mjs');
 const fakeJava = `#!/bin/sh
 echo "openjdk version \\"\${FAKE_JAVA_VERSION:-17.0.12}\\"" >&2
@@ -123,25 +123,17 @@ async function limited<T>(task: () => Promise<T>) {
   }
 }
 
-// A clone of the copied checkout under `name` with `change` applied.
-function checkout(name: string, change: (root: string) => void) {
+// A clone of the copied checkout under `name`.
+function checkout(name: string) {
   const root = join(dir, name);
   cpSync(template, root, {
     recursive: true,
     verbatimSymlinks: true,
     mode: constants.COPYFILE_FICLONE
   });
-  change(root);
 
   return root;
 }
-
-const edit =
-  (path: string, change: (contents: string) => string) => (root: string) =>
-    writeFileSync(
-      join(root, path),
-      change(readFileSync(join(root, path), 'utf8'))
-    );
 
 const appendLine = (contents: string) => `${contents}\n// changed\n`;
 
@@ -192,12 +184,32 @@ function real(root: string) {
 }
 
 function startCases() {
+  const availableCheckouts: string[] = [];
+  let checkoutCount = 0;
+
+  function editedBuild(path: string, change: (contents: string) => string) {
+    return limited(async () => {
+      const root =
+        availableCheckouts.pop() ?? checkout(`edited-${checkoutCount++}`);
+      const file = join(root, path);
+      const original = readFileSync(file);
+
+      try {
+        writeFileSync(file, change(original.toString('utf8')));
+
+        return await real(root);
+      } finally {
+        writeFileSync(file, original);
+        availableCheckouts.push(root);
+      }
+    });
+  }
+
   const cases: [string, () => Promise<BuildKey>][] = [
     ...changed.map(
-      ([name, path, change], index): [string, () => Promise<BuildKey>] => [
+      ([name, path, change]): [string, () => Promise<BuildKey>] => [
         name,
-        () =>
-          limited(() => real(checkout(`changed-${index}`, edit(path, change))))
+        () => editedBuild(path, change)
       ]
     ),
     ['jdk', () => reusingBaseline({ FAKE_JAVA_VERSION: '21.0.4' })],
@@ -218,48 +230,34 @@ function startCases() {
         return reusingBaseline({ GRADLE_USER_HOME: home });
       }
     ],
-    [
-      'src',
-      () =>
-        limited(() =>
-          real(checkout('src', edit('src/app/(tabs)/_layout.tsx', appendLine)))
-        )
-    ],
+    ['src', () => editedBuild('src/app/(tabs)/_layout.tsx', appendLine)],
     [
       'package.json scripts',
       () =>
-        limited(() =>
-          real(
-            checkout(
-              'scripts',
-              edit('package.json', contents => {
-                const pkg = JSON.parse(contents);
-                pkg.scripts.extra = 'echo changed';
+        editedBuild('package.json', contents => {
+          const pkg = JSON.parse(contents);
+          pkg.scripts.extra = 'echo changed';
 
-                return JSON.stringify(pkg, null, 2);
-              })
-            )
-          )
-        )
+          return JSON.stringify(pkg, null, 2);
+        })
     ],
     [
       'android',
       () =>
-        limited(() =>
-          real(
-            checkout('android', root => {
-              mkdirSync(join(root, 'android', 'app'), { recursive: true });
-              writeFileSync(
-                join(root, 'android', 'settings.gradle'),
-                "rootProject.name = 'Liftlog'\n"
-              );
-              writeFileSync(
-                join(root, 'android', 'app', 'build.gradle'),
-                'android {}\n'
-              );
-            })
-          )
-        )
+        limited(() => {
+          const root = checkout('android');
+          mkdirSync(join(root, 'android', 'app'), { recursive: true });
+          writeFileSync(
+            join(root, 'android', 'settings.gradle'),
+            "rootProject.name = 'Liftlog'\n"
+          );
+          writeFileSync(
+            join(root, 'android', 'app', 'build.gradle'),
+            'android {}\n'
+          );
+
+          return real(root);
+        })
     ]
   ];
 
