@@ -31,17 +31,18 @@ afterEach(() =>
 // so creation, partial failure and resume run end to end without touching GitHub. Project
 // items are keyed by issue number; issues 7, 8 and 9 start in the Project unless `outside`
 // lists them, and `autoAdd` puts each new issue in the Project as GitHub automation would.
-// Runs this Node directly, without an env lookup on each of the file's hundreds of calls.
+// One implementation serves both the executable and the in-process double in the CLI.
+// The latter avoids starting Node for each remote call while keeping the CLI itself real.
 const fake = `#!${process.execPath}
 const fs = require('node:fs')
-const a = process.argv.slice(2)
+function run(a) {
 const path = process.env.FAKE_STATE
 const s = JSON.parse(fs.readFileSync(path, 'utf8'))
 s.calls.push(a)
 const value = (key) => a[a.indexOf(key) + 1]
 const url = (n) => '${repoUrl}/issues/' + n
 const save = () => fs.writeFileSync(path, JSON.stringify(s))
-const fail = (message) => { save(); process.stderr.write(message); process.exit(1) }
+const fail = (message) => { save(); throw Object.assign(new Error(message), { status: 1, stderr: message }) }
 const key = a.slice(0, 2).join(' ')
 s.seen[key] = (s.seen[key] ?? 0) + 1
 if (s.failAt === key && (!s.failNth || s.failNth === s.seen[key])) fail('injected failure')
@@ -90,7 +91,27 @@ else if (a[0] === 'api') {
  else out = {id:1000 + Number(parts.at(-1))}
 } else fail('unsupported call')
 save()
-process.stdout.write(typeof out === 'string' ? out + '\\n' : JSON.stringify(out))
+return typeof out === 'string' ? out + '\\n' : JSON.stringify(out)
+}
+
+if (require.main === module) {
+  try { process.stdout.write(run(process.argv.slice(2))) }
+  catch (error) { process.stderr.write(error.message); process.exitCode = 1 }
+} else {
+  const cp = require('node:child_process')
+  const { syncBuiltinESMExports } = require('node:module')
+  const { dirname, delimiter } = require('node:path')
+  const { execFileSync } = cp
+  if (process.env.PATH.split(delimiter)[0] === dirname(__filename)) {
+    cp.execFileSync = function (command, args, options) {
+      if (command === 'gh' && options?.encoding === 'utf8' && !options.env && !options.cwd) {
+        return run(args)
+      }
+      return execFileSync.apply(this, arguments)
+    }
+    syncBuiltinESMExports()
+  }
+}
 `;
 const validTicket = [
   '## What to build',
@@ -145,7 +166,7 @@ function fakeBin() {
 
 afterAll(() => bin && rmSync(bin, { recursive: true, force: true }));
 
-function harness() {
+function harness({ externalGh = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'create-issue-'));
   dirs.push(dir);
   const gh = fakeBin();
@@ -186,7 +207,12 @@ function harness() {
       env: {
         ...process.env,
         PATH: `${gh}${delimiter}${process.env.PATH}`,
-        NODE_NO_WARNINGS: '1',
+        NODE_OPTIONS: [
+          process.env.NODE_OPTIONS,
+          !externalGh && `--require=${JSON.stringify(join(gh, 'gh'))}`
+        ]
+          .filter(Boolean)
+          .join(' '),
         FAKE_STATE: statePath
       }
     });
@@ -203,7 +229,7 @@ function harness() {
 }
 
 test('creates once, preserves exact body and verifies relationships and Project fields', () => {
-  const h = harness();
+  const h = harness({ externalGh: true });
   const result = h.invoke(['--parent', '7', '--blocked-by', '8,9']);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(result.stderr, '');
@@ -314,7 +340,7 @@ test('parent-ticket mode omits Priority and permits a native parent', () => {
 });
 
 test('partial failure identifies the existing issue and resumes without duplicate creation or relationships', () => {
-  const h = harness();
+  const h = harness({ externalGh: true });
   h.patch({ fail: true });
   const failed = h.invoke(['--parent', '7', '--blocked-by', '8']);
   assert.equal(failed.status, 1);

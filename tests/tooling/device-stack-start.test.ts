@@ -33,7 +33,10 @@ const HARNESS_HARDWARE =
   'hw.lcd.density=280\nhw.lcd.height=1600\nhw.lcd.width=720\nhw.ramSize=4096\n';
 
 test('start boots the harness emulator beside a phone and a foreign emulator, opens the app on its Metro port and prints its state', async () => {
-  const { root, port, stack, logPath } = await harness();
+  const { root, port, stack, logPath } = await harness(
+    {},
+    { externalFakes: true }
+  );
 
   const { status, stdout, stderr, calls } = await stack('start');
 
@@ -389,9 +392,9 @@ test('stop ends the emulator, Metro and log capture that start started', async (
     ])
   );
   expect(fakeState().emulators).toEqual({});
-  await new Promise(done => setTimeout(done, 200));
-  expect(alive(started.metro.pid)).toBe(false);
-  expect(alive(started.jsLogs.pid)).toBe(false);
+  await waitUntil(
+    () => !alive(started.metro.pid) && !alive(started.jsLogs.pid)
+  );
   expectTargeted(allCalls(logPath), started.session);
 });
 

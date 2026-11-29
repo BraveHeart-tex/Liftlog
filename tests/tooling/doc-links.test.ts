@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
@@ -19,23 +19,27 @@ test('every relative link in tracked Markdown reaches a file and heading', () =>
 test('reports a missing heading and a missing file', () => {
   const root = mkdtempSync(join(tmpdir(), 'doc-links-'));
 
-  writeFileSync(join(root, 'target.md'), '# Target\n\n## Done when\n');
-  writeFileSync(
-    join(root, 'source.md'),
-    [
-      '[ok](target.md#done-when)',
-      '[self](#source)',
-      '[gone](target.md#renamed)',
-      '[missing](absent.md)',
-      '`[code](absent.md)`',
-      '# Source'
-    ].join('\n')
-  );
+  try {
+    writeFileSync(join(root, 'target.md'), '# Target\n\n## Done when\n');
+    writeFileSync(
+      join(root, 'source.md'),
+      [
+        '[ok](target.md#done-when)',
+        '[self](#source)',
+        '[gone](target.md#renamed)',
+        '[missing](absent.md)',
+        '`[code](absent.md)`',
+        '# Source'
+      ].join('\n')
+    );
 
-  assert.deepEqual(findBrokenLinks(root, ['source.md']), [
-    'source.md: target.md#renamed (no such heading)',
-    'source.md: absent.md (no such file)'
-  ]);
+    assert.deepEqual(findBrokenLinks(root, ['source.md']), [
+      'source.md: target.md#renamed (no such heading)',
+      'source.md: absent.md (no such file)'
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('slugs headings as GitHub does', () => {

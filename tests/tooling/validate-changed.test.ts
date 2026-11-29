@@ -76,6 +76,7 @@ function validate(
     encoding: 'utf8',
     env: {
       ...process.env,
+      TMPDIR: dir,
       PATH: `${join(dir, 'bin')}${delimiter}${process.env.PATH}`,
       FAKE_PNPM_LOG: log,
       FAKE_PNPM_FAIL: fail

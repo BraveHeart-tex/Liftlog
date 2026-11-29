@@ -15,10 +15,11 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import {
   SERIAL,
+  directories,
   allCalls,
   freePort,
   harness,
-  pids,
+  trackChild,
   waitUntil
 } from '@/tests/tooling/device-stack-harness';
 
@@ -71,29 +72,51 @@ async function startBroker(
     resolve('scripts/lease-broker-client.mjs'),
     join(root, 'scripts', 'lease-broker-client.mjs')
   );
+  let stderr = '';
+  let prematureExit: string | undefined;
   const exited = stack.stackIn(root, ['broker', ...flags], child =>
-    pids.push(child.pid!)
+    child.stderr!.on('data', chunk => (stderr += chunk))
+  );
+
+  void exited.then(
+    result => {
+      prematureExit = `broker exited ${result.signal ?? result.status}`;
+    },
+    error => {
+      prematureExit = String(error);
+    }
   );
   let broker: { port: number; credential: string } | undefined;
 
-  await waitUntil(() => {
-    try {
-      broker = JSON.parse(readFileSync(credentialPath, 'utf8'));
+  try {
+    await waitUntil(() => {
+      if (prematureExit) {
+        throw new Error(prematureExit);
+      }
 
-      return true;
-    } catch {
-      return false;
-    }
-  });
+      try {
+        broker = JSON.parse(readFileSync(credentialPath, 'utf8'));
+
+        return true;
+      } catch {
+        return false;
+      }
+    });
+  } catch (error) {
+    throw new Error(`${(error as Error).message}\n${stderr}`, { cause: error });
+  }
 
   const client = (...args: string[]) =>
     new Promise<{ status: number | null; stdout: string; stderr: string }>(
-      done => {
-        const child = spawn(
-          process.execPath,
-          [join(root, 'scripts', 'lease-broker-client.mjs'), ...args],
-          { env: { ...stack.env, DEVICE_STACK_BROKER_HOST: '127.0.0.1' } }
+      (done, fail) => {
+        const child = trackChild(
+          spawn(
+            process.execPath,
+            [join(root, 'scripts', 'lease-broker-client.mjs'), ...args],
+            { env: { ...stack.env, DEVICE_STACK_BROKER_HOST: '127.0.0.1' } }
+          )
         );
+        child.once('error', fail);
         let stdout = '';
         let stderr = '';
         child.stdout.on('data', chunk => (stdout += chunk));
@@ -161,12 +184,16 @@ test('broker refuses to start without a sandbox in the host config and leases no
 // The client alone, in a checkout the broker does not serve.
 test('the client tells a missing credential, naming the checkout, from an unreachable broker, naming the endpoint', async () => {
   const checkout = realpathSync(mkdtempSync(join(tmpdir(), 'broker-client-')));
+  directories.push(checkout);
   const clientPath = join(checkout, 'scripts', 'lease-broker-client.mjs');
   const run = () =>
-    new Promise<{ status: number | null; stderr: string }>(done => {
-      const child = spawn(process.execPath, [clientPath, 'status'], {
-        env: { ...process.env, DEVICE_STACK_BROKER_HOST: '127.0.0.1' }
-      });
+    new Promise<{ status: number | null; stderr: string }>((done, fail) => {
+      const child = trackChild(
+        spawn(process.execPath, [clientPath, 'status'], {
+          env: { ...process.env, DEVICE_STACK_BROKER_HOST: '127.0.0.1' }
+        })
+      );
+      child.once('error', fail);
       let stderr = '';
       child.stderr.on('data', chunk => (stderr += chunk));
       child.on('close', status => done({ status, stderr }));

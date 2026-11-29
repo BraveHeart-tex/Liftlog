@@ -6,6 +6,7 @@ import {
   alive,
   endFakeProcesses,
   harness,
+  trackChild,
   waitUntil
 } from '@/tests/tooling/device-stack-harness';
 
@@ -26,7 +27,7 @@ test('cleanup ends a detached fake the harness did not record and names only it'
   detached.unref();
   await waitUntil(() => fakeState().emulators['5560'] !== undefined);
 
-  expect(endFakeProcesses()).toEqual([
+  expect(await endFakeProcesses()).toEqual([
     { pid: detached.pid, command: expect.stringContaining(emulator) }
   ]);
   await waitUntil(() => !alive(detached.pid!) && !alive(metro));
@@ -62,4 +63,17 @@ test('the fake agent-device answers commands behind leading lease flags', async 
   expect(JSON.parse(snapshot.stdout).data.nodes).toEqual([node]);
   expect(unknown.status).not.toBe(0);
   expect(JSON.parse(unknown.stdout)).toEqual({ success: false });
+});
+
+// A direct child can intentionally have no fixture marker in its argv.
+test('cleanup waits for an unmarked fixture child to close its process and pipes', async () => {
+  const child = trackChild(
+    spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'])
+  );
+  const closed = jest.fn();
+  child.once('close', closed);
+
+  expect(await endFakeProcesses()).toEqual([]);
+  expect(closed).toHaveBeenCalledWith(null, 'SIGKILL');
+  expect(alive(child.pid!)).toBe(false);
 });

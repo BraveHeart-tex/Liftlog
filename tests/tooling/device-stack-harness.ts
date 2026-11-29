@@ -1,4 +1,4 @@
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
 import {
   chmodSync,
   copyFileSync,
@@ -15,8 +15,6 @@ import {
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, join, resolve } from 'node:path';
-
-const script = resolve('scripts/device-stack.mjs');
 
 export const PACKAGE = 'com.borakaraca94.liftlog';
 
@@ -57,8 +55,7 @@ const fakeImpl = `
 const { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, symlinkSync, writeFileSync } = require('node:fs')
 const { spawn } = require('node:child_process')
 const { join } = require('node:path')
-const name = require('node:path').basename(process.argv[1])
-const args = process.argv.slice(2)
+module.exports = (name, args, stdout, stderr) => {
 const statePath = process.env.FAKE_STATE
 const read = () => JSON.parse(readFileSync(statePath, 'utf8'))
 // Concurrent fakes edit the state under a directory lock and replace it whole.
@@ -91,7 +88,7 @@ const state = read()
 const avdOf = serial =>
   serial === '${FOREIGN}' ? '${AUDIT_AVD}' : state.emulators[serial?.slice('emulator-'.length)]?.avd ?? null
 if (name === 'emulator') {
-  if (args[0] === '-list-avds') process.stdout.write(state.avds.join('\\n') + '\\n')
+  if (args[0] === '-list-avds') stdout(state.avds.join('\\n') + '\\n')
   else {
     const port = args[args.indexOf('-port') + 1]
     update(s => { s.emulators[port] = { avd: args[args.indexOf('-avd') + 1], pid: process.pid } })
@@ -107,33 +104,33 @@ if (name === 'emulator') {
   const rest = args[0] === '-s' ? args.slice(2) : args
   const command = rest.join(' ')
   if (command === 'get-state') {
-    if (serial === '${PHONE}' || avdOf(serial)) process.stdout.write('device\\n')
-    else process.exit(1)
+    if (serial === '${PHONE}' || avdOf(serial)) stdout('device\\n')
+    else return 1
   } else if (command === 'emu avd name') {
-    if (!avdOf(serial)) process.exit(1)
-    process.stdout.write(avdOf(serial) + '\\r\\nOK\\r\\n')
+    if (!avdOf(serial)) return 1
+    stdout(avdOf(serial) + '\\r\\nOK\\r\\n')
   } else if (command === 'shell getprop sys.boot_completed') {
     if (state.bootChecks > 0) update(s => { s.bootChecks -= 1 })
-    process.stdout.write(state.bootChecks > 0 ? '0\\n' : '1\\n')
+    stdout(state.bootChecks > 0 ? '0\\n' : '1\\n')
   }
-  else if (command === 'shell ping -c 1 -W 1 10.0.2.2') process.stdout.write('1 packets transmitted, 1 received, 0% packet loss, time 0ms\\n')
+  else if (command === 'shell ping -c 1 -W 1 10.0.2.2') stdout('1 packets transmitted, 1 received, 0% packet loss, time 0ms\\n')
   else if (command.startsWith('shell setprop debug.liftlog.lease ')) {
     update(s => { s.emulators[serial.slice('emulator-'.length)].token = rest.at(-1) })
   } else if (command === 'shell getprop debug.liftlog.lease') {
-    process.stdout.write((state.tokenOverride ?? state.emulators[serial.slice('emulator-'.length)]?.token ?? '') + '\\n')
+    stdout((state.tokenOverride ?? state.emulators[serial.slice('emulator-'.length)]?.token ?? '') + '\\n')
   }
   else if (command === 'shell pm path ${PACKAGE}') {
-    if (state.installed === null) process.exit(1)
-    process.stdout.write('package:/data/app/~~x/${PACKAGE}-y/base.apk\\n')
+    if (state.installed === null) return 1
+    stdout('package:/data/app/~~x/${PACKAGE}-y/base.apk\\n')
   } else if (rest[0] === 'shell' && rest[1] === 'sha256sum') {
     const hash = require('node:crypto').createHash('sha256').update(state.installed).digest('hex')
-    process.stdout.write(hash + '  ' + rest[2] + '\\n')
+    stdout(hash + '  ' + rest[2] + '\\n')
   } else if (rest[0] === 'pull') {
     writeFileSync(rest.at(-1), 'png')
   } else if (rest[0] === 'install') {
     update(s => { s.installed = readFileSync(rest.at(-1), 'utf8') })
   } else if (rest[0] === 'logcat') {
-    process.stdout.write('I ReactNativeJS: fake log line\\n'); stayAlive()
+    stdout('I ReactNativeJS: fake log line\\n'); stayAlive()
   } else if (command === 'emu kill') {
     update(s => {
       const port = serial.slice('emulator-'.length)
@@ -146,26 +143,26 @@ if (name === 'emulator') {
     const port = Number(args.find(arg => arg.startsWith('-iTCP:')).slice(6))
     // Only live listeners, and the maintainer's emulator, which has no real process.
     const live = l => { try { return l.pid === 999991 || process.kill(l.pid, 0) } catch { return false } }
-    process.stdout.write(state.listeners.filter(l => l.port === port && live(l)).map(l => l.pid).join('\\n'))
+    stdout(state.listeners.filter(l => l.port === port && live(l)).map(l => l.pid).join('\\n'))
   } else {
     const pid = Number(args[args.indexOf('-p') + 1])
     const listener = state.listeners.find(l => l.pid === pid)
-    if (listener) process.stdout.write('p' + pid + '\\nfcwd\\nn' + listener.cwd + '\\n')
+    if (listener) stdout('p' + pid + '\\nfcwd\\nn' + listener.cwd + '\\n')
   }
 } else if (name === 'agent-device' && device[0] === 'open' && state.openTimeouts > 0) {
   update(s => { s.openTimeouts -= 1 })
-  process.stderr.write('Daemon request timed out\\n')
-  process.exit(1)
+  stderr('Daemon request timed out\\n')
+  return 1
 } else if (name === 'agent-device' && device[0] === 'press' && device[1] === 'label="Close"') {
   update(s => { s.onboarding = false })
 } else if (name === 'agent-device' && device[0] === 'get' && device[1] === 'attrs') {
   const node = (state.sessionNodes ?? state.snapshotNodes ?? []).find(n => '@' + n.ref === device[2])
-  process.stdout.write(JSON.stringify(node ? { success: true, data: { ref: node.ref, node } } : { success: false }))
-  if (!node) process.exit(1)
+  stdout(JSON.stringify(node ? { success: true, data: { ref: node.ref, node } } : { success: false }))
+  if (!node) return 1
 } else if (name === 'agent-device' && device[0] === 'snapshot' && device.includes('--json')) {
-  process.stdout.write(JSON.stringify({ success: true, data: { nodes: state.snapshotNodes ?? [] } }))
+  stdout(JSON.stringify({ success: true, data: { nodes: state.snapshotNodes ?? [] } }))
 } else if (name === 'agent-device' && device[0] === 'snapshot') {
-  process.stdout.write(state.redbox
+  stdout(state.redbox
     ? 'Render Error\\nThis error is located at:'
     : state.onboarding
       ? 'This is the developer menu.\\nContinue'
@@ -175,7 +172,7 @@ if (name === 'emulator') {
   // differing fraction of the crop with its size, then the control's width in each.
   writeFileSync(args[args.indexOf('-write') + 1], 'png')
   const [w, h] = args[args.indexOf('-crop') + 1].split('+')[0].split('x').map(Number)
-  process.stdout.write((state.diffPixels ?? 0) / (w * h) + ' ' + w + ' ' + h + '\\n' + state.widths.rest + '\\n' + state.widths.pressed + '\\n')
+  stdout((state.diffPixels ?? 0) / (w * h) + ' ' + w + ' ' + h + '\\n' + state.widths.rest + '\\n' + state.widths.pressed + '\\n')
 } else if (name === 'pnpm' && args.includes('prebuild')) {
   const android = join(process.cwd(), 'android')
   mkdirSync(android, { recursive: true })
@@ -183,12 +180,11 @@ if (name === 'emulator') {
 } else if (name === 'gradlew') {
   const finish = () => {
     const current = read()
-    if (current.gradleFails) process.exit(1)
+    if (current.gradleFails) { process.exitCode = 1; return }
     if (current.fingerprintAfterBuild) update(s => { s.fingerprint = current.fingerprintAfterBuild })
     const out = join('app', 'build', 'outputs', 'apk', 'debug')
     mkdirSync(out, { recursive: true })
     writeFileSync(join(out, 'app-debug.apk'), 'apk:' + current.fingerprint)
-    process.exit(0)
   }
   const wait = () => (!state.gradleHold || existsSync(state.gradleHold) ? finish() : setTimeout(wait, 100))
   wait()
@@ -205,6 +201,57 @@ if (name === 'emulator') {
     update(s => { s.listeners.push({ pid: process.pid, cwd: process.cwd(), port }) })
     require(process.env.FAKE_METRO)
   }
+}
+}
+`;
+
+// Only the device stack CLI sees these in-process doubles for short, captured commands.
+// Its subprocesses, locks, detached process groups, HTTP servers, and inherited-stdio
+// commands still run through Node and the OS.
+const fakePreload = `
+if (process.argv[1] === process.env.FAKE_STACK_SCRIPT) {
+  const cp = require('node:child_process')
+  const { existsSync, readFileSync } = require('node:fs')
+  const { syncBuiltinESMExports } = require('node:module')
+  const { basename, delimiter, join } = require('node:path')
+  const runFake = require('./fake.js')
+  const { execFileSync, spawn } = cp
+  const { FAKE_EXTERNAL, FAKE_STACK_BIN, PATH } = process.env
+  const directories = PATH.split(delimiter)
+  const localCommands = new Set(['adb', 'agent-device', 'avdmanager', 'emulator', 'lsof'])
+  cp.spawn = function (command, args, options) {
+    const child = spawn.apply(this, arguments)
+    if (command === 'adb' && args[2] === 'logcat' && child.pid) {
+      // Wait for the fake to run before the fixture can read its calls, replace its log,
+      // or remove its worktree. The logcat process still writes through inherited stdio.
+      const log = join(options.cwd, '.device-stack', 'js.log')
+      const deadline = Date.now() + 20_000
+      const wait = new Int32Array(new SharedArrayBuffer(4))
+      while (!readFileSync(log, 'utf8').includes('fake log line')) {
+        if (Date.now() >= deadline) throw new Error('fake logcat did not start')
+        Atomics.wait(wait, 0, 0, 5)
+      }
+    }
+    return child
+  }
+  cp.execFileSync = function (command, args, options) {
+    const name = basename(command)
+    if (FAKE_EXTERNAL || !localCommands.has(name) || options?.encoding !== 'utf8' || options.cwd || options.env ||
+        (name === 'emulator' && args[0] !== '-list-avds') ||
+        (name === 'adb' && args.includes('logcat'))) {
+      return execFileSync.apply(this, arguments)
+    }
+    const path = command === name
+      ? directories.map(dir => join(dir, name)).find(existsSync)
+      : command
+    if (path !== join(FAKE_STACK_BIN, name)) return execFileSync.apply(this, arguments)
+    let stdout = ''
+    let stderr = ''
+    const status = runFake(name, args, chunk => { stdout += chunk }, chunk => { stderr += chunk })
+    if (status) throw Object.assign(new Error(name + ' exited ' + status), { status, stdout, stderr })
+    return stdout
+  }
+  syncBuiltinESMExports()
 }
 `;
 
@@ -290,13 +337,52 @@ export const pids: number[] = [];
 
 export const directories: string[] = [];
 
-export function freePort() {
-  return new Promise<number>(done => {
-    const server = createServer().listen(0, () => {
-      const { port } = server.address() as { port: number };
-      server.close(() => done(port));
+const children = new Map<
+  ChildProcess,
+  { group: boolean; closed: Promise<void> }
+>();
+
+export function trackChild<T extends ChildProcess>(child: T, group = false): T {
+  const closed = new Promise<void>(done =>
+    child.once('close', () => {
+      children.delete(child);
+      done();
+    })
+  );
+
+  children.set(child, { group, closed });
+
+  return child;
+}
+
+// Keep a port exclusive to its fixture from allocation until teardown, including the
+// gap between closing the probe socket and starting Metro or the broker in another process.
+export async function freePort(): Promise<number> {
+  for (;;) {
+    const port = await new Promise<number>((done, fail) => {
+      const server = createServer();
+      server.once('error', fail);
+      server.listen(0, '127.0.0.1', () => {
+        const { port } = server.address() as { port: number };
+        server.close(error => (error ? fail(error) : done(port)));
+      });
     });
-  });
+    const claim = join('/tmp', `liftlog-tooling-port-${port}`);
+
+    try {
+      mkdirSync(claim);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+        continue;
+      }
+
+      throw error;
+    }
+
+    directories.push(claim);
+
+    return port;
+  }
 }
 
 export const alive = (pid: number) => {
@@ -351,6 +437,11 @@ function sharedFakes() {
   fakes = realpathSync(mkdtempSync(join(tmpdir(), 'device-stack-fakes-')));
   const bin = join(fakes, 'bin');
   const fake = join(fakes, 'fake.js');
+  copyFileSync(
+    resolve('scripts/device-stack.mjs'),
+    join(fakes, 'device-stack.mjs')
+  );
+  writeFileSync(join(fakes, 'preload.cjs'), fakePreload);
 
   mkdirSync(bin);
   mkdirSync(join(fakes, 'gradle'));
@@ -378,7 +469,7 @@ function sharedFakes() {
   ]) {
     writeFileSync(
       path,
-      `#!${process.execPath}\nrequire(${JSON.stringify(fake)})\n`
+      `#!${process.execPath}\nconst { basename } = require('node:path')\nconst status = require(${JSON.stringify(fake)})(basename(process.argv[1]), process.argv.slice(2), chunk => process.stdout.write(chunk), chunk => process.stderr.write(chunk))\nif (status) process.exitCode = status\n`
     );
     chmodSync(path, 0o755);
   }
@@ -400,17 +491,20 @@ export async function harness(
     seedBuild = true,
     seedTemplate = true,
     hooks,
-    limit
+    limit,
+    externalFakes = false
   }: {
     seedBuild?: boolean;
     seedTemplate?: boolean;
     hooks?: string;
     limit?: number;
+    externalFakes?: boolean;
   } = {}
 ) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'device-stack-')));
   directories.push(dir);
   const fakes = sharedFakes();
+  const script = join(fakes, 'device-stack.mjs');
   const root = join(dir, 'checkout');
   const home = join(dir, 'home');
   // The Metro port of slot 0 and slot 1.
@@ -472,6 +566,15 @@ export async function harness(
     PATH: [join(fakes, 'bin'), join(fakes, 'magick'), process.env.PATH].join(
       delimiter
     ),
+    NODE_OPTIONS: [
+      process.env.NODE_OPTIONS,
+      `--require=${JSON.stringify(join(fakes, 'preload.cjs'))}`
+    ]
+      .filter(Boolean)
+      .join(' '),
+    FAKE_STACK_SCRIPT: script,
+    FAKE_STACK_BIN: join(fakes, 'bin'),
+    ...(externalFakes && { FAKE_EXTERNAL: '1' }),
     FAKE_STATE: statePath,
     FAKE_LOG: logPath,
     FAKE_METRO: join(dir, 'metro.js'),
@@ -518,12 +621,19 @@ export async function harness(
     slug = 'liftlog',
     on = port
   } = {}) {
-    const child = spawn(process.execPath, [join(dir, 'metro.js')], {
-      env: { ...env, FAKE_SLUG: slug, FAKE_METRO_PORT: String(on) },
-      stdio: ['ignore', 'pipe', 'ignore']
+    const child = trackChild(
+      spawn(process.execPath, [join(dir, 'metro.js')], {
+        env: { ...env, FAKE_SLUG: slug, FAKE_METRO_PORT: String(on) },
+        stdio: ['ignore', 'pipe', 'ignore']
+      })
+    );
+    await new Promise<void>((done, fail) => {
+      child.once('error', fail);
+      child.once('close', code =>
+        fail(new Error(`fake Metro exited ${code} before listening`))
+      );
+      child.stdout.once('data', () => done());
     });
-    pids.push(child.pid!);
-    await new Promise(done => child.stdout!.once('data', done));
     editFake(state => state.listeners.push({ pid: child.pid!, cwd, port: on }));
 
     return child.pid!;
@@ -546,11 +656,16 @@ export async function harness(
       stdout: string;
       stderr: string;
       calls: Call[];
-    }>(done => {
-      const child = spawn(process.execPath, [script, ...args], {
-        cwd,
-        env: { ...env, ...extraEnv }
-      });
+    }>((done, fail) => {
+      const child = trackChild(
+        spawn(process.execPath, [script, ...args], {
+          cwd,
+          detached: true,
+          env: { ...env, ...extraEnv }
+        }),
+        true
+      );
+      child.once('error', fail);
       onSpawn?.(child);
       let stdout = '';
       let stderr = '';
@@ -696,34 +811,41 @@ export function expectTargeted(calls: Call[], session?: string) {
 export const link = (port: number) =>
   `liftlog://expo-development-client/?url=${encodeURIComponent(`http://10.0.2.2:${port}`)}`;
 
-// Test files run in parallel, so a recorded PID that has exited may already belong to another
-// file's process. Only a process still running this file's fakes, a harness file or the
-// script is killed, with its process group.
-function ours(pid: number) {
-  let command: string;
-
-  try {
-    command = execFileSync('ps', ['-o', 'command=', '-p', String(pid)], {
-      encoding: 'utf8'
-    });
-  } catch {
-    return false;
-  }
-
-  return [fakes, script, ...directories].some(
-    path => path && command.includes(path)
-  );
-}
-
 type Ended = { pid: number; command: string };
 
-// Ends every process still running this file's fakes or harness files: the recorded PIDs with
-// their process groups, then any other one, such as a detached child the harness never
-// recorded. Returns those others, each by PID and command line.
-export function endFakeProcesses(): Ended[] {
-  const recorded = new Set([...new Set(pids.splice(0))].filter(ours));
+function kill(pid: number) {
+  try {
+    process.kill(pid, 'SIGKILL');
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ESRCH') {
+      throw error;
+    }
+  }
+}
+
+// Reap direct children before deleting fixture files. Then sweep for detached descendants,
+// including those a failed command never recorded. Each suite's executable paths are unique.
+export async function endFakeProcesses(): Promise<Ended[]> {
+  const direct = Array.from(children, ([child, ownership]) => ({
+    pid: child.pid,
+    ...ownership
+  }));
+
+  for (const { pid, group } of direct) {
+    if (pid) {
+      kill(group ? -pid : pid);
+    }
+  }
+
+  await Promise.all(direct.map(({ closed }) => closed));
+  const recorded = new Set(pids.splice(0));
   const paths = [fakes, ...directories].filter(Boolean) as string[];
-  const leaked = execFileSync('ps', ['-axo', 'pid=,pgid=,command='], {
+
+  if (!paths.length) {
+    return [];
+  }
+
+  const owned = execFileSync('ps', ['-axo', 'pid=,pgid=,command='], {
     encoding: 'utf8'
   })
     .split('\n')
@@ -735,22 +857,21 @@ export function endFakeProcesses(): Ended[] {
       command
     }))
     .filter(
-      ({ pid, pgid, command }) =>
-        pid !== process.pid &&
-        !recorded.has(pid) &&
-        !recorded.has(pgid) &&
-        paths.some(path => command.includes(path))
+      ({ pid, command }) =>
+        pid !== process.pid && paths.some(path => command.includes(`${path}/`))
     );
 
-  for (const pid of [...recorded, ...leaked.map(({ pid }) => pid)]) {
-    for (const target of [-pid, pid]) {
-      try {
-        process.kill(target, 'SIGKILL');
-      } catch {}
+  for (const { pid, pgid } of owned) {
+    if (pid === pgid) {
+      kill(-pid);
+    } else {
+      kill(pid);
     }
   }
 
-  return leaked.map(({ pid, command }) => ({ pid, command }));
+  return owned
+    .filter(({ pid, pgid }) => !recorded.has(pid) && !recorded.has(pgid))
+    .map(({ pid, command }) => ({ pid, command }));
 }
 
 const reportLeaks = (ended: Ended[]) => {
@@ -761,13 +882,13 @@ const reportLeaks = (ended: Ended[]) => {
   }
 };
 
-afterEach(() => {
-  reportLeaks(endFakeProcesses());
+afterEach(async () => {
+  reportLeaks(await endFakeProcesses());
   directories.splice(0).forEach(dir => rmSync(dir, { recursive: true }));
 });
 
-afterAll(() => {
-  reportLeaks(endFakeProcesses());
+afterAll(async () => {
+  reportLeaks(await endFakeProcesses());
 
   if (fakes) {
     rmSync(fakes, { recursive: true });

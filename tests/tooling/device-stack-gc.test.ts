@@ -9,6 +9,7 @@ import {
   git,
   harness,
   pids,
+  trackChild,
   waitUntil
 } from '@/tests/tooling/device-stack-harness';
 
@@ -165,14 +166,11 @@ test.each([
     const { started } = await removedWorktreeLease(stack);
 
     if (cause === 'listener') {
-      const stranger = spawn(
-        process.execPath,
-        ['-e', 'setInterval(() => {}, 1000)'],
-        {
+      const stranger = trackChild(
+        spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
           stdio: 'ignore'
-        }
+        })
       );
-      pids.push(stranger.pid!);
       stack.editFake(state =>
         state.listeners.push({
           pid: stranger.pid!,
