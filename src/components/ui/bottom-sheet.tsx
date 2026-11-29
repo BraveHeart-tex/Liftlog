@@ -28,7 +28,7 @@ import {
   useState,
   type ReactNode
 } from 'react';
-import { Keyboard, Platform, View } from 'react-native';
+import { BackHandler, Keyboard, Platform, View } from 'react-native';
 import type { PanGestureHandlerProps } from 'react-native-gesture-handler';
 import { ReduceMotion } from 'react-native-reanimated';
 
@@ -162,7 +162,20 @@ export function BottomSheet({
       return;
     }
 
-    return registerOpenSheet();
+    const unregisterSheet = registerOpenSheet();
+    const backSubscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        sheetRef.current?.dismiss();
+
+        return true;
+      }
+    );
+
+    return () => {
+      backSubscription.remove();
+      unregisterSheet();
+    };
   }, [isOpen]);
 
   useEffect(() => {
