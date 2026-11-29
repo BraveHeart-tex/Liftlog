@@ -37,7 +37,14 @@ Docs state current rules. When behavior changes, rewrite the rule in place; hist
 
 After a code change, run every applicable check on the final code; pick the narrowest test selection and report exact failures. Fix failures you caused; report unrelated or unavailable checks as such.
 
-The final check is `pnpm run validate:changed [--base <sha>]`: on files changed since `HEAD` (or `--base`) plus untracked files, deleted files excluded, it runs ts-check, eslint, prettier `--check` and `pnpm run test` in order, stops at the first failure with its exit code, and prints one `START`, `PASS` or `FAIL` line per stage with its log path, then a summary. A change without code files runs prettier alone. The checks below are for iterating and for the projects it does not cover.
+The final check is `pnpm run validate:changed [--base <sha>] [--full]`. It considers
+changes since `HEAD` (or `--base`) plus untracked files, runs ts-check, eslint and
+prettier `--check` as applicable, then runs affected Jest suites in the app, tooling
+and native projects. File checks skip deleted files. Jest selection considers both
+sides of renames and removed inputs. Each Jest stage reports its selection mode and
+suite count. The gate stops at the first failure, preserves its exit code and prints
+stage results with log paths and a summary. See [writing tests](docs/verification.md#writing-tests)
+for full-suite rules and CI coverage.
 
 - Types: `pnpm run ts-check`
 - Lint and format: `pnpm run lint .` and `pnpm run prettier:check` for broad changes

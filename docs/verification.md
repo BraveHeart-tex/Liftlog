@@ -93,6 +93,15 @@ Conventions for the levels above; read this and the nearest example before writi
   instants with `Date.UTC` and fix "now" with `jest.useFakeTimers({ now })`.
 - **Commands:** `pnpm run test <path>` or `pnpm run test -t <name>` (app project),
   `pnpm run test:native`, `pnpm run test:tooling`, `pnpm run test:kotlin`.
+- **Changed-file selection:** `pnpm run validate:changed` runs changed tests directly,
+  uses Jest's dependency graph for source changes, and maps inputs read or executed
+  by path, such as CSS and release scripts. Shared configuration and ambiguous
+  inputs trigger full runs in affected projects, including when removed or renamed.
+  Use `--full` to run each applicable Jest project in full.
+- **Pushes to main:** [CI](../.github/workflows/ci.yml) runs the full app Jest suite
+  on every push to `main`. The [native](../.github/workflows/ci-native.yml) and
+  [tooling](../.github/workflows/ci-tooling.yml) workflows run their full Jest suites
+  when their respective push path filters match.
 - **Examples:** unit
   [`superset.utils.test.ts`](../tests/features/workouts/shared/superset.utils.test.ts),
   real-SQLite

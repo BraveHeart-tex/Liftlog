@@ -21,6 +21,19 @@ const fakePnpm = `#!/usr/bin/env node
 const { appendFileSync } = require('node:fs')
 const args = process.argv.slice(2)
 appendFileSync(process.env.FAKE_PNPM_LOG, JSON.stringify(args) + '\\n')
+if (args.includes('--listTests')) {
+  const suites = {
+    test: ['tests/lib/example.test.ts', 'tests/lib/theme/theme-colors.test.ts',
+      'tests/components/ui/typography-weight.test.ts'],
+    'test:native': ['tests/native/android-release-config.test.ts'],
+    'test:tooling': ['tests/tooling/create-issue.test.ts', 'tests/tooling/validate-changed.test.ts']
+  }[args[1]]
+  const selected = args.includes('--findRelatedTests')
+    ? args.includes('src/example.ts') && args[1] === 'test' ? suites.slice(0, 1) : []
+    : suites
+  process.stdout.write(JSON.stringify(selected))
+  process.exit(0)
+}
 process.stdout.write('child output ' + args.join(' ') + '\\n')
 const stage = args[1]
 const [failing, code] = (process.env.FAKE_PNPM_FAIL || '').split(':')
@@ -87,7 +100,10 @@ function validate(
     .filter(Boolean)
     .map(line => JSON.parse(line) as string[]);
 
-  return { ...result, calls };
+  return {
+    ...result,
+    calls: calls.filter(args => !args.includes('--listTests'))
+  };
 }
 
 const tsCheck = ['run', 'ts-check'];
@@ -217,8 +233,117 @@ test.each([
   const { status, calls, stdout } = validate(setup);
 
   assert.equal(status, 0, stdout);
-  assert.equal(calls.at(-1)?.join(' ') === toolingTests.join(' '), tooling);
+  assert.equal(
+    calls.some(args => args[1] === toolingTests[1]),
+    tooling
+  );
   assert.equal(/^START tooling$/m.test(stdout), tooling);
+});
+
+const releaseSuite = 'tests/native/android-release-config.test.ts';
+const themeSuite = 'tests/lib/theme/theme-colors.test.ts';
+const typographySuite = 'tests/components/ui/typography-weight.test.ts';
+const issueSuite = 'tests/tooling/create-issue.test.ts';
+
+function writePath(setup: ReturnType<typeof repo>, file: string) {
+  mkdirSync(resolve(setup.work, file, '..'), { recursive: true });
+  setup.write(file);
+}
+
+function jestRuns(result: ReturnType<typeof validate>) {
+  expect(result.status).toBe(0);
+
+  return result.calls.filter(
+    args => /^test(?::|$)/.test(args[1]) && !args.includes('--listTests')
+  );
+}
+
+test('selects related app suites and includes the suites that read CSS and source from disk', () => {
+  const setup = repo();
+  writePath(setup, 'src/example.ts');
+  const related = validate(setup);
+  expect(jestRuns(related)).toEqual([
+    [
+      ...appTests,
+      '--runTestsByPath',
+      typographySuite,
+      'tests/lib/example.test.ts'
+    ]
+  ]);
+  expect(related.stdout).toMatch(/^SELECT test .*related.*2 suites/m);
+
+  writePath(setup, 'global.css');
+  const mapped = validate(setup);
+  expect(jestRuns(mapped)[0]).toContain(themeSuite);
+});
+
+test('selects mapped tooling suites and direct tests in their own project', () => {
+  const setup = repo();
+  writePath(setup, 'scripts/create-issue.mjs');
+  writePath(setup, 'tests/tooling/validate-changed.test.ts');
+  writePath(setup, releaseSuite);
+  writePath(setup, themeSuite);
+  const result = validate(setup);
+  expect(jestRuns(result)).toEqual([
+    [...appTests, '--runTestsByPath', themeSuite],
+    [
+      ...toolingTests,
+      '--runTestsByPath',
+      issueSuite,
+      'tests/tooling/validate-changed.test.ts'
+    ],
+    ['run', 'test:native', '--runTestsByPath', releaseSuite]
+  ]);
+  expect(result.stdout).toMatch(/^SELECT tooling .*mapped.*2 suites/m);
+});
+
+test.each([
+  'plugins/with-android-release-signing.js',
+  'scripts/verify-android-release.sh'
+])('selects the release suite for %s', file => {
+  const setup = repo();
+  writePath(setup, file);
+  expect(jestRuns(validate(setup))).toContainEqual([
+    'run',
+    'test:native',
+    '--runTestsByPath',
+    releaseSuite
+  ]);
+});
+
+test.each([
+  ['jest.config.js', [appTests, toolingTests, ['run', 'test:native']]],
+  ['pnpm-lock.yaml', [appTests, toolingTests, ['run', 'test:native']]],
+  ['tests/mocks/example.ts', [appTests, ['run', 'test:native']]],
+  ['tests/tooling/helper.ts', [toolingTests]],
+  ['scripts/unknown.mjs', [toolingTests]]
+])('runs full affected projects when %s is ambiguous', (file, expected) => {
+  const setup = repo();
+  writePath(setup, file);
+  const result = validate(setup);
+  expect(jestRuns(result)).toEqual(expected);
+  expect(result.stdout).toMatch(/^SELECT .*full.*[1-3] suites?/m);
+});
+
+test('a deleted or renamed shared input still selects full suites', () => {
+  const setup = repo();
+  writePath(setup, 'tests/support/time-zone.global-setup.js');
+  setup.git('add', '.');
+  setup.git('commit', '-qm', 'shared setup');
+  rmSync(join(setup.work, 'tests/support/time-zone.global-setup.js'));
+  expect(jestRuns(validate(setup))).toEqual([appTests]);
+  setup.write('renamed.md', 'tests/support/time-zone.global-setup.js');
+  expect(jestRuns(validate(setup))).toEqual([appTests]);
+});
+
+test('--full expands only the applicable projects', () => {
+  const setup = repo();
+  writePath(setup, 'scripts/create-issue.mjs');
+  writePath(setup, 'global.css');
+  expect(jestRuns(validate(setup, ['--full']))).toEqual([
+    appTests,
+    toolingTests
+  ]);
 });
 
 function rebasedIssue(upstreamFile: string) {
