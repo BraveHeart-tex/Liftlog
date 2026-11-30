@@ -1,0 +1,74 @@
+name: Issue 223 confirmed hosted profiles
+on:
+  push:
+    branches: ['codex/profile-223-report']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - experiment: stock
+            first: '46448927395'
+            retry: '46454767239'
+          - experiment: metaspace
+            first: '46449813938'
+            retry: '46457893500'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Wait for the final replacement sample
+        if: matrix.experiment == 'metaspace'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RETRY_RUN: ${{ matrix.retry }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..40}; do
+            status=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RETRY_RUN" --jq .status)
+            if [[ "$status" == completed ]]; then
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: android-profile-*
+          path: samples
+          run-id: ${{ matrix.first }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: android-profile-*
+          path: retries
+          run-id: ${{ matrix.retry }}
+          github-token: ${{ github.token }}
+      - name: Report verified hosted pairs
+        env:
+          EXPERIMENT: ${{ matrix.experiment }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          for sample in Path('retries').glob('android-profile-*'):
+              if (sample / 'verify.txt').is_file():
+                  target = Path('samples') / sample.name
+                  if target.exists():
+                      shutil.rmtree(target)
+                  sample.rename(target)
+          PY
+          python3 scripts/android-profile/report.py summarize "$EXPERIMENT" samples | tee profile.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain report
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08
+        with:
+          name: confirmed-${{ matrix.experiment }}-report
+          path: profile.md
+          retention-days: 90

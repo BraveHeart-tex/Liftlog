@@ -1,0 +1,73 @@
+name: Profile Android release
+
+on:
+  workflow_dispatch:
+    inputs:
+      experiment:
+        description: Compare instrumentation overhead or trial one Gradle setting
+        type: choice
+        options: [stock, metaspace, workers]
+        default: stock
+  workflow_call:
+    inputs:
+      experiment:
+        type: string
+        default: stock
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          EXPERIMENT: ${{ inputs.experiment }}
+        run: python3 scripts/android-profile/report.py plan "$EXPERIMENT" >> "$GITHUB_OUTPUT"
+
+  seed:
+    name: Build benchmark cache seed
+    needs: plan
+    uses: ./.github/workflows/profile-android-build.yml
+    with:
+      scenario: seed
+      mode: control
+      pair: 0
+
+  sample:
+    name: ${{ matrix.scenario }} / ${{ matrix.pair }} / ${{ matrix.mode }}
+    needs: [plan, seed]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    uses: ./.github/workflows/profile-android-build.yml
+    with:
+      scenario: ${{ matrix.scenario }}
+      mode: ${{ matrix.mode }}
+      pair: ${{ matrix.pair }}
+      seed-digest: ${{ needs.seed.outputs.seed-digest }}
+
+  report:
+    needs: [plan, seed, sample]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: android-profile-*
+          path: profiles
+      - name: Report matched pairs
+        env:
+          EXPERIMENT: ${{ inputs.experiment }}
+        run: |
+          set -o pipefail
+          python3 scripts/android-profile/report.py summarize "$EXPERIMENT" profiles | tee -a "$GITHUB_STEP_SUMMARY"
