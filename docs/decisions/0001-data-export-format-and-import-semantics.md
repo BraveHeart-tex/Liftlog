@@ -110,8 +110,10 @@ replaces the previous one after the candidate import has passed validation.
 User-owned SQLite state is replaced in one repository-owned transaction. The
 transaction preserves operational `app_meta` rows, replaces allowlisted user
 preferences, clears excluded caches, inserts data in dependency order, rebuilds
-personal records, and checks foreign-key integrity. Any failure rolls back the
-transaction.
+personal records, and checks foreign-key integrity. Inserts and personal-record
+rebuild statements stay within Android SQLite's 999-variable limit. Foreign-key
+checks are deferred within the transaction so a Workout can reference a source
+Workout in a later batch. Any failure rolls back the transaction.
 
 Theme restoration is coordinated outside SQLite. The orchestrator records the
 previous MMKV value and applies compensating restoration if a later step fails.

@@ -437,8 +437,12 @@ export function rebuildPersonalRecordsForExerciseInTransaction(
   rebuildPersonalRecordsForExercisesInTransaction(db, [exerciseId]);
 }
 
-// 999 SQL variables per statement, as in step sync; 12 columns per row.
-const PERSONAL_RECORD_INSERT_CHUNK_SIZE = Math.floor(999 / 12);
+const SQLITE_VARIABLE_LIMIT = 999;
+// The completed-Set query also binds two Workout statuses and one Set status.
+const PERSONAL_RECORD_EXERCISE_BATCH_SIZE = SQLITE_VARIABLE_LIMIT - 3;
+const PERSONAL_RECORD_INSERT_CHUNK_SIZE = Math.floor(
+  SQLITE_VARIABLE_LIMIT / 12
+);
 
 export function rebuildPersonalRecordsForExercisesInTransaction(
   db: DrizzleDb,
@@ -446,14 +450,26 @@ export function rebuildPersonalRecordsForExercisesInTransaction(
 ): void {
   const uniqueExerciseIds = Array.from(new Set(exerciseIds));
 
-  if (uniqueExerciseIds.length === 0) {
-    return;
+  for (
+    let index = 0;
+    index < uniqueExerciseIds.length;
+    index += PERSONAL_RECORD_EXERCISE_BATCH_SIZE
+  ) {
+    rebuildPersonalRecordsForExerciseBatch(
+      db,
+      uniqueExerciseIds.slice(
+        index,
+        index + PERSONAL_RECORD_EXERCISE_BATCH_SIZE
+      )
+    );
   }
+}
 
-  const completedSetRows = getCompletedSetsForPersonalRecords(
-    db,
-    uniqueExerciseIds
-  );
+function rebuildPersonalRecordsForExerciseBatch(
+  db: DrizzleDb,
+  exerciseIds: Exercise['id'][]
+): void {
+  const completedSetRows = getCompletedSetsForPersonalRecords(db, exerciseIds);
   const bestScoreByExerciseId = new Map<Exercise['id'], number>();
   const newRecords: NewPersonalRecord[] = [];
 
@@ -480,7 +496,7 @@ export function rebuildPersonalRecordsForExercisesInTransaction(
   }
 
   db.delete(personalRecords)
-    .where(inArray(personalRecords.exerciseId, uniqueExerciseIds))
+    .where(inArray(personalRecords.exerciseId, exerciseIds))
     .run();
 
   for (

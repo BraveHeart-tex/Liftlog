@@ -16,13 +16,31 @@ import {
   SETTINGS_KEYS
 } from '@/src/features/settings/settings.repository';
 import { rebuildPersonalRecordsForExercisesInTransaction } from '@/src/features/progress/progress.repository';
-import { asc, sql } from 'drizzle-orm';
+import { asc, getTableColumns, sql } from 'drizzle-orm';
+import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import type { LiftLogBackupV2 } from '@/src/features/backup/backup.types';
 import type { ThemePreference } from '@/src/theme/theme-preference';
 import { applicationUpdateExclusion } from '@/src/features/app-updates/update-exclusion';
 
 const byId = <T extends { id: string }>(left: T, right: T) =>
   left.id.localeCompare(right.id);
+
+function insertBackupRows<T extends SQLiteTable>(
+  db: DrizzleDb,
+  table: T,
+  rows: T['$inferInsert'][]
+): void {
+  // Budget one bind per column against the Android SQLite limit.
+  const batchSize = Math.floor(
+    999 / Object.keys(getTableColumns(table)).length
+  );
+
+  for (let index = 0; index < rows.length; index += batchSize) {
+    db.insert(table)
+      .values(rows.slice(index, index + batchSize))
+      .run();
+  }
+}
 
 export function createBackupSnapshot(
   db: DrizzleDb,
@@ -115,37 +133,23 @@ export function replaceBackupData(
     tx.delete(exercises).run();
     tx.delete(healthStepDays).run();
 
-    if (validatedBackup.data.exercises.length) {
-      tx.insert(exercises).values(validatedBackup.data.exercises).run();
-    }
+    // A source Workout can be in a later batch. SQLite checks deferred
+    // references at commit and resets this setting when the transaction ends.
+    tx.run(sql`PRAGMA defer_foreign_keys = ON`);
 
-    if (validatedBackup.data.workouts.length) {
-      tx.insert(workouts).values(validatedBackup.data.workouts).run();
-    }
+    const data = validatedBackup.data;
+    insertBackupRows(tx, exercises, data.exercises);
+    insertBackupRows(tx, workouts, data.workouts);
+    insertBackupRows(tx, workoutTemplates, data.workoutTemplates);
+    insertBackupRows(tx, workoutExercises, data.workoutExercises);
+    insertBackupRows(
+      tx,
+      workoutTemplateExercises,
+      data.workoutTemplateExercises
+    );
+    insertBackupRows(tx, sets, data.sets);
 
-    if (validatedBackup.data.workoutTemplates.length) {
-      tx.insert(workoutTemplates)
-        .values(validatedBackup.data.workoutTemplates)
-        .run();
-    }
-
-    if (validatedBackup.data.workoutExercises.length) {
-      tx.insert(workoutExercises)
-        .values(validatedBackup.data.workoutExercises)
-        .run();
-    }
-
-    if (validatedBackup.data.workoutTemplateExercises.length) {
-      tx.insert(workoutTemplateExercises)
-        .values(validatedBackup.data.workoutTemplateExercises)
-        .run();
-    }
-
-    if (validatedBackup.data.sets.length) {
-      tx.insert(sets).values(validatedBackup.data.sets).run();
-    }
-
-    const settings = validatedBackup.data.settings;
+    const settings = data.settings;
     const values = [
       [SETTINGS_KEYS.weightUnit, settings.weightUnit],
       [SETTINGS_KEYS.restTimerDuration, String(settings.restTimerDuration)],
@@ -173,7 +177,7 @@ export function replaceBackupData(
 
     rebuildPersonalRecordsForExercisesInTransaction(
       tx,
-      validatedBackup.data.exercises.map(exercise => exercise.id)
+      data.exercises.map(exercise => exercise.id)
     );
 
     const violations = tx.all<{ table: string }>(sql`PRAGMA foreign_key_check`);
