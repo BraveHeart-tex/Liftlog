@@ -147,6 +147,35 @@ function fakeAaptBadging(permissions = releaseConfig.permissions): string {
     .join('');
 }
 
+test('Android release profiling runs without production credentials or publication', () => {
+  const workflow = readFileSync(
+    join(projectRoot, '.github/workflows/profile-android.yml'),
+    'utf8'
+  );
+  const buildWorkflow = readFileSync(
+    join(projectRoot, '.github/workflows/profile-android-build.yml'),
+    'utf8'
+  );
+  const buildScript = readFileSync(
+    join(projectRoot, 'scripts/android-profile/build.sh'),
+    'utf8'
+  );
+
+  for (const source of [workflow, buildWorkflow]) {
+    assert.deepEqual(source.match(/^ +[\w-]+: +(?:read|write)$/gm), [
+      '  contents: read'
+    ]);
+    assert.doesNotMatch(source, /^ +(?:environment|secrets):/m);
+    assert.doesNotMatch(source, /\bsecrets\.|gh release |SENTRY_AUTH_TOKEN/);
+  }
+
+  assert.match(workflow, /^  workflow_dispatch:/m);
+  assert.match(buildWorkflow, /^  SENTRY_DISABLE_AUTO_UPLOAD: 'true'$/m);
+  assert.match(buildWorkflow, /bash scripts\/android-profile\/build\.sh/);
+  assert.match(buildScript, /keytool -genkeypair/);
+  assert.doesNotMatch(buildScript, /gh release |SENTRY_AUTH_TOKEN|sentry-cli/);
+});
+
 test('source config declares a positive Android version code', () => {
   const versionCode = appConfig.expo.android.versionCode;
 
