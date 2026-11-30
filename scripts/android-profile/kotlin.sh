@@ -24,7 +24,8 @@ if [[ "${GRADLE_BUILD_CACHE:-false}" == true ]]; then
   gradle_args+=(--build-cache)
 fi
 dependency_files() {
-  find "$GRADLE_USER_HOME/caches/modules-2/files-2.1" -type f 2>/dev/null | wc -l
+  local files="$GRADLE_USER_HOME/caches/modules-2/files-2.1"
+  if [[ -d "$files" ]]; then find "$files" -type f | wc -l; else echo 0; fi
 }
 dependencies_before=$(dependency_files)
 printf 'source=%s\nscenario=%s\npair=%s\nimage=%s %s\n' \
