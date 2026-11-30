@@ -1,0 +1,27 @@
+name: Issue 223 replacement samples
+on:
+  push:
+    branches: ['codex/profile-223-retry']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  sample:
+    name: ${{ matrix.scenario }} / ${{ matrix.pair }} / ${{ matrix.mode }}
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [native]
+        pair: [1, 2, 3]
+        mode: [control, profile]
+        include:
+          - { scenario: cold, pair: 1, mode: control }
+          - { scenario: cold, pair: 1, mode: profile }
+          - { scenario: cold, pair: 3, mode: control }
+          - { scenario: cold, pair: 3, mode: profile }
+    uses: ./.github/workflows/profile-android-build.yml
+    with:
+      scenario: ${{ matrix.scenario }}
+      pair: ${{ matrix.pair }}
+      mode: ${{ matrix.mode }}
+      seed-digest: e99096f71a81027e662a2378335ea12407416d29c20ceed759c2a2c2437deb77
