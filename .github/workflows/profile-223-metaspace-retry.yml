@@ -1,0 +1,18 @@
+name: Issue 223 replacement Metaspace pair
+on:
+  push:
+    branches: ['codex/profile-223-metaspace-retry']
+permissions:
+  contents: read
+jobs:
+  sample:
+    name: Cold Metaspace pair / ${{ matrix.mode }}
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [profile, metaspace]
+    uses: ./.github/workflows/profile-android-build.yml
+    with:
+      scenario: cold
+      pair: 1
+      mode: ${{ matrix.mode }}
