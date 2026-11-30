@@ -102,7 +102,7 @@ if (require.main === module) {
   const { syncBuiltinESMExports } = require('node:module')
   const { dirname, delimiter } = require('node:path')
   const { execFileSync } = cp
-  if (process.env.PATH.split(delimiter)[0] === dirname(__filename)) {
+  if (fs.realpathSync(process.env.PATH.split(delimiter)[0]) === fs.realpathSync(dirname(__filename))) {
     cp.execFileSync = function (command, args, options) {
       if (command === 'gh' && options?.encoding === 'utf8' && !options.env && !options.cwd) {
         return run(args)
