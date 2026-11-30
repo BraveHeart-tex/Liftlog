@@ -97,7 +97,7 @@ an early warning for the synthetic helper, with low likelihood of affecting
 production. For routing changes, keep the existing device recipe's actual
 entry-point and Back proof. Publish independently of the affected-test selector,
 and verify that a repository search still finds no remaining caller.
-[Router probe](../../tests/compat/app/router.test.tsx) ·
+[Router probe before removal](https://github.com/BraveHeart-tex/Liftlog/blob/6f44b341600db9bf7ead039250be00bd71062339/tests/compat/app/router.test.tsx) ·
 [Initial compatibility contract #137](https://github.com/BraveHeart-tex/Liftlog/issues/137) ·
 [Migration findings #156](https://github.com/BraveHeart-tex/Liftlog/issues/156) ·
 [Device route map](../verification.md#route-map).

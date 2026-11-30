@@ -61,6 +61,10 @@ file one of those tests depends on joins its filter. All four run in the reusabl
 `.github/workflows/test.yml`, which the release preflight calls; the native module job
 generates `android/` with a fresh prebuild, never a committed or cached one.
 
+The quality job runs `node scripts/doc-links.mjs` on every pull request and push to
+main. It checks relative links and heading anchors across tracked Markdown. Markdown
+paths are excluded from the tooling tests workflow filter.
+
 ## Writing tests
 
 Conventions for the levels above; read this and the nearest example before writing one.

@@ -1,19 +1,32 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import {
-  findBrokenLinks,
-  slugify,
-  trackedMarkdown
-} from '@/scripts/doc-links.mjs';
+import { findBrokenLinks, slugify } from '@/scripts/doc-links.mjs';
 
-// implement-issue linked AGENTS.md sections that had been renamed, so its sandbox and
-// doc-routing pointers led nowhere.
-test('every relative link in tracked Markdown reaches a file and heading', () => {
-  const root = resolve(__dirname, '../..');
+test('the CLI reports a removed non-Markdown target in unchanged tracked Markdown', () => {
+  const root = mkdtempSync(join(tmpdir(), 'doc-links-'));
+  const script = resolve(__dirname, '../../scripts/doc-links.mjs');
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: root });
+  const check = () =>
+    spawnSync(process.execPath, [script], { cwd: root, encoding: 'utf8' });
 
-  assert.deepEqual(findBrokenLinks(root, trackedMarkdown(root)), []);
+  try {
+    git('init', '--quiet');
+    writeFileSync(join(root, 'README.md'), '[script](target.mjs)\n');
+    writeFileSync(join(root, 'target.mjs'), 'export {};\n');
+    git('add', 'README.md', 'target.mjs');
+    expect(check().status).toBe(0);
+
+    git('rm', '-f', 'target.mjs');
+    const result = check();
+
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe('README.md: target.mjs (no such file)');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test('reports a missing heading and a missing file', () => {

@@ -38,6 +38,9 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      - name: Markdown links
+        run: node scripts/doc-links.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 

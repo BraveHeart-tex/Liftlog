@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // Finds relative Markdown links whose file or heading anchor does not exist, across the
 // tracked .md files. Agent docs and skills route by these links, so a broken anchor
@@ -71,11 +72,22 @@ export function findBrokenLinks(root, files) {
   return broken;
 }
 
-export function trackedMarkdown(root) {
+function trackedMarkdown(root) {
   return execFileSync('git', ['ls-files', '*.md'], {
     cwd: root,
     encoding: 'utf8'
   })
     .split('\n')
     .filter(Boolean);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const root = process.cwd();
+  const broken = findBrokenLinks(root, trackedMarkdown(root));
+
+  for (const link of broken) {
+    console.error(link);
+  }
+
+  process.exitCode = broken.length ? 1 : 0;
 }

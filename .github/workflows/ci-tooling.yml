@@ -18,9 +18,9 @@ on:
       - 'scripts/**'
       - 'src/app/(tabs)/_layout.tsx'
       - 'tests/*.babel.js'
-      - '**/*.md'
       - 'tests/tooling/**'
       - '.github/workflows/**'
+      - '!**/*.md'
   push:
     branches:
       - main
@@ -40,9 +40,9 @@ on:
       - 'scripts/**'
       - 'src/app/(tabs)/_layout.tsx'
       - 'tests/*.babel.js'
-      - '**/*.md'
       - 'tests/tooling/**'
       - '.github/workflows/**'
+      - '!**/*.md'
 
 permissions:
   contents: read
