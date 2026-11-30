@@ -2,6 +2,7 @@ import {
   appendFileSync,
   existsSync,
   readFileSync,
+  renameSync,
   writeFileSync
 } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
@@ -14,7 +15,8 @@ import {
   commands,
   expectTargeted,
   link,
-  target
+  target,
+  waitUntil
 } from '@/tests/tooling/device-stack-harness';
 
 // The script's OPEN_INTERVAL_MS.
@@ -23,9 +25,13 @@ const adbCalls = (logPath: string, from: number) =>
   allCalls(logPath)
     .slice(from)
     .filter(call => call.name === 'adb');
-const viewIntent = (path: string) => [
+const viewCalls = (logPath: string, from: number) =>
+  adbCalls(logPath, from).filter(call =>
+    call.args.includes('android.intent.action.VIEW')
+  );
+const viewIntent = (path: string, serial = SERIAL) => [
   '-s',
-  SERIAL,
+  serial,
   'shell',
   'am',
   'start',
@@ -38,21 +44,84 @@ const viewIntent = (path: string) => [
 ];
 
 // Rapid deep links dropped the app to the dev launcher while pacing was only a prose rule.
-test('open sends each deep link to the lease serial and spaces consecutive links by the minimum interval', async () => {
+test('concurrent opens on one lease send each link to its serial with the minimum spacing', async () => {
   const { stack, logPath } = await harness();
-  await stack('start');
+  expect((await stack('start')).status).toBe(0);
   const before = allCalls(logPath).length;
 
   const first = await stack('open', 'workout/active');
-  const second = await stack('open', '/log');
-
-  expect([first.status, second.status]).toEqual([0, 0]);
-  const opened = adbCalls(logPath, before);
-  expect(opened.map(call => call.args)).toEqual([
-    viewIntent('workout/active'),
-    viewIntent('log')
+  const concurrent = await Promise.all([
+    stack('open', '/log'),
+    stack('open', 'workout')
   ]);
-  expect(opened[1].at - opened[0].at).toBeGreaterThanOrEqual(OPEN_INTERVAL_MS);
+
+  expect([first, ...concurrent].map(run => run.status)).toEqual([0, 0, 0]);
+  const opened = viewCalls(logPath, before);
+  expect(opened).toHaveLength(3);
+  const [seed, second, third] = opened;
+  expect(seed.args).toEqual(viewIntent('workout/active'));
+  expect([second.args, third.args].sort()).toEqual(
+    [viewIntent('log'), viewIntent('workout')].sort()
+  );
+  expect(second.at - seed.at).toBeGreaterThanOrEqual(OPEN_INTERVAL_MS);
+  expect(third.at - second.at).toBeGreaterThanOrEqual(OPEN_INTERVAL_MS);
+}, 30_000);
+
+test('an open waiting on a retired lease cannot forward its deep link', async () => {
+  const { stack, hostDir, registry, logPath } = await harness();
+  expect((await stack('start')).status).toBe(0);
+  expect((await stack('open', 'workout/active')).status).toBe(0);
+  const [lease] = registry().leases;
+  const before = allCalls(logPath).length;
+
+  const waiting = stack('open', 'log');
+  await waitUntil(() => registry().leases[0].usedAt !== lease.usedAt);
+
+  // Replace the slot holder after the caller has recorded its use of the ready lease.
+  const path = join(hostDir, 'registry.json');
+  writeFileSync(
+    path + '.replacement',
+    JSON.stringify({ leases: [{ ...lease, id: 'replacement-lease' }] })
+  );
+  renameSync(path + '.replacement', path);
+
+  const run = await waiting;
+  expect(run.status).toBe(1);
+  expect(run.stderr).toContain(`LEASE_LOST: lease ${lease.id}`);
+  expect(viewCalls(logPath, before)).toEqual([]);
+});
+
+test('an open on another lease reaches its own serial during the first lease’s pacing wait', async () => {
+  const { stack, stackIn, worktree, root, registry, logPath } = await harness(
+    {},
+    { limit: 2 }
+  );
+  const other = worktree();
+  expect((await stack('start')).status).toBe(0);
+  expect((await stackIn(other, ['start'])).status).toBe(0);
+  const before = allCalls(logPath).length;
+  expect((await stack('open', 'workout/active')).status).toBe(0);
+  const [first, second] = registry().leases;
+  expect(first.root).toBe(root);
+  expect(second.root).toBe(other);
+  expect(second.serial).not.toBe(first.serial);
+
+  const waiting = stack('open', 'log');
+  await waitUntil(() => registry().leases[0].usedAt !== first.usedAt);
+  const [paced, independent] = await Promise.all([
+    waiting,
+    stackIn(other, ['open', 'workout'])
+  ]);
+
+  expect([paced.status, independent.status]).toEqual([0, 0]);
+  const opened = viewCalls(logPath, before);
+  expect(opened.map(call => call.args)).toEqual([
+    viewIntent('workout/active', first.serial),
+    viewIntent('workout', second.serial),
+    viewIntent('log', first.serial)
+  ]);
+  expect(opened[2].at - opened[0].at).toBeGreaterThanOrEqual(OPEN_INTERVAL_MS);
+  expect((await stackIn(other, ['stop'])).status).toBe(0);
 }, 30_000);
 
 test('open refuses URLs, dev-client links, quotes, spaces and extra arguments before adb runs', async () => {

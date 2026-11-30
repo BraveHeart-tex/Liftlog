@@ -227,13 +227,15 @@ coordinates read off a screenshot. In order:
 
 2. **Reach the screen** from the [route map](#route-map):
    `pnpm run device:stack open <path>` opens `liftlog:///<path>` on the lease's emulator
-   and waits for its activity. It spaces consecutive links at least 3 s apart, since
-   rapid links drop the app to the dev launcher, and refuses full URLs, dev-client links,
-   quotes and spaces. The route renders shortly after the activity, so confirm the screen
-   with `pnpm run device:stack device wait text <title>` or `device snapshot -i`. When
-   Android `device fill <target> <text>` fails its verification, focus the field with
-   `device click @<ref>`, using the `text-field` ref from `device snapshot -i` (a label
-   can also match the field's caption), and enter the text with `device type <text>`.
+   and waits for its activity. It spaces consecutive links on the same lease at least
+   3 s apart, including across concurrent commands, since rapid links drop the app to the
+   dev launcher. Each command rechecks its lease before it sends the link. The command
+   refuses full URLs, dev-client links, quotes and spaces. The route renders shortly after
+   the activity, so confirm the screen with `pnpm run device:stack device wait text <title>`
+   or `device snapshot -i`. When Android `device fill <target> <text>` fails its
+   verification, focus the field with `device click @<ref>`, using the `text-field` ref
+   from `device snapshot -i` (a label can also match the field's caption), and enter the
+   text with `device type <text>`.
 3. **Prove style facts** through the React DevTools hook. A reviewed screenshot stays
    the evidence; this read backs it up wherever a style fact is the claim.
    `react-devtools get component` shows props but dehydrates nested `style` (`"{…}"`),

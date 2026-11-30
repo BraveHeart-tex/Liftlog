@@ -318,6 +318,7 @@ type Lease = {
   consolePort: number;
   root: string;
   operation: { kind: string } | null;
+  usedAt?: string;
 };
 type Call = {
   name: string;

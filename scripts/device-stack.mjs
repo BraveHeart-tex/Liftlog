@@ -2450,8 +2450,6 @@ async function device(command, args) {
 // `open <path>` opens a liftlog:// deep link on the lease's emulator, waits for its activity
 // and spaces consecutive links by OPEN_INTERVAL_MS. The adb shell runs the command through
 // the device shell, so the link is single-quoted and a path with a quote or space refused.
-const LAST_OPEN = join(DIR, 'last-open');
-
 async function openLink(args) {
   const [path] = args;
 
@@ -2468,32 +2466,58 @@ async function openLink(args) {
 
   const state = await readyState();
   const link = `${expo.scheme}:///${path.replace(/^\/+/, '')}`;
-  const last = Number(existsSync(LAST_OPEN) && readFileSync(LAST_OPEN, 'utf8'));
-  const wait = last + OPEN_INTERVAL_MS - Date.now();
+  const lock = join(DIR, `open-${state.lease.id}.lock`);
+  const generation = await acquireLock(lock, 'deep link lock of this lease');
+  const lastOpen = join(lock, 'last-open');
 
-  if (wait > 0) {
-    await sleep(wait);
-  }
+  try {
+    const last = Number(existsSync(lastOpen) && readFileSync(lastOpen, 'utf8'));
+    const next = last + OPEN_INTERVAL_MS;
 
-  const output = run('adb', [
-    '-s',
-    state.lease.serial,
-    'shell',
-    'am',
-    'start',
-    '-W',
-    '-a',
-    'android.intent.action.VIEW',
-    '-d',
-    `'${link}'`,
-    PACKAGE
-  ]);
+    for (let wait = next - Date.now(); wait > 0; wait = next - Date.now()) {
+      await sleep(wait);
+    }
 
-  // The next link waits from the moment this one finished opening.
-  writeFileSync(LAST_OPEN, String(Date.now()));
+    // Keep the registry free during pacing, then check and dispatch under its lock.
+    const { id, serial } = state.lease;
+    const output = await withRegistry(registry => {
+      const current = readState();
+      const held = findLease(registry, id);
 
-  if (/^Error/m.test(output)) {
-    throw new Error(`opening ${link} failed: ${output.trim()}`);
+      if (
+        current?.lease?.id !== id ||
+        current.lease.serial !== serial ||
+        held?.root !== ROOT ||
+        held.serial !== serial ||
+        !leaseReady(current, held)
+      ) {
+        throw leaseLost(id);
+      }
+
+      try {
+        return adb(
+          serial,
+          'shell',
+          'am',
+          'start',
+          '-W',
+          '-a',
+          'android.intent.action.VIEW',
+          '-d',
+          `'${link}'`,
+          PACKAGE
+        );
+      } finally {
+        // An activity can have opened even if adb reports an error.
+        writeFileSync(lastOpen, String(Date.now()));
+      }
+    });
+
+    if (/^Error/m.test(output)) {
+      throw new Error(`opening ${link} failed: ${output.trim()}`);
+    }
+  } finally {
+    releaseLock(lock, generation);
   }
 
   log(`opened ${link}`);
