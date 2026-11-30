@@ -437,10 +437,11 @@ function sharedFakes() {
   fakes = realpathSync(mkdtempSync(join(tmpdir(), 'device-stack-fakes-')));
   const bin = join(fakes, 'bin');
   const fake = join(fakes, 'fake.js');
-  copyFileSync(
-    resolve('scripts/device-stack.mjs'),
-    join(fakes, 'device-stack.mjs')
-  );
+
+  for (const script of ['device-stack.mjs', 'device-stack-validation.mjs']) {
+    copyFileSync(resolve('scripts', script), join(fakes, script));
+  }
+
   writeFileSync(join(fakes, 'preload.cjs'), fakePreload);
 
   mkdirSync(bin);

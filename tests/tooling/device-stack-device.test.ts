@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { checkDeviceCommand } from '@/scripts/device-stack-validation.mjs';
 import {
   PACKAGE,
   FOREIGN,
@@ -126,59 +127,60 @@ const TARGETING_FLAGS = [
   '--header'
 ];
 
-test('device refuses every targeting flag as --flag value and --flag=value before agent-device runs', async () => {
-  const { stack, logPath } = await harness();
-  await stack('start');
-  const before = allCalls(logPath).length;
-  const attempts = TARGETING_FLAGS.flatMap(flag => [
-    { flag, args: ['snapshot', flag, 'other'] },
-    { flag, args: ['press', '@e1', `${flag}=other`] }
-  ]);
-
-  const runs = await Promise.all(
-    attempts.map(({ args }) => stack('device', ...args))
-  );
-
-  runs.forEach((run, index) => {
-    expect(run.status).toBe(1);
-    expect(run.stderr).toContain(
-      `REFUSED: ${attempts[index].flag} selects a target`
-    );
-  });
-  expect(agentDeviceCalls(logPath, before)).toEqual([]);
+test('device validation refuses every targeting flag as --flag value and --flag=value', () => {
+  for (const flag of TARGETING_FLAGS) {
+    for (const [command, ...args] of [
+      ['snapshot', flag, 'other'],
+      ['press', '@e1', `${flag}=other`]
+    ]) {
+      expect(() =>
+        checkDeviceCommand(command, args, PACKAGE, 'liftlog')
+      ).toThrow(`REFUSED: ${flag} selects a target`);
+    }
+  }
 });
 
-test('device refuses commands outside the allowlist, close --shutdown and -- before agent-device runs', async () => {
+test('device validation refuses commands outside the allowlist, close --shutdown and --', () => {
+  const attempts: [string[], string][] = [
+    [['boot'], '`boot` is not a lease command'],
+    [['install', '/tmp/other.apk'], '`install` is not a lease command'],
+    [['connect', 'cloud'], '`connect` is not a lease command'],
+    [['proxy'], '`proxy` is not a lease command'],
+    [['batch', '--steps', '[]'], '`batch` is not a lease command'],
+    [['replay', 'flow.ad'], '`replay` is not a lease command'],
+    [['devices'], '`devices` is not a lease command'],
+    [['shutdown'], '`shutdown` is not a lease command'],
+    [
+      ['reinstall', PACKAGE, '/tmp/other.apk'],
+      '`reinstall` is not a lease command'
+    ],
+    [['daemon', 'stop'], '`daemon` is not a lease command'],
+    [['session', 'list'], '`session` is not a lease command'],
+    [
+      ['metro', 'prepare', '--public-base-url', 'http://example.com'],
+      'metro takes only reload'
+    ],
+    [['close', '--shutdown'], 'close --shutdown stops the emulator'],
+    [['snapshot', '--', '--serial', FOREIGN], '`--` is not accepted'],
+    [[], 'no command is not a lease command']
+  ];
+
+  for (const [[command, ...args], reason] of attempts) {
+    expect(() => checkDeviceCommand(command, args, PACKAGE, 'liftlog')).toThrow(
+      `REFUSED: ${reason}`
+    );
+  }
+});
+
+test('device CLI refuses a targeting flag before agent-device runs', async () => {
   const { stack, logPath } = await harness();
   await stack('start');
   const before = allCalls(logPath).length;
-  const attempts = [
-    ['boot'],
-    ['install', '/tmp/other.apk'],
-    ['connect', 'cloud'],
-    ['proxy'],
-    ['batch', '--steps', '[]'],
-    ['replay', 'flow.ad'],
-    ['devices'],
-    ['shutdown'],
-    ['reinstall', PACKAGE, '/tmp/other.apk'],
-    ['daemon', 'stop'],
-    ['session', 'list'],
-    ['metro', 'prepare', '--public-base-url', 'http://example.com'],
-    ['close', '--shutdown'],
-    ['snapshot', '--', '--serial', FOREIGN],
-    []
-  ];
 
-  const runs = await Promise.all(
-    attempts.map(args => stack('device', ...args))
-  );
+  const run = await stack('device', 'snapshot', '--serial', 'other');
 
-  for (const run of runs) {
-    expect(run.status).toBe(1);
-    expect(run.stderr).toContain('REFUSED: ');
-  }
-
+  expect(run.status).toBe(1);
+  expect(run.stderr).toContain('REFUSED: --serial selects a target');
   expect(agentDeviceCalls(logPath, before)).toEqual([]);
 });
 
@@ -204,10 +206,7 @@ test('device keeps AGENT_DEVICE_* variables of the caller from agent-device', as
   ]);
 });
 
-test('device open refuses other packages, URL schemes and dev-client links', async () => {
-  const { stack, logPath } = await harness();
-  await stack('start');
-  const before = allCalls(logPath).length;
+test('device validation refuses open targets outside the app and unknown open flags', () => {
   const attempts = [
     ['open'],
     ['open', 'com.android.settings'],
@@ -224,16 +223,14 @@ test('device open refuses other packages, URL schemes and dev-client links', asy
     ['open', PACKAGE, '--launch-console', 'console.log']
   ];
 
-  const runs = await Promise.all(
-    attempts.map(args => stack('device', ...args))
-  );
-
-  for (const run of runs) {
-    expect(run.status).toBe(1);
-    expect(run.stderr).toContain('REFUSED: open ');
+  for (const [command, ...args] of attempts) {
+    const reason = args.includes('--launch-console')
+      ? 'open does not take --launch-console'
+      : 'open takes com.borakaraca94.liftlog and liftlog:// app links only';
+    expect(() => checkDeviceCommand(command, args, PACKAGE, 'liftlog')).toThrow(
+      `REFUSED: ${reason}`
+    );
   }
-
-  expect(agentDeviceCalls(logPath, before)).toEqual([]);
 });
 
 test('device exits with NO_LEASE before start and after stop without running agent-device', async () => {
