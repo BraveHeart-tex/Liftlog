@@ -108,6 +108,10 @@ const mappings = {
       release
     ],
     [
+      /^(?:scripts\/android-profile\/build\.sh|\.github\/workflows\/profile-android(?:-build)?\.yml)$/,
+      release
+    ],
+    [
       /^scripts\/(?:build-android-release-single-arch|verify-android-release)\.sh$|^scripts\/prepare-android-release\.mjs$/,
       release
     ]

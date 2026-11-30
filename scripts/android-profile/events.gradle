@@ -1,0 +1,53 @@
+import groovy.json.JsonOutput
+import org.gradle.api.internal.artifacts.configurations.ResolveConfigurationDependenciesBuildOperationType
+import org.gradle.api.internal.tasks.execution.ExecuteTaskBuildOperationType
+import org.gradle.internal.operations.BuildOperationDescriptor
+import org.gradle.internal.operations.BuildOperationListener
+import org.gradle.internal.operations.BuildOperationListenerManager
+import org.gradle.internal.operations.OperationFinishEvent
+import org.gradle.internal.operations.OperationIdentifier
+import org.gradle.internal.operations.OperationProgressEvent
+import org.gradle.internal.operations.OperationStartEvent
+import org.gradle.internal.taskgraph.CalculateTaskGraphBuildOperationType
+
+// These build operation interfaces are pinned to the release's Gradle wrapper.
+def manager = gradle.services.get(BuildOperationListenerManager)
+def events = new File(System.getenv('PROFILE_DIR'), 'events.jsonl')
+def lock = new Object()
+def listener = [
+    started: { BuildOperationDescriptor descriptor, OperationStartEvent event -> },
+    progress: { OperationIdentifier id, OperationProgressEvent event -> },
+    finished: { BuildOperationDescriptor descriptor, OperationFinishEvent event ->
+        def details = descriptor.details
+        def result = event.result
+        def record
+        if (details instanceof ExecuteTaskBuildOperationType.Details) {
+            record = [
+                kind: 'task', id: details.taskId,
+                name: (details.buildPath == ':' ? '' : details.buildPath) + details.taskPath,
+                outcome: event.failure ? 'FAILED' : (result?.skipMessage ?: (result?.actionable ? 'EXECUTED' : 'NO ACTIONS'))
+            ]
+        } else if (details instanceof CalculateTaskGraphBuildOperationType.Details && result != null) {
+            record = [kind: 'graph', tasks: result.taskPlan.collect { task ->
+                [id: task.task.taskId, dependencies: (task.dependencies + task.mustRunAfter).collect { it.taskId }]
+            }]
+        } else if (details instanceof ResolveConfigurationDependenciesBuildOperationType.Details) {
+            record = [kind: 'resolve', name: descriptor.displayName]
+        } else if (descriptor.displayName.startsWith('Execute transform ')) {
+            record = [kind: 'transform', name: descriptor.displayName]
+        }
+        if (record != null) {
+            record.start = event.startTime
+            record.end = event.endTime
+            synchronized (lock) {
+                events.append(JsonOutput.toJson(record) + '\n', 'UTF-8')
+            }
+        }
+    }
+] as BuildOperationListener
+
+// The manager is shared across the build tree. Register once to include plugin builds.
+if (gradle.parent == null) {
+    manager.addListener(listener)
+    gradle.buildFinished { manager.removeListener(listener) }
+}

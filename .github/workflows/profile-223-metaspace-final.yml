@@ -1,0 +1,13 @@
+name: Issue 223 cold Metaspace sample
+on:
+  push:
+    branches: ['codex/profile-223-metaspace-final']
+permissions:
+  contents: read
+jobs:
+  sample:
+    uses: ./.github/workflows/profile-android-build.yml
+    with:
+      scenario: cold
+      pair: 1
+      mode: metaspace
