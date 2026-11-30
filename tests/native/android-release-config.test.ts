@@ -9,6 +9,7 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   symlinkSync,
@@ -175,6 +176,44 @@ test('Android release profiling runs without production credentials or publicati
   assert.match(buildWorkflow, /bash scripts\/android-profile\/build\.sh/);
   assert.match(buildScript, /keytool -genkeypair/);
   assert.doesNotMatch(buildScript, /gh release |SENTRY_AUTH_TOKEN|sentry-cli/);
+});
+
+test('only trusted main CI can save Gradle caches', () => {
+  const workflowDirectory = join(projectRoot, '.github/workflows');
+  const workflows = readdirSync(workflowDirectory).map(name => ({
+    name,
+    source: readFileSync(join(workflowDirectory, name), 'utf8')
+  }));
+  const saveSteps = workflows.flatMap(({ name, source }) =>
+    source
+      .split(/^ *- (?=name:|uses:)/m)
+      .filter(step => /uses: actions\/cache(?:\/save)?@/.test(step))
+      .map(step => ({ name, step }))
+  );
+
+  // The combined action saves from any ref; tag and PR jobs restore only.
+  assert.equal(
+    saveSteps.every(({ step }) => /actions\/cache\/save@/.test(step)),
+    true
+  );
+  assert.deepEqual(
+    [...new Set(saveSteps.map(({ name }) => name))],
+    ['profile-gradle-cache.yml']
+  );
+
+  for (const { step } of saveSteps) {
+    assert.match(step, /^ *if: .*github\.ref == 'refs\/heads\/main'/m);
+  }
+
+  const probe = workflows.find(
+    ({ name }) => name === 'profile-gradle-cache.yml'
+  )!.source;
+
+  assert.match(probe, /^on:\n {2}workflow_dispatch:\n\n/m);
+  assert.doesNotMatch(probe, /^ +[\w-]+: +write$/m);
+  assert.doesNotMatch(probe, /^ +(?:environment|secrets):/m);
+  assert.doesNotMatch(probe, /\bsecrets\.|gh release |SENTRY_AUTH_TOKEN/);
+  assert.match(probe, /^ {2}SENTRY_DISABLE_AUTO_UPLOAD: 'true'$/m);
 });
 
 test('source config declares a positive Android version code', () => {

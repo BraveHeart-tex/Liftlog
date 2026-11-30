@@ -13,7 +13,7 @@ time_phase() {
 }
 
 case "$SCENARIO" in
-  cold|seed|restored) ;;
+  cold|seed|restored|identical) ;;
   js)
     grep -q 'tracesSampleRate: 1,' src/app/_layout.tsx
     sed -i 's/tracesSampleRate: 1,/tracesSampleRate: 0.9,/' src/app/_layout.tsx
@@ -65,7 +65,7 @@ if (config.certificateSha256.replaceAll(':', '').toLowerCase() === digest) {
 writeFileSync(output, JSON.stringify({ ...config, certificateSha256: digest }));
 JS
 cp app.json "$identity/app.json"
-cp scripts/verify-android-release.sh "$identity/scripts/verify-android-release.sh"
+cp scripts/verify-android-release.sh scripts/prepare-android-release.mjs "$identity/scripts/"
 
 export NODE_ENV=production LIFTLOG_ANDROID_RELEASE_BUILD=1
 time_phase prebuild node_modules/.bin/expo prebuild --clean --platform android --no-install
@@ -99,6 +99,13 @@ case "$MODE" in
     ;;
   *) echo "Unknown mode: $MODE" >&2; exit 1 ;;
 esac
+if [[ "${GRADLE_BUILD_CACHE:-false}" == true ]]; then
+  gradle_args+=(--build-cache)
+fi
+dependency_files() {
+  find "$GRADLE_USER_HOME/caches/modules-2/files-2.1" -type f 2>/dev/null | wc -l
+}
+dependencies_before=$(dependency_files)
 
 {
   printf 'source=%s\nscenario=%s\npair=%s\nmode=%s\n' "$(git rev-parse HEAD)" "$SCENARIO" "$PAIR" "$MODE"
@@ -126,6 +133,7 @@ for daemon_log in "$GRADLE_USER_HOME"/daemon/*/daemon-*.out.log; do
   cp "$daemon_log" "$PROFILE_DIR/"
 done
 test "$gradle_status" -eq 0
+echo "dependency_downloads $(( $(dependency_files) - dependencies_before ))" >> "$timings"
 if [[ "$SCENARIO" == native ]]; then
   grep -x '> Task :react-native-health-connect:compileReleaseKotlin' "$PROFILE_DIR/gradle.log"
 fi
@@ -133,4 +141,16 @@ apk="$PWD/app/build/outputs/apk/release/app-release.apk"
 time_phase verify bash "$identity/scripts/verify-android-release.sh" "$apk" |
   sed 's/^Verified production release APK$/Verified release APK with disposable signing identity/' |
   tee "$PROFILE_DIR/verify.txt"
+echo "certificate=$certificate" >> "$PROFILE_DIR/verify.txt"
+# Check a local update manifest against the APK it describes.
+node "$identity/scripts/prepare-android-release.mjs" manifest "$apk" "$PROFILE_DIR/update.json"
+test "$(jq -r .sha256 "$PROFILE_DIR/update.json")" = "$(sha256sum "$apk" | cut -d ' ' -f1)"
+test "$(jq -r .sizeBytes "$PROFILE_DIR/update.json")" = "$(stat -c %s "$apk")"
+# Payload entries without the signature block, for cold/restored comparison.
+python3 - "$apk" > "$PROFILE_DIR/apk-entries.txt" <<'PY'
+import sys, zipfile
+for entry in zipfile.ZipFile(sys.argv[1]).infolist():
+    if not entry.filename.startswith('META-INF/'):
+        print(f'{entry.CRC:08x} {entry.file_size} {entry.filename}')
+PY
 echo "end_to_end_ms $(( $(date +%s%3N) - START_MS ))" >> "$timings"
