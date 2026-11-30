@@ -422,3 +422,48 @@ test('shipping an overlapping rebase succeeds after validation on the new base',
     setup.git('rev-parse', 'HEAD')
   );
 });
+
+test('shipping preserves a competing update to main during the push', () => {
+  const setup = repo();
+  const base = setup.git('rev-parse', 'HEAD');
+  const remote = join(setup.dir, 'remote.git');
+  execFileSync('git', ['init', '--bare', '-q', remote]);
+  setup.git('remote', 'add', 'origin', remote);
+  setup.git('push', '-q', 'origin', 'HEAD:main');
+
+  const competing = setup.git(
+    `--git-dir=${remote}`,
+    'commit-tree',
+    `${base}^{tree}`,
+    '-p',
+    base,
+    '-m',
+    'competing update'
+  );
+  setup.write('a.ts', 'issue\n');
+  expect(validate(setup, ['--base', base]).status).toBe(0);
+  setup.git('add', '.');
+  setup.git('commit', '-qm', 'issue');
+
+  const hooks = join(setup.work, '.git', 'hooks');
+  setup.git('config', 'core.hooksPath', hooks);
+  writeFileSync(
+    join(hooks, 'pre-push'),
+    `#!/bin/sh\nexec git --git-dir="$2" update-ref refs/heads/main ${competing} ${base}\n`,
+    { mode: 0o755 }
+  );
+
+  const result = spawnSync(
+    process.execPath,
+    [resolve('scripts/ship-issue.mjs')],
+    {
+      cwd: setup.work,
+      encoding: 'utf8'
+    }
+  );
+
+  expect(result.status).toBe(1);
+  expect(setup.git(`--git-dir=${remote}`, 'rev-parse', 'refs/heads/main')).toBe(
+    competing
+  );
+});
