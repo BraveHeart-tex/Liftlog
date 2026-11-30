@@ -11,12 +11,12 @@ data class SettingsIntentSpec(
 )
 
 object ExactAlarmContract {
-  fun access(sdkInt: Int, canScheduleExactAlarms: Boolean): ExactAlarmAccess {
+  fun access(sdkInt: Int, canScheduleExactAlarms: () -> Boolean): ExactAlarmAccess {
     val supported = sdkInt >= Build.VERSION_CODES.S
 
     return ExactAlarmAccess(
       supported = supported,
-      granted = !supported || canScheduleExactAlarms
+      granted = !supported || canScheduleExactAlarms()
     )
   }
 

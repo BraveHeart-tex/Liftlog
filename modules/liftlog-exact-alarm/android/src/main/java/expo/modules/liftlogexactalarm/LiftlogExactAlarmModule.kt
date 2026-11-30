@@ -25,12 +25,9 @@ class LiftlogExactAlarmModule : Module() {
     Name("LiftlogExactAlarm")
 
     Function("getAccess") {
-      val canScheduleExactAlarms = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+      val access = ExactAlarmContract.access(Build.VERSION.SDK_INT) {
         context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
-      val access = ExactAlarmContract.access(
-        Build.VERSION.SDK_INT,
-        canScheduleExactAlarms
-      )
+      }
 
       mapOf("supported" to access.supported, "granted" to access.granted)
     }

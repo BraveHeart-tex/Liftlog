@@ -3,29 +3,30 @@ package expo.modules.liftlogexactalarm
 import android.os.Build
 import android.provider.Settings
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExactAlarmContractTest {
   @Test
-  fun `older Android does not require exact alarm access`() {
-    val access = ExactAlarmContract.access(Build.VERSION_CODES.R, false)
+  fun `Android 11 grants access without checking exact alarm capability`() {
+    val access = ExactAlarmContract.access(Build.VERSION_CODES.R) {
+      error("Exact alarm capability is unavailable on Android 11")
+    }
 
-    assertFalse(access.supported)
-    assertTrue(access.granted)
+    assertEquals(ExactAlarmAccess(supported = false, granted = true), access)
   }
 
   @Test
-  fun `Android 12 reports exact alarm manager availability`() {
-    assertEquals(
-      ExactAlarmAccess(supported = true, granted = false),
-      ExactAlarmContract.access(Build.VERSION_CODES.S, false)
-    )
-    assertEquals(
-      ExactAlarmAccess(supported = true, granted = true),
-      ExactAlarmContract.access(Build.VERSION_CODES.S, true)
-    )
+  fun `Android 12 checks exact alarm capability and reports its result`() {
+    for (granted in listOf(false, true)) {
+      var calls = 0
+      val access = ExactAlarmContract.access(Build.VERSION_CODES.S) {
+        calls++
+        granted
+      }
+
+      assertEquals(1, calls)
+      assertEquals(ExactAlarmAccess(supported = true, granted = granted), access)
+    }
   }
 
   @Test
