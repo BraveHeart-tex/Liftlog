@@ -1,0 +1,9 @@
+name: Issue 223 benchmark evidence
+on:
+  push:
+    branches: ['codex/profile-223']
+permissions:
+  contents: read
+jobs:
+  profile:
+    uses: ./.github/workflows/profile-android.yml
