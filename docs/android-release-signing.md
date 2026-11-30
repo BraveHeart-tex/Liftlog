@@ -61,3 +61,40 @@ If the React Native Health Connect pin or its lockfile context changes, refresh 
 fixture in `scripts/android-profile/native-input.patch` against a version with
 different Android source. The native sample verifies that
 `:react-native-health-connect:compileReleaseKotlin` executes.
+
+## Gradle cache reuse
+
+Android publish and the Kotlin preflight run with cold Gradle state. Neither
+restores Gradle caches nor enables the Gradle build cache. Reuse stays off
+until a candidate meets every adoption gate in [#222](https://github.com/BraveHeart-tex/Liftlog/issues/222),
+including no increase in runner occupancy per release once seed jobs are counted.
+
+Measure a candidate with the **Profile Gradle cache reuse** workflow. Dispatch it
+on `main` to seed, then push a `gradle-cache-probe-<n>` tag at the same commit
+and dispatch it on that tag. The tag is outside the `v*.*.*` release trigger.
+The seed jobs save Actions caches only when `github.ref` is `refs/heads/main`.
+The probe restores them from the default-branch scope, using a disposable
+signing identity with Sentry uploads disabled. It compares cold, dependency-only
+and dependency-plus-output samples for identical, JS-only, version and
+native-dependency inputs, plus deliberate misses and the Kotlin preflight. Every
+sample uses a fresh pnpm store and Metro cache.
+
+The archives allow only these paths under `GRADLE_USER_HOME`, without `*.lock`
+files:
+
+- dependencies: `wrapper/dists`, `caches/modules-2` and `caches/8.14.3/transforms`
+- task outputs: `caches/build-cache-1`
+
+The archives exclude signing, Sentry and credential state, `gradle.properties`,
+init scripts, daemon and journal state, final APKs, the generated Android
+project and its configuration cache. Keys combine runner OS and architecture,
+JDK, NDK, build-tools and a hash of `pnpm-lock.yaml`, `patches/`, `plugins/` and
+`.nvmrc`. The lockfile pins React Native and therefore the Gradle wrapper,
+which the transforms path names. `app.json` stays out of the key because every
+release bumps its version. Gradle validates restored entries by content, so
+Expo config and Gradle script changes rebuild affected tasks rather than reuse
+stale outputs. Update the transforms path and the key prefix when the wrapper
+version changes.
+
+Restored builds produce APKs equivalent to cold builds. The only payload
+difference is `resources.arsc`, which also differs between cold builds.
