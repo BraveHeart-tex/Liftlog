@@ -35,13 +35,21 @@ function ship() {
     ...validated.paths,
     ...changedPaths(base, commit)
   ]);
-  const overlaps = changedPaths(validated.base, base).filter(path =>
-    issuePaths.has(path)
-  );
+  const upstreamPaths = changedPaths(validated.base, base);
+  const overlaps = upstreamPaths.filter(path => issuePaths.has(path));
 
   if (overlaps.length) {
     throw new Error(
       `Upstream changes overlap the issue files:\n${overlaps.map(path => JSON.stringify(path)).join('\n')}\n${retry}`
+    );
+  }
+
+  // Disjoint code, configuration and other inputs can affect the checks.
+  const changedInputs = upstreamPaths.filter(path => path !== 'README.md');
+
+  if (changedInputs.length) {
+    throw new Error(
+      `Upstream changes may invalidate validation:\n${changedInputs.map(path => JSON.stringify(path)).join('\n')}\n${retry}`
     );
   }
 

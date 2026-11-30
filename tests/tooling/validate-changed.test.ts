@@ -16,7 +16,8 @@ const script = resolve('scripts/validate-changed.mjs');
 const directories: string[] = [];
 
 // A fake `pnpm` first on PATH: logs every call, writes output for the stage log and exits
-// with the code FAKE_PNPM_FAIL names for that stage, so no real check runs.
+// with the code FAKE_PNPM_FAIL names for that stage. The import-drift fixture
+// opts into a real TypeScript check.
 const fakePnpm = `#!/usr/bin/env node
 const { appendFileSync } = require('node:fs')
 const args = process.argv.slice(2)
@@ -36,6 +37,14 @@ if (args.includes('--listTests')) {
 }
 process.stdout.write('child output ' + args.join(' ') + '\\n')
 const stage = args[1]
+if (stage === 'ts-check' && process.env.FIXTURE_TSC) {
+  const result = require('node:child_process').spawnSync(
+    process.execPath,
+    [process.env.FIXTURE_TSC, '--noEmit', '--strict', '--lib', 'es5', 'a.ts'],
+    { stdio: 'inherit' }
+  )
+  process.exit(result.status ?? 1)
+}
 const [failing, code] = (process.env.FAKE_PNPM_FAIL || '').split(':')
 process.exit(failing === stage ? Number(code) : 0)
 `;
@@ -80,7 +89,8 @@ function repo() {
 function validate(
   { dir, work }: { dir: string; work: string },
   args: string[] = [],
-  fail = ''
+  fail = '',
+  fixtureTsc = ''
 ) {
   const log = join(dir, 'calls.log');
   writeFileSync(log, '');
@@ -92,7 +102,8 @@ function validate(
       TMPDIR: dir,
       PATH: `${join(dir, 'bin')}${delimiter}${process.env.PATH}`,
       FAKE_PNPM_LOG: log,
-      FAKE_PNPM_FAIL: fail
+      FAKE_PNPM_FAIL: fail,
+      FIXTURE_TSC: fixtureTsc
     }
   });
   const calls = readFileSync(log, 'utf8')
@@ -346,21 +357,43 @@ test('--full expands only the applicable projects', () => {
   ]);
 });
 
-function rebasedIssue(upstreamFile: string) {
+function rebasedIssue(
+  upstreamFile: string,
+  {
+    baseText,
+    upstreamText = 'upstream\n',
+    issueText = 'issue\n',
+    fixtureTsc = ''
+  }: {
+    baseText?: string;
+    upstreamText?: string;
+    issueText?: string;
+    fixtureTsc?: string;
+  } = {}
+) {
   const setup = repo();
+
+  if (baseText !== undefined) {
+    setup.write(upstreamFile, baseText);
+    setup.git('add', upstreamFile);
+    setup.git('commit', '-qm', 'upstream input baseline');
+  }
+
   const base = setup.git('rev-parse', 'HEAD');
   const remote = join(setup.dir, 'remote.git');
   execFileSync('git', ['init', '--bare', '-q', remote]);
   setup.git('remote', 'add', 'origin', remote);
   setup.git('push', '-q', 'origin', 'HEAD:main');
   setup.git('switch', '-qc', 'upstream');
-  setup.write(upstreamFile, 'upstream\n');
+  setup.write(upstreamFile, upstreamText);
   setup.git('add', '.');
   setup.git('commit', '-qm', 'upstream');
   setup.git('push', '-q', 'origin', 'HEAD:main');
   setup.git('switch', '-qc', 'issue', base);
-  setup.write('a.ts', 'issue\n');
-  expect(validate(setup, ['--base', base]).status).toBe(0);
+  setup.write('a.ts', issueText);
+  const check = (base: string) =>
+    validate(setup, ['--base', base], '', fixtureTsc);
+  expect(check(base).status).toBe(0);
   setup.git('add', '.');
   setup.git('commit', '-qm', 'issue');
   setup.git('rebase', '-q', '-X', 'theirs', 'origin/main');
@@ -375,8 +408,33 @@ function rebasedIssue(upstreamFile: string) {
       encoding: 'utf8'
     });
 
-  return { ...setup, ship, pushLog };
+  const remoteMain = () =>
+    setup.git('ls-remote', 'origin', 'refs/heads/main').split('\t')[0];
+
+  return { ...setup, ship, pushLog, check, remoteMain };
 }
+
+test('shipping requires fresh validation when a disjoint import breaks the rebased type check', () => {
+  const setup = rebasedIssue('c.ts', {
+    baseText: 'export const value = 1;\n',
+    upstreamText: 'export const value = "upstream";\n',
+    issueText:
+      "import { value } from './c';\nexport const count: number = value;\n",
+    fixtureTsc: resolve('node_modules/typescript/bin/tsc')
+  });
+  const base = setup.remoteMain();
+  const validation = setup.check(base);
+  const result = setup.ship();
+
+  expect(validation.status).toBe(2);
+  expect(validation.stdout).toContain('FAIL ts-check');
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain(
+    `Run pnpm run validate:changed --base ${base}`
+  );
+  expect(existsSync(setup.pushLog)).toBe(false);
+  expect(setup.remoteMain()).toBe(base);
+});
 
 test('shipping an overlapping rebase lists the paths and never attempts a push', () => {
   const setup = rebasedIssue('a.ts');
@@ -388,8 +446,11 @@ test('shipping an overlapping rebase lists the paths and never attempts a push',
   expect(existsSync(setup.pushLog)).toBe(false);
 });
 
-test('shipping a disjoint rebase reuses the last successful validation', () => {
-  const setup = rebasedIssue('b.md');
+test('shipping after a README-only rebase reuses the last successful validation', () => {
+  const setup = rebasedIssue('README.md', {
+    baseText: '# LiftLog\n',
+    upstreamText: '# LiftLog updated\n'
+  });
   const result = setup.ship();
 
   expect({ status: result.status, stderr: result.stderr }).toEqual({
@@ -397,9 +458,24 @@ test('shipping a disjoint rebase reuses the last successful validation', () => {
     stderr: expect.any(String)
   });
   expect(existsSync(setup.pushLog)).toBe(true);
-  expect(setup.git('rev-parse', 'origin/main')).toBe(
-    setup.git('rev-parse', 'HEAD')
+  expect(setup.remoteMain()).toBe(setup.git('rev-parse', 'HEAD'));
+});
+
+test('shipping requires fresh validation after an edit to shared Jest configuration', () => {
+  const setup = rebasedIssue('jest.config.js', {
+    baseText: 'module.exports = { testTimeout: 5000 };\n',
+    upstreamText: 'module.exports = { testTimeout: 10000 };\n'
+  });
+  const base = setup.remoteMain();
+  const result = setup.ship();
+
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain('jest.config.js');
+  expect(result.stderr).toContain(
+    `Run pnpm run validate:changed --base ${base}`
   );
+  expect(existsSync(setup.pushLog)).toBe(false);
+  expect(setup.remoteMain()).toBe(base);
 });
 
 test('shipping an overlapping rebase succeeds after validation on the new base', () => {

@@ -98,6 +98,10 @@ Conventions for the levels above; read this and the nearest example before writi
   by path, such as CSS and release scripts. Shared configuration and ambiguous
   inputs trigger full runs in affected projects, including when removed or renamed.
   Use `--full` to run each applicable Jest project in full.
+- **Validation after rebasing:** The ship command can reuse validation when
+  the issue patch is unchanged and upstream changed only `README.md` outside
+  the issue paths. Rerun validation on the new base for any other upstream
+  change.
 - **Pushes to main:** [CI](../.github/workflows/ci.yml) runs the full app Jest suite
   on every push to `main`. The [native](../.github/workflows/ci-native.yml) and
   [tooling](../.github/workflows/ci-tooling.yml) workflows run their full Jest suites
