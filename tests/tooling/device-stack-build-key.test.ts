@@ -17,12 +17,11 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 
-// `device:stack build-key` on temporary copies of this checkout: tracked and untracked
-// files, node_modules linked, a fake `java` on PATH and a private Gradle user home. Every
-// case starts in beforeAll and its test awaits the result. Single-file changes reuse
-// checkouts between runs. Cases that change only inputs outside the fingerprint
-// reuse the baseline fingerprint.
+// Compare the real checkout to a fixture with the same native inputs under test and
+// fewer dependencies to discover. Mutations reuse fixture copies between runs.
+// Every run uses a fake `java` and a private Gradle user home.
 const script = resolve('scripts/device-stack.mjs');
+const javascriptFile = 'src/app/(tabs)/_layout.tsx';
 const fakeJava = `#!/bin/sh
 echo "openjdk version \\"\${FAKE_JAVA_VERSION:-17.0.12}\\"" >&2
 `;
@@ -30,7 +29,7 @@ echo "openjdk version \\"\${FAKE_JAVA_VERSION:-17.0.12}\\"" >&2
 // returns that hash without running; otherwise each real run appends its checkout to
 // FINGERPRINT_RUNS.
 const fingerprintHook = `const Module = require('node:module');
-const { appendFileSync } = require('node:fs');
+const { appendFileSync, writeFileSync } = require('node:fs');
 const load = Module._load;
 Module._load = function (request, ...rest) {
   if (request !== '@expo/fingerprint') {
@@ -42,9 +41,13 @@ Module._load = function (request, ...rest) {
   }
   const fingerprint = load.call(this, request, ...rest);
   return {
-    createFingerprintAsync: (...args) => {
+    createFingerprintAsync: async (...args) => {
       appendFileSync(process.env.FINGERPRINT_RUNS, process.cwd() + '\\n');
-      return fingerprint.createFingerprintAsync(...args);
+      const result = await fingerprint.createFingerprintAsync(...args);
+      if (process.env.FINGERPRINT_SOURCES) {
+        writeFileSync(process.env.FINGERPRINT_SOURCES, JSON.stringify(result.sources));
+      }
+      return result;
     }
   };
 };
@@ -55,9 +58,14 @@ let dir: string;
 let template: string;
 let gradleHome: string;
 let baseline: BuildKey;
+let fixtureBaseline: BuildKey;
 let baselineRun: Promise<BuildKey>;
 
 type BuildKey = { key: string; inputs: Record<string, string> };
+type FingerprintSource = {
+  filePath?: string;
+  reasons: string[];
+};
 
 function buildKey(root: string, extraEnv: Record<string, string> = {}) {
   return new Promise<BuildKey>((done, fail) => {
@@ -70,6 +78,7 @@ function buildKey(root: string, extraEnv: Record<string, string> = {}) {
     };
 
     delete env.JAVA_HOME;
+    env.FINGERPRINT_SOURCES = extraEnv.FINGERPRINT_SOURCES;
 
     if (!('REUSE_FINGERPRINT' in extraEnv)) {
       delete env.REUSE_FINGERPRINT;
@@ -123,7 +132,7 @@ async function limited<T>(task: () => Promise<T>) {
   }
 }
 
-// A clone of the copied checkout under `name`.
+// A copy of the focused fixture under `name`.
 function checkout(name: string) {
   const root = join(dir, name);
   cpSync(template, root, {
@@ -164,23 +173,25 @@ const changed: [string, string, (contents: string) => string][] = [
   ]
 ];
 
-// A build-key run on the copied checkout that reuses the baseline fingerprint, for cases
-// that change only inputs outside the fingerprint.
+// Reuse the checkout fingerprint for cases that change only inputs outside it.
 async function reusingBaseline(extraEnv: Record<string, string>) {
   const { inputs } = await baselineRun;
 
   return limited(() =>
-    buildKey(template, { ...extraEnv, REUSE_FINGERPRINT: inputs.fingerprint })
+    buildKey(resolve('.'), {
+      ...extraEnv,
+      REUSE_FINGERPRINT: inputs.fingerprint
+    })
   );
 }
 
 // Checkouts of the runs that compute a real fingerprint.
 const realRuns: string[] = [];
 
-function real(root: string) {
+function real(root: string, extraEnv?: Record<string, string>) {
   realRuns.push(root);
 
-  return buildKey(root);
+  return buildKey(root, extraEnv);
 }
 
 function startCases() {
@@ -230,7 +241,7 @@ function startCases() {
         return reusingBaseline({ GRADLE_USER_HOME: home });
       }
     ],
-    ['src', () => editedBuild('src/app/(tabs)/_layout.tsx', appendLine)],
+    ['src', () => editedBuild(javascriptFile, appendLine)],
     [
       'package.json scripts',
       () =>
@@ -294,7 +305,22 @@ beforeAll(async () => {
 
   const files = execFileSync(
     'git',
-    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    [
+      'ls-files',
+      '-z',
+      '--cached',
+      '--others',
+      '--exclude-standard',
+      '--',
+      '.gitignore',
+      'app.json',
+      'assets',
+      'fingerprint.config.js',
+      'modules',
+      'patches',
+      'plugins',
+      javascriptFile
+    ],
     { encoding: 'utf8' }
   )
     .split('\0')
@@ -313,11 +339,32 @@ beforeAll(async () => {
     }
   }
 
+  const {
+    dependencies,
+    devDependencies: _devDependencies,
+    ...manifest
+  } = JSON.parse(readFileSync('package.json', 'utf8'));
+  // Expo still loads all app config plugins from the linked installation.
+  writeFileSync(
+    join(template, 'package.json'),
+    JSON.stringify({
+      ...manifest,
+      dependencies: {
+        expo: dependencies.expo,
+        'react-native': dependencies['react-native']
+      }
+    })
+  );
   symlinkSync(resolve('node_modules'), join(template, 'node_modules'));
 
-  baselineRun = limited(() => real(template));
+  baselineRun = limited(() =>
+    real(resolve('.'), { FINGERPRINT_SOURCES: join(dir, 'checkout-sources') })
+  );
+  const fixtureRun = limited(() =>
+    real(template, { FINGERPRINT_SOURCES: join(dir, 'fixture-sources') })
+  );
   startCases();
-  baseline = await baselineRun;
+  [baseline, fixtureBaseline] = await Promise.all([baselineRun, fixtureRun]);
 });
 
 afterAll(async () => {
@@ -327,6 +374,31 @@ afterAll(async () => {
 });
 
 jest.setTimeout(120_000);
+
+test('the focused fixture covers the checkout app config, plugins and local modules', () => {
+  function nativeSources(name: string) {
+    const sources: FingerprintSource[] = JSON.parse(
+      readFileSync(join(dir, name), 'utf8')
+    );
+
+    return sources.filter(
+      ({ filePath, reasons }) =>
+        filePath?.startsWith('modules/') ||
+        reasons.some(reason =>
+          [
+            'expoConfig',
+            'expoConfigExternalFile',
+            'expoConfigPlugins',
+            'pluginCopiedNativeFiles'
+          ].includes(reason)
+        )
+    );
+  }
+
+  const checkoutSources = nativeSources('checkout-sources');
+  expect(checkoutSources).not.toHaveLength(0);
+  expect(nativeSources('fixture-sources')).toEqual(checkoutSources);
+});
 
 test('build-key prints the key and the hash of each input as JSON', () => {
   expect(Object.keys(baseline)).toEqual(['key', 'inputs']);
@@ -348,7 +420,7 @@ test('build-key prints the key and the hash of each input as JSON', () => {
 test.each(changed.map(([name]) => name))(
   'changing %s changes the key',
   async name => {
-    expect(await keyOf(name)).not.toBe(baseline.key);
+    expect(await keyOf(name)).not.toBe(fixtureBaseline.key);
   }
 );
 
@@ -359,21 +431,21 @@ test('a different JDK, user Gradle properties or autolinking setting changes the
 });
 
 test('changes under src/ or to package.json scripts leave the key unchanged', async () => {
-  expect(await keyOf('src')).toBe(baseline.key);
-  expect(await keyOf('package.json scripts')).toBe(baseline.key);
+  expect(await keyOf('src')).toBe(fixtureBaseline.key);
+  expect(await keyOf('package.json scripts')).toBe(fixtureBaseline.key);
 });
 
-test('only cases that change a fingerprint source run a real fingerprint', async () => {
+test('the checkout, fixture and fingerprint mutations run real fingerprints', async () => {
   await Promise.allSettled(keys.values());
 
   const runs = readFileSync(join(dir, 'fingerprint-runs'), 'utf8')
     .split('\n')
     .filter(Boolean);
 
-  expect(realRuns).toHaveLength(8);
+  expect(realRuns).toHaveLength(9);
   expect(runs.sort()).toEqual([...realRuns].sort());
 });
 
 test('a generated android/ directory leaves the key unchanged', async () => {
-  expect(await keyOf('android')).toBe(baseline.key);
+  expect(await keyOf('android')).toBe(fixtureBaseline.key);
 });
