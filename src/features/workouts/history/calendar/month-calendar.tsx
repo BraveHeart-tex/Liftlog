@@ -95,7 +95,7 @@ function CalendarDayButton({
           className={cn(
             'text-center',
             !isToday && 'text-foreground',
-            isToday && 'text-primary'
+            isToday && 'text-primary-text'
           )}
           style={{ color: baseTextColor }}
         >

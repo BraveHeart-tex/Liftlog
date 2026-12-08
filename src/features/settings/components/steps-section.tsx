@@ -87,7 +87,7 @@ export const StepsSection = () => {
           <Button
             variant="secondary"
             onPress={openStepHealthConnectSettings}
-            textClassName="text-small text-primary py-2"
+            textClassName="text-small text-primary-text py-2"
             className="border-t-border rounded-none border-0 border-t"
             rightIcon={
               <Icon as={ExternalLink} tone="primary" size={iconSizes.sm} />

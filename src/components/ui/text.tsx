@@ -22,7 +22,7 @@ const textVariantConfig = cva('', {
     },
     tone: {
       default: 'text-foreground',
-      primary: 'text-primary',
+      primary: 'text-primary-text',
       secondaryForeground: 'text-secondary-foreground',
       muted: 'text-muted-foreground',
       success: 'text-success',

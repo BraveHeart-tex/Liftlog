@@ -178,7 +178,7 @@ export function StopwatchContent({
             weight="semiBold"
             className={cn(
               'text-center uppercase',
-              isRunning ? 'text-accent' : 'text-primary'
+              isRunning ? 'text-accent' : 'text-primary-text'
             )}
           >
             {primaryActionLabel}

@@ -192,7 +192,7 @@ export function RestTimerCountdown({
             weight="bold"
             className={cn(
               'tracking-wider',
-              status === 'paused' ? 'text-primary' : 'text-info'
+              status === 'paused' ? 'text-primary-text' : 'text-info'
             )}
           >
             {status === 'paused' ? 'PAUSED' : 'RESTING'}

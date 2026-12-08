@@ -575,7 +575,7 @@ export function SnackbarHost() {
                   variant="ghost"
                   size="sm"
                   className="min-h-11 min-w-11 shrink-0 rounded-[10px] px-2.5"
-                  textClassName="text-primary"
+                  textClassName="text-primary-text"
                   accessibilityLabel={
                     isActionPending ? 'Retrying' : renderedMessage.actionLabel
                   }

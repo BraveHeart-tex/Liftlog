@@ -122,7 +122,7 @@ export function TemplateExerciseEditor({
             variant="ghost"
             size="sm"
             className="min-h-0 px-0 py-0"
-            textClassName="text-primary text-sm"
+            textClassName="text-primary-text text-sm"
             leftIcon={<Icon as={PlusIcon} size="sm" tone="primary" />}
             onPress={openExercisePicker}
           >

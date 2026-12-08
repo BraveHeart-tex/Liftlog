@@ -20,7 +20,7 @@ export const BottomSheetInput = forwardRef<
     multiline,
     accessibilityState,
     placeholderClassName = 'text-muted-foreground',
-    selectionClassName = 'text-primary',
+    selectionClassName = 'text-primary-text',
     ...props
   },
   ref

@@ -68,7 +68,7 @@ function createNavigationTheme(colorScheme: AppColorScheme): Theme {
     dark: colorScheme === 'dark',
     colors: {
       ...baseTheme.colors,
-      primary: colors.primary,
+      primary: colors.primaryText,
       background: colors.background,
       card: colors.card,
       text: colors.foreground,

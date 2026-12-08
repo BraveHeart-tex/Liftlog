@@ -297,7 +297,7 @@ export function WorkoutLogContent() {
               leftIcon={<Icon as={PlusIcon} tone="primary" size="sm" />}
               onPress={openStartSheet}
               size="sm"
-              textClassName="text-small text-primary"
+              textClassName="text-small text-primary-text"
               variant="ghost"
             >
               Log workout

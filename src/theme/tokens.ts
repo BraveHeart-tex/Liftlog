@@ -14,7 +14,7 @@ export function getTabBarTheme(scheme: AppColorScheme) {
   const colors = getThemeColors(scheme);
 
   return {
-    activeTintColor: colors.primary,
+    activeTintColor: colors.primaryText,
     backgroundColor: colors.card,
     borderColor: colors.border,
     inactiveTintColor: colors.mutedForeground,

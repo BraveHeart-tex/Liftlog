@@ -19,7 +19,7 @@ export const Input = forwardRef<
     multiline,
     accessibilityState,
     placeholderClassName = 'text-muted-foreground',
-    selectionClassName = 'text-primary',
+    selectionClassName = 'text-primary-text',
     ...props
   },
   ref

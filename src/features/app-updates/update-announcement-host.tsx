@@ -55,7 +55,7 @@ export function UpdateAnnouncementHost() {
           accessibilityLabel={`Dismiss version ${state.release!.versionName} update announcement`}
           containerClassName="shrink-0"
           className="min-h-12 px-3"
-          textClassName="text-primary text-small"
+          textClassName="text-primary-text text-small"
           onPress={dismissUpdate}
         >
           Later

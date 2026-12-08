@@ -274,7 +274,7 @@ export function WorkoutLogCalendar({
           accessibilityRole="progressbar"
           className="flex-1 items-center justify-center"
         >
-          <StyledActivityIndicator className="text-primary" size="small" />
+          <StyledActivityIndicator className="text-primary-text" size="small" />
         </View>
       )}
     </View>

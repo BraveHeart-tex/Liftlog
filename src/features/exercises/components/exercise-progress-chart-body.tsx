@@ -165,7 +165,7 @@ export function ExerciseProgressChartBody({
             <>
               <Line
                 points={chartPoints.value}
-                color={colors.primary}
+                color={colors.primaryText}
                 strokeWidth={2}
                 curveType="natural"
                 animate={
@@ -174,7 +174,7 @@ export function ExerciseProgressChartBody({
               />
               <Scatter
                 points={chartPoints.value}
-                color={colors.primary}
+                color={colors.primaryText}
                 radius={4.5}
                 animate={
                   reduceMotion ? undefined : { type: 'timing', duration: 350 }
@@ -199,7 +199,7 @@ export function ExerciseProgressChartBody({
                     cx={selectedChartPoint.x}
                     cy={selectedChartPoint.y}
                     r={5}
-                    color={colors.primary}
+                    color={colors.primaryText}
                   />
                 </>
               ) : null}

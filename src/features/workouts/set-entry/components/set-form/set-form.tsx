@@ -27,16 +27,6 @@ import Animated, {
   LinearTransition
 } from 'react-native-reanimated';
 
-const lightFeedbackColors = {
-  danger: '#e8294a',
-  success: '#34c76a'
-} as const;
-
-const darkFeedbackColors = {
-  danger: '#f65170',
-  success: '#1f9e4a'
-} as const;
-
 const formEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
 const formStateEntering = FadeIn.duration(MOTION_DURATION_MS.standard).easing(
   formEaseOut
@@ -102,26 +92,19 @@ export function SetForm({
   const [shouldAnimateStateChange, setShouldAnimateStateChange] =
     useState(false);
   const { weightUnit } = useSettings();
-  const { colors, colorScheme } = useAppTheme();
+  const { colors } = useAppTheme();
   const trackingDefinition = TRACKING_TYPE_DEFINITIONS[trackingType];
-  const feedbackColors =
-    colorScheme === 'dark' ? darkFeedbackColors : lightFeedbackColors;
   const animatedFieldColors = useMemo<SetFormFieldColors>(
     () => ({
-      border: [
-        'transparent',
-        colors.primary,
-        feedbackColors.success,
-        feedbackColors.danger
-      ],
+      border: ['transparent', colors.primary, colors.success, colors.danger],
       background: [
         colors.muted,
         `${colors.primary}1A`,
-        `${feedbackColors.success}1A`,
-        `${feedbackColors.danger}1A`
+        `${colors.success}1A`,
+        `${colors.danger}1A`
       ]
     }),
-    [colors.muted, colors.primary, feedbackColors]
+    [colors.muted, colors.primary, colors.success, colors.danger]
   );
 
   const controller = useSetFormController({

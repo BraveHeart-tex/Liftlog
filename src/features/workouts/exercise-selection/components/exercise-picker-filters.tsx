@@ -178,7 +178,9 @@ export function ExercisePickerFilters({
             weight="medium"
             tone="inherit"
             className={
-              hasSelectedEquipment ? 'text-primary' : 'text-muted-foreground'
+              hasSelectedEquipment
+                ? 'text-primary-text'
+                : 'text-muted-foreground'
             }
           >
             {equipmentLabel}

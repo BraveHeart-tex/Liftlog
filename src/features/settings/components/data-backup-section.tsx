@@ -54,7 +54,7 @@ function BackupAction({
     >
       <View className="w-8 items-center">
         {loading ? (
-          <StyledActivityIndicator className="text-primary" size="small" />
+          <StyledActivityIndicator className="text-primary-text" size="small" />
         ) : (
           icon
         )}

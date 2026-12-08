@@ -507,7 +507,7 @@ function WorkoutTemplateDetailLoaded({
             variant="ghost"
             size="sm"
             className="min-h-0 px-0 py-0"
-            textClassName="text-primary text-sm"
+            textClassName="text-primary-text text-sm"
             disabled={isLoadingExercises}
             leftIcon={<Icon as={PencilIcon} tone="primary" size="sm" />}
             onPress={() => enterExerciseEditMode()}

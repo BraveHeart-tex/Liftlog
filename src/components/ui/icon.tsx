@@ -85,7 +85,7 @@ type IconTone =
 
 const iconToneClassNames: Record<IconTone, string> = {
   foreground: 'text-foreground',
-  primary: 'text-primary',
+  primary: 'text-primary-text',
   primaryForeground: 'text-primary-foreground',
   secondaryForeground: 'text-secondary-foreground',
   mutedForeground: 'text-muted-foreground',

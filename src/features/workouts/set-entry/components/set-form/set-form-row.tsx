@@ -366,7 +366,10 @@ function SetFormTrailingRegion({
             accessibilityRole="progressbar"
             className="absolute inset-0 items-center justify-center"
           >
-            <StyledActivityIndicator className="text-primary" size="small" />
+            <StyledActivityIndicator
+              className="text-primary-text"
+              size="small"
+            />
           </Animated.View>
         ) : (
           <Animated.View

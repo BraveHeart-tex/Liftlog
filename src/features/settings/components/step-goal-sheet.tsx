@@ -147,7 +147,7 @@ const StepGoalSheetContent = memo(function StepGoalSheetContent({
             returnKeyType="done"
             placeholder="10,000"
             placeholderClassName="text-muted-foreground"
-            selectionClassName="text-primary"
+            selectionClassName="text-primary-text"
             style={{
               fontFamily: appFonts.faces.bold,
               fontSize: nativeFontSizes.stepGoalInput,

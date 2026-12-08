@@ -320,8 +320,8 @@ export function AppUpdateSection() {
               loading={state.status === 'checking'}
               disabled={attemptActive}
               loadingLabel="Checking..."
-              textClassName="text-primary text-small"
-              spinnerClassName="text-primary"
+              textClassName="text-primary-text text-small"
+              spinnerClassName="text-primary-text"
               leftIcon={
                 <Icon as={RefreshCw} size={iconSizes.sm} tone="primary" />
               }

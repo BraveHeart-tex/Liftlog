@@ -2,34 +2,35 @@
 name: LiftLog
 description: A calm, high-performance native interface for frictionless workout logging.
 colors:
-  ignition-orange: '#FF4D00'
+  ignition-orange: '#D23C00'
+  ignition-glow: '#FF7A33'
+  ember-text: '#B5300F'
   forged-carbon: '#1A1917'
-  chalk-canvas: '#F2EDE8'
+  chalk-canvas: '#F6F3EF'
   steel-plate: '#252422'
   chalk-white: '#F0ECE8'
   clean-white: '#FFFFFF'
   lifted-graphite: '#2E2C2A'
   warm-ink: '#1A1512'
-  paper-white: '#FAFAF8'
+  paper-white: '#FCFBF9'
+  worn-iron: '#33312E'
   rack-gray: '#3D3B38'
-  chalk-stone: '#EDE8E2'
+  chalk-stone: '#EEEAE5'
   steel-dust: '#C5BFB8'
   dark-steel: '#3A3330'
-  muted-ash: '#8F8A85'
+  muted-ash: '#A19C96'
   muted-clay: '#6B6460'
-  chalk-edge: '#DDD8D2'
+  chalk-edge: '#C9C2BB'
   rep-green: '#34C76A'
-  rep-green-deep: '#1F9E4A'
+  rep-green-deep: '#016E2E'
   timer-amber: '#F5A623'
-  timer-ochre: '#B06A00'
-  failure-red: '#F65170'
-  failure-crimson: '#C41535'
+  timer-ochre: '#8B5304'
+  failure-red: '#FF7085'
+  failure-crimson: '#BA022E'
   rest-blue: '#4DB8FF'
-  rest-blue-deep: '#0070C0'
-  steady-stone: '#7A7570'
-  steady-ash: '#8E8A85'
-  drop-orange: '#FF7B2E'
-  drop-ember: '#C93A00'
+  rest-blue-deep: '#0061A8'
+  steady-stone: '#A6A09B'
+  steady-ash: '#64605B'
   primary-subtle-dark: '#311E15'
   primary-subtle-light: '#FFF1E9'
   primary-subtle-border-dark: '#6A2B0F'
@@ -150,7 +151,9 @@ The palette pairs warm, material neutrals with a single high-energy orange signa
 
 ### Primary
 
-- **Ignition Orange:** The sole brand accent and primary action signal. Use it for decisive actions, selected controls, focus, active navigation, and high-value progress cues.
+- **Ignition Orange (`primary`):** The sole brand accent and primary action signal, as a fill: primary buttons, selected chips, switch tracks, active borders, and tints. One burnt orange in both appearances, deep enough to carry Clean White text (`primary-foreground`) at AA.
+- **Ignition Glow / Ember Text (`primary-text`):** The same signal as text, icon, or line on a surface: text actions, active navigation labels, spinners, selection, and chart lines. Dark appearance uses the brighter Ignition Glow, which reads on carbon where the burnt fill would be dim; light appearance uses deeper Ember Text, because the fill is not dark enough to read as text on chalk.
+- **Focus ring (`ring`):** Ignition Glow in the dark appearance, Ignition Orange in the light appearance.
 
 ### Secondary
 
@@ -159,7 +162,7 @@ The palette pairs warm, material neutrals with a single high-energy orange signa
 - **Failure Red / Failure Crimson:** Destructive actions, validation failures, and downward or failed states.
 - **Rest Blue / Rest Blue Deep:** Informational and rest-timer states.
 - **Steady Stone / Steady Ash:** Unchanged progress and neutral comparisons.
-- **Drop Orange / Drop Ember:** Downward progress where a warmer signal is more useful than a destructive red.
+- **Timer Amber / Timer Ochre (progress-down):** Downward progress shares the caution family instead of an orange, so it never reads as an action and is not mistaken for a destructive red. Direction icons carry the meaning alongside color.
 
 ### Neutral
 
@@ -167,7 +170,7 @@ The palette pairs warm, material neutrals with a single high-energy orange signa
 - **Chalk White / Warm Ink:** The primary text colors for dark and light appearances.
 - **Steel Plate / Clean White:** The standard card and input surfaces.
 - **Lifted Graphite / Paper White:** Popovers and temporarily raised surfaces.
-- **Rack Gray / Chalk Stone:** Secondary fills, muted controls, and grouped regions.
+- **Worn Iron / Chalk Stone:** Secondary fills, muted controls, and grouped regions.
 - **Steel Dust / Dark Steel:** Secondary foreground colors with stronger presence than muted text.
 - **Muted Ash / Muted Clay:** Supporting labels, metadata, and inactive navigation.
 - **Rack Gray / Chalk Edge:** Dark and light separators and subtle component borders.
@@ -176,6 +179,8 @@ The palette pairs warm, material neutrals with a single high-energy orange signa
 ### Named Rules
 
 **The Orange Is Action Rule.** Ignition Orange must communicate action, selection, focus, or meaningful progress; it is not ambient decoration.
+
+**The Readable Signal Rule.** Every text color token reaches 4.5:1 against background, card, popover, and muted surfaces and against its own 10-15% tint; on-fill foregrounds reach 4.5:1 on their fill; the focus ring and state fills reach 3:1 against background and card. A new or changed token that misses a pair is not shipped.
 
 **The Tonal Structure Rule.** Separate hierarchy with warm surface steps and subtle borders before reaching for shadow.
 
@@ -246,7 +251,7 @@ The component system is firm, tactile, and purpose-built. Controls communicate r
 ### Buttons
 
 - **Shape:** Controlled 16px corners with a one-pixel border.
-- **Primary:** Ignition Orange with Chalk White text; 48px standard height, with 56px large option. The current compact button variant remains 48px to preserve touch comfort.
+- **Primary:** Ignition Orange with Clean White `primary-foreground` text in both appearances; 48px standard height, with 56px large option. The current compact button variant remains 48px to preserve touch comfort.
 - **Secondary:** Steel Plate or Clean White surface with a subtle theme border and primary text.
 - **Ghost:** Transparent surface for low-emphasis actions.
 - **Destructive:** Tinted failure surface and border with semantic red text.
@@ -255,7 +260,7 @@ The component system is firm, tactile, and purpose-built. Controls communicate r
 ### Chips
 
 - **Style:** Compact 48px controls, usually pill-shaped, with 16px horizontal padding.
-- **State:** Selected chips fill with Ignition Orange and switch to white text; unselected chips use a quiet tonal surface, border, and muted label.
+- **State:** Selected chips fill with Ignition Orange and switch to `primary-foreground` text; unselected chips use a quiet tonal surface, border, and muted label.
 - **Use:** Filters, compact choices, and selection—not general navigation or large actions.
 
 ### Cards / Containers
@@ -269,13 +274,13 @@ The component system is firm, tactile, and purpose-built. Controls communicate r
 ### Inputs / Fields
 
 - **Style:** Tonal field surface, subtle border, 12px corners, and 48px standard height.
-- **Focus:** The border shifts to the `ring` token, Ignition Orange, without adding glow or layout movement.
+- **Focus:** The border shifts to the `ring` token, without adding glow or layout movement.
 - **Error / Disabled:** Errors use the failure border and caption; disabled fields reduce opacity and move text to the muted role.
 - **Density:** A 44px compact option supports search and dense flows; the default field is 48px.
 
 ### Navigation
 
-The three-item bottom navigation uses icon-and-label destinations on a flat card-colored surface. The active item turns Ignition Orange and receives a compact translucent orange pill behind the icon; inactive items use muted text. The indicator moves with a short, controlled spring and the bar expands for platform safe-area requirements.
+The three-item bottom navigation uses icon-and-label destinations on a flat card-colored surface. The active item turns `primary-text` orange and receives a compact translucent orange pill behind the icon; inactive items use muted text. The indicator moves with a short, controlled spring and the bar expands for platform safe-area requirements.
 
 ### Segmented Controls
 

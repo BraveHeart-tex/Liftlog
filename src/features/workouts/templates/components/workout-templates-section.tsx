@@ -62,7 +62,7 @@ export const WorkoutTemplatesSection = () => {
             variant="ghost"
             size="sm"
             className="min-h-12 shrink-0 px-0 py-0 pl-4"
-            textClassName="text-primary text-body"
+            textClassName="text-primary-text text-body"
             onPress={handleCreateTemplatePress}
           >
             Create

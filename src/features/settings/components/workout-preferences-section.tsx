@@ -140,7 +140,7 @@ export const WorkoutPreferencesSection = () => {
                   >
                     <Button
                       variant="secondary"
-                      textClassName="text-small text-primary"
+                      textClassName="text-small text-primary-text"
                       rightIcon={
                         <Icon
                           as={ExternalLink}
@@ -171,7 +171,7 @@ export const WorkoutPreferencesSection = () => {
                   >
                     <Button
                       variant="secondary"
-                      textClassName="text-small text-primary"
+                      textClassName="text-small text-primary-text"
                       onPress={notificationPreference.openExactAlarmSettings}
                     >
                       Open Alarms and reminders

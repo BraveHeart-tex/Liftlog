@@ -20,7 +20,7 @@ export function LoadingState({
       accessibilityRole="progressbar"
       className={cn('flex-1 items-center justify-center px-6 py-10', className)}
     >
-      <StyledActivityIndicator className="text-primary" size={size} />
+      <StyledActivityIndicator className="text-primary-text" size={size} />
       {label ? (
         <Text variant="small" tone="muted" className="mt-3 text-center">
           {label}
