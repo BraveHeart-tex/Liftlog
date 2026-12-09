@@ -4,12 +4,10 @@ import {
   type Lift
 } from '@/src/features/design-lab/attempt-board.data';
 import {
-  attemptBoardFontAssets,
   boardTheme,
   scoresheetTheme,
   type AttemptBoardTheme
 } from '@/src/features/design-lab/attempt-board.theme';
-import { useFonts } from 'expo-font';
 import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
 import {
   createContext,
@@ -33,7 +31,6 @@ export interface RestState {
 }
 
 interface DesignLabValue {
-  fontsLoaded: boolean;
   theme: AttemptBoardTheme;
   setThemeName: (name: AttemptBoardTheme['name']) => void;
   lifts: Lift[];
@@ -53,7 +50,6 @@ const DesignLabContext = createContext<DesignLabValue | null>(null);
 // The rest countdown lives here so it keeps running across both screens and
 // its completion fires once.
 export function DesignLabProvider({ children }: { children: ReactNode }) {
-  const [fontsLoaded] = useFonts(attemptBoardFontAssets);
   const systemScheme = useColorScheme();
   const [themeName, setThemeName] = useState<AttemptBoardTheme['name']>(
     systemScheme === 'light' ? 'scoresheet' : 'board'
@@ -91,7 +87,6 @@ export function DesignLabProvider({ children }: { children: ReactNode }) {
   }, [rest.deadline]);
 
   const value: DesignLabValue = {
-    fontsLoaded,
     theme: themeName === 'board' ? boardTheme : scoresheetTheme,
     setThemeName,
     lifts,

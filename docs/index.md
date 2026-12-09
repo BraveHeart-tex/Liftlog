@@ -13,7 +13,7 @@
 ## Domain
 
 - [Product spec](product-spec.md)
-- [Design identity: The Meet Board](design-identity.md)
+- [Design system: The Meet Board](../DESIGN.md)
 - [Glossary](glossary.md)
 
 ## Engineering rules

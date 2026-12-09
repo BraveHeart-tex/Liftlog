@@ -110,7 +110,7 @@ function AnimatedTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         style={[
           styles.activePill,
           {
-            backgroundColor: 'rgba(255, 77, 0, 0.12)'
+            backgroundColor: tabBarTheme.indicatorColor
           },
           indicatorStyle
         ]}

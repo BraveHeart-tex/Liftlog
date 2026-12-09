@@ -1,5 +1,8 @@
-// Prototype palette for the attempt board identity. It stays local until the
-// identity is adopted, so the current app's global.css tokens are untouched.
+import { appFonts } from '@/src/theme/fonts';
+import { getThemeColors, type AppColorScheme } from '@/src/theme/tokens';
+
+// The prototype's view of the app theme: Board is the dark scheme and
+// Scoresheet the light one. Only the board's lamp has a glow.
 export interface AttemptBoardTheme {
   name: 'board' | 'scoresheet';
   background: string;
@@ -19,52 +22,32 @@ export interface AttemptBoardTheme {
   statusBar: 'light' | 'dark';
 }
 
-export const boardTheme: AttemptBoardTheme = {
-  name: 'board',
-  background: '#0C0D0E',
-  surface: '#16181A',
-  rule: '#2A2E33',
-  lit: '#F2F2F0',
-  dimLarge: '#6F7479',
-  dimSmall: '#868B90',
-  meta: '#8F949A',
-  lamp: '#FFFCF2',
-  lampGlow: '#FFF3D6',
-  removal: '#F0565B',
-  controlBorder: '#60656B',
-  primaryFill: '#F2F2F0',
-  primaryText: '#0C0D0E',
-  scrim: 'rgba(0, 0, 0, 0.62)',
-  statusBar: 'light'
-};
+function fromScheme(scheme: AppColorScheme): AttemptBoardTheme {
+  const colors = getThemeColors(scheme);
+  const isBoard = scheme === 'dark';
 
-export const scoresheetTheme: AttemptBoardTheme = {
-  name: 'scoresheet',
-  background: '#FAFAF8',
-  surface: '#FFFFFF',
-  rule: '#DADBD8',
-  lit: '#111214',
-  dimLarge: '#868A8F',
-  dimSmall: '#6B7075',
-  meta: '#5F646A',
-  lamp: '#111214',
-  lampGlow: null,
-  removal: '#C8102E',
-  controlBorder: '#8A8E93',
-  primaryFill: '#111214',
-  primaryText: '#FAFAF8',
-  scrim: 'rgba(17, 18, 20, 0.36)',
-  statusBar: 'dark'
-};
+  return {
+    name: isBoard ? 'board' : 'scoresheet',
+    background: colors.background,
+    surface: colors.card,
+    rule: colors.border,
+    lit: colors.foreground,
+    dimLarge: colors.dimLarge,
+    dimSmall: colors.dimSmall,
+    meta: colors.mutedForeground,
+    lamp: colors.lamp,
+    lampGlow: isBoard ? colors.lampGlow : null,
+    removal: colors.danger,
+    controlBorder: colors.controlBorder,
+    primaryFill: colors.primary,
+    primaryText: colors.primaryForeground,
+    scrim: colors.scrim,
+    statusBar: isBoard ? 'light' : 'dark'
+  };
+}
 
-export const attemptBoardFonts = {
-  semiBold: 'BigShouldersText-SemiBold',
-  bold: 'BigShouldersText-Bold',
-  extraBold: 'BigShouldersText-ExtraBold'
-} as const;
+export const boardTheme = fromScheme('dark');
 
-export const attemptBoardFontAssets = {
-  [attemptBoardFonts.semiBold]: require('@/assets/fonts/big-shoulders-text/BigShouldersText_600SemiBold.ttf'),
-  [attemptBoardFonts.bold]: require('@/assets/fonts/big-shoulders-text/BigShouldersText_700Bold.ttf'),
-  [attemptBoardFonts.extraBold]: require('@/assets/fonts/big-shoulders-text/BigShouldersText_800ExtraBold.ttf')
-};
+export const scoresheetTheme = fromScheme('light');
+
+export const attemptBoardFonts = appFonts.sign;
