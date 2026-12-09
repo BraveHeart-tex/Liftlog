@@ -1,244 +1,315 @@
 ---
-name: LiftLog - The Meet Board
-description: Visual identity for the LiftLog rebuild, taken from the approved design-lab prototype.
+name: LiftLog
+description: A calm, high-performance native interface for frictionless workout logging.
 colors:
-  board-ground: '#0C0D0E'
-  board-surface: '#16181A'
-  board-rule: '#2A2E33'
-  board-lit: '#F2F2F0'
-  board-dim-large: '#6F7479'
-  board-dim-small: '#868B90'
-  board-meta: '#8F949A'
-  board-lamp: '#FFFCF2'
-  board-lamp-glow: '#FFF3D6'
-  board-removal: '#F0565B'
-  board-control-border: '#60656B'
-  sheet-paper: '#FAFAF8'
-  sheet-surface: '#FFFFFF'
-  sheet-rule: '#DADBD8'
-  sheet-ink: '#111214'
-  sheet-dim-large: '#868A8F'
-  sheet-dim-small: '#6B7075'
-  sheet-meta: '#5F646A'
-  sheet-removal: '#C8102E'
-  sheet-control-border: '#8A8E93'
+  ignition-orange: '#D23C00'
+  ignition-glow: '#FF7A33'
+  ember-text: '#B5300F'
+  forged-carbon: '#1A1917'
+  chalk-canvas: '#F6F3EF'
+  steel-plate: '#252422'
+  chalk-white: '#F0ECE8'
+  clean-white: '#FFFFFF'
+  lifted-graphite: '#2E2C2A'
+  warm-ink: '#1A1512'
+  paper-white: '#FCFBF9'
+  worn-iron: '#33312E'
+  rack-gray: '#3D3B38'
+  chalk-stone: '#EEEAE5'
+  steel-dust: '#C5BFB8'
+  dark-steel: '#3A3330'
+  muted-ash: '#A19C96'
+  muted-clay: '#6B6460'
+  chalk-edge: '#C9C2BB'
+  rep-green: '#34C76A'
+  rep-green-deep: '#016E2E'
+  timer-amber: '#F5A623'
+  timer-ochre: '#8B5304'
+  failure-red: '#FF7085'
+  failure-crimson: '#BA022E'
+  rest-blue: '#4DB8FF'
+  rest-blue-deep: '#0061A8'
+  steady-stone: '#A6A09B'
+  steady-ash: '#64605B'
+  primary-subtle-dark: '#311E15'
+  primary-subtle-light: '#FFF1E9'
+  primary-subtle-border-dark: '#6A2B0F'
+  primary-subtle-border-light: '#FFB591'
 typography:
   display:
-    fontFamily: 'Big Shoulders Text'
-    fontSize: '34px'
-    fontWeight: 800
-    lineHeight: '42px'
+    fontFamily: 'Instrument Sans, system-ui, sans-serif'
+    fontSize: '28px'
+    fontWeight: 700
   headline:
-    fontFamily: 'Big Shoulders Text'
-    fontSize: '36px'
-    fontWeight: 700
-    lineHeight: '44px'
+    fontFamily: 'Instrument Sans, system-ui, sans-serif'
+    fontSize: '24px'
+    fontWeight: 600
   title:
-    fontFamily: 'Big Shoulders Text'
-    fontSize: '21px'
-    fontWeight: 700
-    lineHeight: '26px'
-  label:
-    fontFamily: 'Big Shoulders Text'
-    fontSize: '18px'
-    fontWeight: 700
-    lineHeight: '22px'
-    letterSpacing: '0.6px'
+    fontFamily: 'Instrument Sans, system-ui, sans-serif'
+    fontSize: '19px'
+    fontWeight: 500
   body:
-    fontFamily: 'Roboto, system-ui, sans-serif'
-    fontSize: '14px'
+    fontFamily: 'Instrument Sans, system-ui, sans-serif'
+    fontSize: '15px'
     fontWeight: 400
-    lineHeight: '20px'
-    fontFeature: 'tnum'
+  body-medium:
+    fontFamily: 'Instrument Sans, system-ui, sans-serif'
+    fontSize: '15px'
+    fontWeight: 500
+  label:
+    fontFamily: 'Instrument Sans, system-ui, sans-serif'
+    fontSize: '13px'
+    fontWeight: 400
   caption:
-    fontFamily: 'Roboto, system-ui, sans-serif'
-    fontSize: '11px'
-    fontWeight: 400
-    lineHeight: '14px'
-    letterSpacing: '1.2px'
+    fontFamily: 'Instrument Sans, system-ui, sans-serif'
+    fontSize: '12px'
+    fontWeight: 500
+  overline:
+    fontFamily: 'Instrument Sans, system-ui, sans-serif'
+    fontSize: '12px'
+    fontWeight: 500
+    letterSpacing: '0.05em'
 rounded:
-  dialog: '20px'
-  panel: '24px'
-  pill: '28px'
-spacing:
-  xs: '4px'
-  sm: '6px'
+  sm: '8px'
   md: '12px'
   lg: '16px'
-  page: '20px'
-  section: '36px'
+  xl: '20px'
+  pill: '9999px'
+spacing:
+  '1': '4px'
+  '2': '8px'
+  '3': '12px'
+  '4': '16px'
+  '5': '20px'
+  '6': '24px'
+  '8': '32px'
+  '10': '40px'
 components:
   button-primary:
-    backgroundColor: '{colors.board-lit}'
-    textColor: '{colors.board-ground}'
+    backgroundColor: '{colors.ignition-orange}'
+    textColor: '{colors.clean-white}'
+    typography: '{typography.body-medium}'
+    rounded: '{rounded.lg}'
+    padding: '12px 16px'
+    height: '48px'
+  button-secondary:
+    backgroundColor: '{colors.steel-plate}'
+    textColor: '{colors.chalk-white}'
+    typography: '{typography.body-medium}'
+    rounded: '{rounded.lg}'
+    padding: '12px 16px'
+    height: '48px'
+  input:
+    backgroundColor: '{colors.steel-plate}'
+    textColor: '{colors.chalk-white}'
+    typography: '{typography.body}'
+    rounded: '{rounded.md}'
+    padding: '4px 12px'
+    height: '48px'
+  card:
+    backgroundColor: '{colors.steel-plate}'
+    textColor: '{colors.chalk-white}'
+    rounded: '{rounded.md}'
+    padding: '16px'
+  chip-selected:
+    backgroundColor: '{colors.ignition-orange}'
+    textColor: '{colors.clean-white}'
     typography: '{typography.label}'
     rounded: '{rounded.pill}'
-    height: '52px'
-  button-outline:
-    backgroundColor: 'transparent'
-    textColor: '{colors.board-lit}'
+    padding: '12px 16px'
+    height: '48px'
+  chip-unselected:
+    backgroundColor: '{colors.steel-plate}'
+    textColor: '{colors.muted-ash}'
     typography: '{typography.label}'
     rounded: '{rounded.pill}'
-    height: '52px'
-  button-removal:
-    backgroundColor: 'transparent'
-    textColor: '{colors.board-removal}'
-    typography: '{typography.label}'
-    rounded: '{rounded.pill}'
-    height: '52px'
-  rest-pill:
-    backgroundColor: 'transparent'
-    textColor: '{colors.board-meta}'
-    rounded: '{rounded.pill}'
-    height: '56px'
-  dialog:
-    backgroundColor: '{colors.board-surface}'
-    rounded: '{rounded.dialog}'
-    padding: '24px'
-  editor-panel:
-    backgroundColor: '{colors.board-surface}'
-    rounded: '{rounded.panel}'
-    padding: '22px 20px 40px'
+    padding: '12px 16px'
+    height: '48px'
 ---
 
-# Design System: LiftLog - The Meet Board
-
-LiftLog's identity for the rebuild described in the [product spec](docs/product-spec.md) and [0002](docs/decisions/0002-rebuild-liftlog-as-a-native-logbook.md). Its colours are the app theme: semantic tokens in `global.css` (`.theme-dark` is Board, `.theme-light` is Scoresheet), generated into `src/theme/colors.generated.ts`. The sign numerals are `appFonts.sign` in `src/theme/fonts.ts`. Screens built before the rebuild use these tokens through their old components and are replaced screen by screen. The reference implementation is the development-only prototype at `liftlog://design-lab` (`src/features/design-lab/`).
+# Design System: LiftLog
 
 ## Overview
 
-**Creative North Star: "The Meet Board"**
+**Creative North Star: "The Focused Training Floor"**
 
-A powerlifting meet's attempt board. Numbers are painted in condensed sign numerals on hairline-ruled rows. An attempt that is still to come is dim, and a lamp lights when it counts. The lifter reads today's numbers at a glance, between sets, with chalk on their hands. The interface stays quiet. It moves only when the lifter touches it, and the lamp is its one expressive moment.
+LiftLog is a calm, distraction-free environment for serious training. Its visual system behaves like premium gym equipment: dependable, responsive, and purpose-built. Warm industrial neutrals create a quiet field while Ignition Orange marks decisive action, active state, and progress.
 
-There are two themes, and both are first-class. **Board** (dark) is the lit sign: matte black ground, warm white numerals and a lamp with a soft bloom. **Scoresheet** (light) is the official's sheet: off-white paper, black print, and a filled black dot as the lamp, with no glow. The theme follows the system setting.
-
-The identity is its own. It is not Material (D21). Apple's first-party apps are the reference for restraint, type discipline and feedback. Android system behaviours stay native: system back, the predictive back gesture, edge-to-edge drawing and the system font scale.
+Polish reinforces momentum, confidence, and fast decision-making rather than entertainment. The interface stays tactile and athletic without becoming loud; it is restrained enough to disappear during a set and precise enough to earn trust under repeated use.
 
 **Key Characteristics:**
 
-- Sign numerals (Big Shoulders Text) for names and numbers, with a plain sans for small print.
-- Dim means pending and lit means confirmed. One state change, carried by colour and the lamp.
-- Rows on hairline rules. No cards.
-- Monochrome plus a single removal red.
-- Motion and haptics only in response to touch.
+- Focused, tactile, athletic, calm, and confident.
+- Structurally flat, with depth carried by tone, contrast, spacing, and borders.
+- Compact enough for fast operation, but never cramped or fragile.
+- Responsive motion and feedback that confirm action without delaying it.
+- Native-aware behavior shared coherently across iOS and Android.
 
 ## Colors
 
-The palette is monochrome. Hierarchy comes from lightness, not hue. Each role below names its `global.css` token, which has a Board and a Scoresheet value. Status tokens (`success`, `warning`, `info`, `progress-*`) are monochrome too, so state never depends on hue.
+The palette pairs warm, material neutrals with a single high-energy orange signal and restrained semantic colors for workout feedback. The implementation exposes these through semantic NativeWind tokens in `global.css`, with explicit light and dark theme overrides.
 
 ### Primary
 
-- **Lit** (`foreground`, `primary`, `primary-text`; `primary-foreground` on a lit fill): confirmed values, titles, lift names and the filled primary button. On the board it's a warm white, because cold white reads as a screen and warm reads as a lamp-lit sign.
-- **Lamp** (`lamp`, with `lamp-glow` on the board only): the confirmed-set lamp. On the board the bloom is a soft shadow of the glow colour; the scoresheet has no glow.
+- **Ignition Orange (`primary`):** The sole brand accent and primary action signal, as a fill: primary buttons, selected chips, switch tracks, active borders, and tints. One burnt orange in both appearances, deep enough to carry Clean White text (`primary-foreground`) at AA.
+- **Ignition Glow / Ember Text (`primary-text`):** The same signal as text, icon, or line on a surface: text actions, active navigation labels, spinners, selection, and chart lines. Dark appearance uses the brighter Ignition Glow, which reads on carbon where the burnt fill would be dim; light appearance uses deeper Ember Text, because the fill is not dark enough to read as text on chalk.
+- **Focus ring (`ring`):** Ignition Glow in the dark appearance, Ignition Orange in the light appearance.
+
+### Secondary
+
+- **Rep Green / Rep Green Deep:** Successful completion and upward progress in dark and light appearances.
+- **Timer Amber / Timer Ochre:** Caution and time-sensitive states in dark and light appearances.
+- **Failure Red / Failure Crimson:** Destructive actions, validation failures, and downward or failed states.
+- **Rest Blue / Rest Blue Deep:** Informational and rest-timer states.
+- **Steady Stone / Steady Ash:** Unchanged progress and neutral comparisons.
+- **Timer Amber / Timer Ochre (progress-down):** Downward progress shares the caution family instead of an orange, so it never reads as an action and is not mistaken for a destructive red. Direction icons carry the meaning alongside color.
 
 ### Neutral
 
-- **Ground and surface** (`background`, `card`; `popover` and `muted` one step up): the page, and raised layers (dialog, editor panel, pressed row).
-- **Rule** (`border`): hairline row and bar separators.
-- **Dim large** (`dim-large`): pending weight and reps at headline size. It only needs large-text contrast (at least 3:1) and must never be used below 18px.
-- **Dim small** (`dim-small`): pending small text, last-time values, and the rest pill's sub-line, on `background` or `card` only (at least 4.78:1 there; it falls below 4.5:1 on Scoresheet `muted`).
-- **Meta** (`muted-foreground`): labels, dates, column headers and the idle rest clock.
-- **Control border** (`control-border`): outlines of idle controls such as the rest pill, outline buttons and steppers.
-
-### Tertiary
-
-- **Removal** (`danger`): the remove action only. It reads as red pen on a scoresheet.
+- **Forged Carbon / Chalk Canvas:** The dark and light screen grounds.
+- **Chalk White / Warm Ink:** The primary text colors for dark and light appearances.
+- **Steel Plate / Clean White:** The standard card and input surfaces.
+- **Lifted Graphite / Paper White:** Popovers and temporarily raised surfaces.
+- **Worn Iron / Chalk Stone:** Secondary fills, muted controls, and grouped regions.
+- **Steel Dust / Dark Steel:** Secondary foreground colors with stronger presence than muted text.
+- **Muted Ash / Muted Clay:** Supporting labels, metadata, and inactive navigation.
+- **Rack Gray / Chalk Edge:** Dark and light separators and subtle component borders.
+- **Primary Subtle / Primary Subtle Border:** Tinted selection and filter surfaces, with separate dark and light values for readable contrast.
 
 ### Named Rules
 
-**The Lamp Rule.** Confirmation is shown by the lamp lighting and the numbers stepping from dim to lit. Nothing else signals "done": no green, no check marks, no strikethrough.
+**The Orange Is Action Rule.** Ignition Orange must communicate action, selection, focus, or meaningful progress; it is not ambient decoration.
 
-**The One Red Rule.** Red appears only on actions that remove data. It is never used for emphasis, warnings that remove nothing, or brand.
+**The Readable Signal Rule.** Every text color token reaches 4.5:1 against background, card, popover, and muted surfaces and against its own 10-15% tint; on-fill foregrounds reach 4.5:1 on their fill; the focus ring and state fills reach 3:1 against background and card. A new or changed token that misses a pair is not shipped.
+
+**The Tonal Structure Rule.** Separate hierarchy with warm surface steps and subtle borders before reaching for shadow.
 
 ## Typography
 
-**Sign numerals:** Big Shoulders Text (SemiBold 600, Bold 700, ExtraBold 800), bundled from `assets/fonts/big-shoulders-text/` (OFL).
-**Small print:** the app body face, Instrument Sans (`appFonts.faces`), through the shared `Text` primitive. The prototype sets small print in the system sans; which face the rebuild keeps is still open.
+**Display Font:** Instrument Sans (with the native system sans-serif fallback)  
+**Body Font:** Instrument Sans (with the native system sans-serif fallback)  
+**Label Font:** Instrument Sans (with the native system sans-serif fallback)
+
+**Character:** Instrument Sans keeps the interface compact, legible, and neutral under repeated active use. Weight changes establish hierarchy; the system avoids decorative display typography.
 
 ### Hierarchy
 
-- **Display** (ExtraBold, 32-34px, line height 40-42px): the workout title on the page and the exercise title in a detail. Capitals.
-- **Headline** (Bold, 36px over 44px for weight; 28px over 34px for reps; SemiBold 20px for the `×`): set values in the detail. The numbers are the largest thing on any logging screen.
-- **Title** (Bold, 21px over 26px on the page; 26px over 32px for a section in a superset detail): lift names. Capitals.
-- **Label** (Bold 18-19px for button labels; SemiBold 14-16px with 0.8px tracking for small control labels): capitals.
-- **Body** (small-print face, 14px over 20px, tabular figures): today's sets on a page row and last-time values.
-- **Caption** (small-print face, 11-12px, 1-1.2px tracking, uppercase): column headers ("Today", "Last") and the date line.
+- **Display** (700, 28px): Top-level screen titles and the strongest ordinary hierarchy.
+- **Headline** (600, 24px): Major section and empty-state headings.
+- **Title** (500, 19px): Sheet titles, card headings, and local task context.
+- **Body** (400, 15px): Instructions, values, descriptions, and standard content.
+- **Body Medium** (500, 15px): Buttons, selected controls, and emphasized operational text.
+- **Label** (400, 13px): Metadata, supporting labels, and dense list information.
+- **Caption** (500, 12px): Compact status, hints, and tertiary information.
+- **Overline** (500, 12px, 0.05em tracking): Rare uppercase section markers.
+
+Large timer and step values are specialized instrument readouts, not additions to the general type hierarchy.
 
 ### Named Rules
 
-**The Numbers Outrank Names Rule.** On a logging screen the set values are bigger than any lift name. On the page, names lead and the lamp strip carries the state.
+**The Instrument Readout Rule.** Oversized numerals belong only to live measurements such as elapsed time, countdowns, or step totals.
 
-**The Android Text Rule.** Big Shoulders text on Android: uppercase the string in code, never with `textTransform`. Never use `tabular-nums` on this face. Set `lineHeight` to at least 1.2× the font size. Cap display numerals with `maxFontSizeMultiplier={1.25}` so they scale with the system font size but can't break the layout. Breaking any of these clips glyphs, drops wrapped lines or adds phantom ones. Verify font-scale changes from a cold start, because Android keeps stale text layouts when the scale changes while the app is open.
+**The Weight Before Size Rule.** Prefer an established weight or role before inventing a new text size.
 
 ## Layout
 
-- **Page margin** 20px, on both screens.
-- **Workout page:** a header (title and elapsed clock on one baseline, date line under them), then one hairline-ruled row per exercise (16px vertical padding). Each row has the name with a lamp strip on the right (10px lamps, 6px gap) and today's sets beneath. A superset is one row holding its exercises, joined by a 2px bracket in the left margin. The bottom bar holds Finish on the right and a running rest beside it.
-- **Exercise detail:** a back control, the title, a Today/Last column header on a rule, then set rows (68px minimum): set number, values, last time and difference, and the lamp. A dashed Add set row follows. The rest pill fills the bottom bar. A superset's detail stacks its exercises with 36px between them.
-- **Bottom bars** sit on a hairline rule above the safe-area inset. Content scrolls under them.
+LiftLog uses a four-point spacing rhythm with 16px screen gutters. The most common internal gaps are 8px, 12px, and 16px; top-level screens generally open with 24px vertical breathing room. Dense workout rows stay compact, while standard actions and selection controls use 48px targets; compact fields may reduce to 44px where the flow is already dense.
+
+Screens, fixed footers, sheets, and the bottom navigation honor safe-area and keyboard insets. The compact layout is portrait-first, while supported tablet widths must gain breathing room or an appropriate platform navigation treatment rather than stretching phone composition unchanged.
+
+The bottom navigation has three destinations and a 66px visual bar before safe-area padding. Android receives additional bottom clearance, while all platforms keep active targets centered and thumb-reachable.
+
+**The Training-Reach Rule.** Primary workout actions live where they are easy to reach one-handed and never depend on precision tapping.
+
+**The Four-Point Rhythm Rule.** New spacing should resolve to the existing four-point cadence unless a native inset or measured control requires otherwise.
 
 ## Elevation & Depth
 
-The system is flat, with tonal layering. Raised layers (dialog, editor panel) use the surface colour and a hairline border over the `scrim` token (62% black on the board, 36% ink on the scoresheet). The only shadow is the lamp bloom (`0 0 16-18px 6-7px` in the glow colour, opacity animated), which is light, not elevation.
+LiftLog is structurally flat. Tonal surfaces, contrast, spacing, and quiet borders carry hierarchy. Shadows are sparse and reserved for genuinely elevated elements such as snackbars, dialogs, bottom sheets, floating actions, and switch thumbs; ordinary cards and controls remain flat at rest.
 
-**The No-Card Rule.** Content sits on hairline rules, never in cards or boxed containers.
+### Shadow Vocabulary
+
+- **Transient Float:** A restrained large shadow used by snackbars while they sit above the active screen.
+- **Control Lift:** A small, tight shadow under the switch thumb to separate it from its track.
+
+### Named Rules
+
+**The Flat Until Floating Rule.** If an element does not physically or behaviorally float above the current task, it does not receive a shadow.
 
 ## Shapes
 
-- Controls are pills: a radius of half the height (56px rest pill and Finish, 52px dialog buttons, 48px round steppers and back control).
-- Panels are softly rounded: 20px for the dialog, 24px top corners for the editor panel.
-- Lamps are circles: 18px in set rows and 10px in the page strip, with a 1.5px ring when unlit.
-- Add set is the only dashed outline. It marks a slot to fill, not a control that exists yet.
+Corners are controlled, ergonomic, and functional. Small details use 8px corners, standard fields and containers use 12px, action-heavy cards and buttons use 16px, and sheets use 20px top corners. The radius increases with surface scale without turning the interface soft or playful.
+
+Pills are reserved for compact selections, filters, statuses, segmented choices, timer triggers, and active navigation. Large surfaces use restrained radii and never become oversized capsules.
+
+**The Functional Curve Rule.** Curvature must support grip, grouping, state, or safe touch geometry; it is not decoration.
 
 ## Components
 
+The component system is firm, tactile, and purpose-built. Controls communicate reliability and precision while staying comfortable during active training.
+
 ### Buttons
 
-- **Primary:** a filled pill in the lit colour, with ground-coloured Big Shoulders Bold capitals. Pressing drops opacity to 0.72-0.8.
-- **Outline:** a 1.5px control-border pill with lit-colour text.
-- **Removal:** a text-only pill in removal red.
+- **Shape:** Controlled 16px corners with a one-pixel border.
+- **Primary:** Ignition Orange with Clean White `primary-foreground` text in both appearances; 48px standard height, with 56px large option. The current compact button variant remains 48px to preserve touch comfort.
+- **Secondary:** Steel Plate or Clean White surface with a subtle theme border and primary text.
+- **Ghost:** Transparent surface for low-emphasis actions.
+- **Destructive:** Tinted failure surface and border with semantic red text.
+- **State:** Presses reduce opacity and scale to 0.97 over 120ms, then return over 100ms; disabled and loading states block duplicate action and visibly reduce emphasis.
+
+### Chips
+
+- **Style:** Compact 48px controls, usually pill-shaped, with 16px horizontal padding.
+- **State:** Selected chips fill with Ignition Orange and switch to `primary-foreground` text; unselected chips use a quiet tonal surface, border, and muted label.
+- **Use:** Filters, compact choices, and selection—not general navigation or large actions.
+
+### Cards / Containers
+
+- **Corner Style:** Standard cards use 12px corners; interactive workout cards commonly use 16px.
+- **Background:** Steel Plate in dark appearance and Clean White in light appearance.
+- **Shadow Strategy:** Flat at rest; hierarchy comes from surface contrast and border.
+- **Border:** A subtle one-pixel theme border.
+- **Internal Padding:** Usually 16px, reduced to 12px for dense workout controls.
+
+### Inputs / Fields
+
+- **Style:** Tonal field surface, subtle border, 12px corners, and 48px standard height.
+- **Focus:** The border shifts to the `ring` token, without adding glow or layout movement.
+- **Error / Disabled:** Errors use the failure border and caption; disabled fields reduce opacity and move text to the muted role.
+- **Density:** A 44px compact option supports search and dense flows; the default field is 48px.
 
 ### Navigation
 
-The page lists exercises, and a row press tints the row with the surface colour and opens the detail. The detail has a 48px round back control (arrow left) and honours system back. There is no next or previous exercise navigation, no tab bar inside a workout, and no header bar.
+The three-item bottom navigation uses icon-and-label destinations on a flat card-colored surface. The active item turns `primary-text` orange and receives a compact translucent orange pill behind the icon; inactive items use muted text. The indicator moves with a short, controlled spring and the bar expands for platform safe-area requirements.
 
-### The lamp (signature component)
+### Segmented Controls
 
-The confirm control and the identity's one expressive moment.
+A tonal 12px track contains equal-width, minimum-44px targets. A quiet secondary indicator slides in 180ms; active labels use primary text while inactive labels stay muted.
 
-- **Confirm:** the lamp warms up in 110ms (ease-out cubic). On the board, its glow peaks at 0.9 opacity in 110ms, then settles to 0.32 over 520ms. The numbers step from dim to lit along with it, with a rigid haptic.
-- **Undo:** the lamp switches off over 180ms, the glow fades in 160ms, with a selection haptic.
-- **Press:** the lamp shrinks to 0.88 while held, and its tap target is at least 56px.
-- **Reduced motion:** the state changes instantly. Colour and haptics stay.
+### Bottom Sheets
 
-### Set row
+Sheets use a Steel Plate or Clean White surface, 20px top corners, a short tonal drag handle, a strong dimmed backdrop, and safe-area-aware footers. Swipe dismissal remains available unless the task has a specific data-loss guard.
 
-Values on the left (tap to edit), last time on the right in dim small text, then the lamp. After a confirm, the difference from last time shows under the last-time value in meta ("+2.5 kg", "−1 rep").
+### Feedback
 
-### Rest pill
-
-An outlined pill with the clock in Big Shoulders Bold 28px, a "REST" label and the exercise name. A tap starts the countdown (light haptic), and the border and clock turn lit. A tap while running cancels it. At zero it flashes the lamp colour (120ms in, 900ms out) with a success haptic. One countdown is shared across screens.
-
-### Dialog and editor panel
-
-- **Finish dialog:** a centred surface with a Display-style title and a sentence that states the consequence, then Cancel (outline) and Finish (primary). Fades in over 180ms over a 160ms scrim fade.
-- **Editor panel:** slides up in 220ms and down in 160ms. It has kg and reps steppers (48px round, selection haptic per step) and Remove (removal) and Done (primary).
+Snackbars float above navigation with a restrained shadow, border, and slim Ignition Orange status rail. Set-entry fields animate between neutral, valid, committed, and error tones; a successful save may use one brief spring pulse. Haptics reinforce selected high-value actions without becoming constant noise.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** let dim and lit carry the pending and confirmed state, with the lamp as the confirm control.
-- **Do** keep set values the largest type on a logging screen.
-- **Do** separate content with hairline rules and the 20px page margin.
-- **Do** pair every confirm, undo, step and timer event with its haptic, fired on the same frame as the visual change.
-- **Do** design every screen in both Board and Scoresheet.
+- **Do** keep the common workout action immediate, thumb-reachable, and visually obvious.
+- **Do** use Ignition Orange only for action, selection, focus, or meaningful progress.
+- **Do** establish hierarchy through warm tonal surfaces, spacing, and subtle borders.
+- **Do** use short motion to confirm state changes while preserving a responsive feel.
+- **Do** adapt navigation, insets, touch targets, and system behavior to iOS and Android conventions.
+- **Do** keep advanced features visually subordinate until the user needs them.
 
 ### Don't:
 
-- **Don't** put content in cards or tinted boxes.
-- **Don't** add an accent colour. Use red only for removal.
-- **Don't** animate anything the lifter didn't touch. Nothing starts, advances or opens on its own.
-- **Don't** use Material components or ripple-heavy Material styling. Keep Android system behaviours.
-- **Don't** set Big Shoulders text with `textTransform`, `tabular-nums` or a line height under 1.2×.
+- **Don't** use glossy fitness-marketing treatments, excessive gradients, glassmorphism, or neon palettes.
+- **Don't** add gamified, achievement-heavy, or entertainment-first decoration.
+- **Don't** turn every content group into an oversized card or every control into a pill.
+- **Don't** add shadows to ordinary resting surfaces.
+- **Don't** introduce generic corporate-wellness styling or lifestyle-brand imagery.
+- **Don't** let animation delay input, obscure state, or compete with the workout.
