@@ -43,7 +43,7 @@ In priority order. When two conflict, the higher one wins.
 Proposed for the [glossary](glossary.md) when the build starts.
 
 - **Logbook**: the chronological run of workout pages; the app's primary structure.
-- **Page**: one workout as it appears in the logbook.
+- **Page**: one workout as it appears in the logbook. Two workouts on one day are two pages under that date.
 - **Pending set**: a set on the page that is not yet confirmed; a plan, not a record.
 - **Confirmed set**: a recorded set with a completion time.
 - **Copy forward**: filling a workout's pending sets from the source workout (D2, D3).
@@ -63,7 +63,8 @@ Logbook (opens at today)
 │   ├── workout in progress → the workout page
 │   └── none → blank page: start from a template, or empty
 ├── Earlier pages (scroll back) → any past workout, editable
-└── Jump to date
+├── Jump to date (month grid in a sheet)
+└── Header menu → Templates, Exercises, Settings
 
 Exercise history (from any exercise on any page, or exercise management)
 └── trend line + dated rows → tap opens that page
@@ -73,7 +74,10 @@ Exercises (manage: rename, archive)
 Settings (units, theme, backup export/import, rest notification preference, updates)
 ```
 
-Templates, exercises and settings are secondary places reached from the logbook, not peer destinations. Where they live is an open spec decision.
+- **One page per workout.** A second workout on the same day is its own page; same-day pages sit together under one date, oldest first.
+- **Secondary places.** Templates, exercises and settings are reached from one menu button in the logbook header, which lists Templates, Exercises and Settings. They are not peer destinations: no tabs. Templates can also be started from today's blank page.
+- **Jump to date.** A sheet with a month grid; days with workouts are marked, and swiping changes the month. Tapping a marked day opens its page; tapping an unmarked day opens a blank page there for backfill.
+- **First run.** The app opens at today's blank page like any other day. While the logbook is empty, that page also offers "Import a backup" beside starting an empty workout. Import stays in Settings. There is no welcome flow.
 
 ## Interaction model
 
@@ -111,13 +115,14 @@ New exercises default to reps with weight. Each measure is one domain definition
 
 - A countdown started by one tap from an exercise (D6, D11).
 - Duration is the last one used for that exercise (same template, then anywhere, then last used overall).
-- Adjusting a running timer by a small step updates that remembered duration.
+- Adjusting a running timer by 15 seconds (-15 s, +15 s) updates that remembered duration.
+- A running timer shows as a small pill pinned to the bottom of the page: countdown, -15 s, +15 s, cancel. It never covers the page.
 - One timer at a time; starting another replaces it. Cancel is one action.
 - Completion: refined sound and haptics in the foreground; an Android notification in the background if the lifter allowed it.
 
 ### Stopwatch
 
-A tool the lifter starts for time and distance-and-time sets. Its result fills the set's time; confirming stays a separate action.
+A tool the lifter starts for time and distance-and-time sets. It shows in the same bottom pill as the rest timer, counting up; stopping it fills the set's time, and confirming stays a separate action.
 
 ### Finishing
 
@@ -157,7 +162,7 @@ A tool the lifter starts for time and distance-and-time sets. Its result fills t
 7. **Program change**: add an exercise during a template workout → finish → tick "Also update template".
 8. **Is it moving?**: tap an exercise → trend line and rows → tap an old row → that page.
 9. **Fix the past**: jump to a date → open page → edit or reopen; backfill a missed workout on a past date.
-10. **First install**: import the v1 backup from the current app → full history, templates and exercises → copy forward works from the first workout.
+10. **First install**: install beside the current app → export a v1 backup from it → today's blank page → Import a backup → full history, templates and exercises → copy forward works from the first workout.
 
 ## Feature inventory
 
@@ -205,6 +210,7 @@ The smallest app the lifter switches to for every workout.
 - Exercise history: rows and trend line.
 - Backup export and import, including the v1 importer.
 - Android, in-app APK updates, kg or lb, theme.
+- Installs beside the current app with its own application id and database (D19).
 
 **After MVP**
 
@@ -212,17 +218,6 @@ The smallest app the lifter switches to for every workout.
 - Quiet personal-record marker.
 - Merging duplicate exercises.
 - Assisted exercises (negative weight).
-
-## Open spec decisions
-
-Design-level; settle while writing the UX spec, inside the decisions above.
-
-- Page per workout or per day when training twice in one day.
-- Where templates, exercises and settings are reached from.
-- The jump-to-date form.
-- Rest timer and stopwatch presentation and their step sizes.
-- First run with an empty logbook and the import entry point.
-- Whether the new app installs beside the current one or replaces it.
 
 ## Constraint types
 

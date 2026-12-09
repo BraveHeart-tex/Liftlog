@@ -61,7 +61,7 @@ This record holds the decisions and why. [Product spec](../product-spec.md) hold
 ### Scope and data
 
 - **D18** - Feature inventory: see [Product spec](../product-spec.md#feature-inventory).
-- **D19** - Existing history carries over through a one-way importer for backup schema version 1 ([decision 0001](0001-data-export-format-and-import-semantics.md)). Copy forward and trend lines are worthless without history; the versioned backup contract lets the new schema owe nothing to the old one.
+- **D19** - Existing history carries over through a one-way importer for backup schema version 1 ([decision 0001](0001-data-export-format-and-import-semantics.md)). Copy forward and trend lines are worthless without history; the versioned backup contract lets the new schema owe nothing to the old one. The rebuild installs beside the current app under its own Android application id and keeps its own database file; it never opens the current app's `workout.db`. History moves by exporting a v1 backup from the current app and importing it, and the current app is uninstalled once the lifter has switched. Both apps keep working during the switch.
 - **D20** - MVP scope: see [Product spec](../product-spec.md#mvp-scope).
 
 ## Consequences

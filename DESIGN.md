@@ -188,7 +188,8 @@ The palette pairs warm, material neutrals with a single high-energy orange signa
 
 **Display Font:** Instrument Sans (with the native system sans-serif fallback)  
 **Body Font:** Instrument Sans (with the native system sans-serif fallback)  
-**Label Font:** Instrument Sans (with the native system sans-serif fallback)
+**Label Font:** Instrument Sans (with the native system sans-serif fallback)  
+**Small print:** Instrument Sans (`appFonts.faces` in `src/theme/fonts.ts`), not the system sans, so body, label and caption text look the same on every device and keep tabular figures.
 
 **Character:** Instrument Sans keeps the interface compact, legible, and neutral under repeated active use. Weight changes establish hierarchy; the system avoids decorative display typography.
 
