@@ -79,10 +79,17 @@ Templates, exercises and settings are secondary places reached from the logbook,
 
 ### The workout page
 
-- Shows every exercise, its pending and confirmed sets, superset groups and notes. The lifter confirms any set in any order (D4).
+- Lists every exercise and superset group, each with the state of every set (confirmed or pending) and today's values in brief. Rows are read-only: tapping one opens its exercise detail (D4).
+- The lifter works through exercises in any order; the page never suggests a next one.
+
+### The exercise detail
+
+- Opened from a page row; Back returns to the page. There is no next or previous exercise navigation (D4).
+- Shows the exercise's sets as rows, each with its values, last time's matching set beside it, and its confirm control. A superset's detail holds all its exercises, one after another.
+- Holds confirming, editing values, adding a set and the rest timer, plus notes and the way to the exercise's history.
 - **Confirm**: one tap records the pending set as shown. Editing values first and then confirming records the change.
 - **After confirming**: the difference from the source workout shows compactly (`+2 reps`, `+2.5 kg`).
-- **Add set**: always available at the end of each exercise. The new pending set copies the exercise's last set in this workout, or the source workout's matching set.
+- **Add set**: always available at the end of each exercise in its detail. The new pending set copies the exercise's last set in this workout, or the source workout's matching set.
 - **Skip, delete, reorder, add exercise, group or ungroup**: ordinary edits, one action each.
 - The app never starts timers, advances focus or opens anything in response to a confirm (D7).
 
