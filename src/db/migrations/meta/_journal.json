@@ -120,6 +120,20 @@
       "when": 1787604917715,
       "tag": "0016_make_equipment_optional",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796806308160,
+      "tag": "0017_add_workout_template_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1796806313887,
+      "tag": "0018_link_workouts_to_templates",
+      "breakpoints": true
     }
   ]
 }

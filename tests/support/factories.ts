@@ -10,7 +10,7 @@ import {
 import type { ExerciseListItem } from '@/src/features/exercises/exercise.repository';
 import type {
   BackupSettingsV2,
-  LiftLogBackupV2
+  LiftLogBackupV3
 } from '@/src/features/backup/backup.types';
 import { createCompletedSet } from '@/src/features/workouts/set-entry/set-entry.repository';
 
@@ -72,16 +72,16 @@ export function createStepDay(index: number): NewHealthStepDay {
   };
 }
 
-/** An empty, valid v2 Backup envelope; overrides replace data tables and settings. */
+/** An empty, valid v3 Backup envelope; overrides replace data tables and settings. */
 export function createBackup(
   overrides: {
-    data?: Partial<Omit<LiftLogBackupV2['data'], 'settings'>>;
+    data?: Partial<Omit<LiftLogBackupV3['data'], 'settings'>>;
     settings?: Partial<BackupSettingsV2>;
   } = {}
-): LiftLogBackupV2 {
+): LiftLogBackupV3 {
   return {
     format: 'liftlog-backup',
-    schemaVersion: 2,
+    schemaVersion: 3,
     createdAt: '2026-09-05T12:00:00.000Z',
     appVersion: '1.0.0',
     data: {
@@ -138,6 +138,7 @@ export function workoutRow(overrides: Partial<Workout> = {}): Workout {
     notes: null,
     sourceSnapshot: null,
     sourceWorkoutId: null,
+    templateId: null,
     ...overrides
   };
 }

@@ -39,6 +39,8 @@ export type BackupWorkoutV1 = Pick<
   | 'sourceWorkoutId'
 >;
 
+export type BackupWorkoutV3 = BackupWorkoutV1 & Pick<Workout, 'templateId'>;
+
 export type BackupWorkoutExerciseV1 = Pick<
   WorkoutExercise,
   | 'id'
@@ -88,14 +90,14 @@ export interface BackupSettingsV2 extends BackupSettingsV1 {
   restTimerNotificationsEnabled: boolean;
 }
 
-export interface LiftLogBackupV2 {
+export interface LiftLogBackupV3 {
   format: 'liftlog-backup';
-  schemaVersion: 2;
+  schemaVersion: 3;
   createdAt: string;
   appVersion: string;
   data: {
     exercises: BackupExerciseV1[];
-    workouts: BackupWorkoutV1[];
+    workouts: BackupWorkoutV3[];
     workoutExercises: BackupWorkoutExerciseV1[];
     sets: BackupSetV1[];
     workoutTemplates: BackupWorkoutTemplateV1[];

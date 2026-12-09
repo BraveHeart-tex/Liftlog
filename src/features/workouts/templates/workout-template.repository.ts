@@ -19,7 +19,7 @@ import { applicationUpdateExclusion } from '@/src/features/app-updates/update-ex
 import { resolveTemplateName } from '@/src/features/workouts/shared/workout-display.utils';
 import { withDatabaseSpan } from '@/src/lib/db/database-observability';
 import { toLocalDateKey } from '@/src/lib/utils/date.utils';
-import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm';
 
 export interface WorkoutStartTemplateItem {
   template: WorkoutTemplate;
@@ -149,6 +149,29 @@ export function getWorkoutStartTemplateRowsQuery(
       desc(limitedTemplates.updatedAt),
       desc(limitedTemplates.createdAt),
       asc(workoutTemplateExercises.order)
+    );
+}
+
+/** Every template with its latest completed workout time, or null when never done. */
+export function getWorkoutTemplateLastDoneRowsQuery(db: DrizzleDb) {
+  return db
+    .select({
+      templateId: workoutTemplates.id,
+      templateName: workoutTemplates.name,
+      lastCompletedAt: max(workouts.completedAt)
+    })
+    .from(workoutTemplates)
+    .leftJoin(
+      workouts,
+      and(
+        eq(workouts.templateId, workoutTemplates.id),
+        eq(workouts.status, 'completed')
+      )
+    )
+    .groupBy(workoutTemplates.id)
+    .orderBy(
+      desc(workoutTemplates.updatedAt),
+      desc(workoutTemplates.createdAt)
     );
 }
 
@@ -708,6 +731,7 @@ export function createWorkoutFromTemplate(
             name: template.name,
             status: 'in_progress',
             startedAt,
+            templateId,
             dateKey: toLocalDateKey(startedAt)
           })
           .returning()

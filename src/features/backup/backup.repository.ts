@@ -18,7 +18,7 @@ import {
 import { rebuildPersonalRecordsForExercisesInTransaction } from '@/src/features/progress/progress.repository';
 import { asc, getTableColumns, sql } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
-import type { LiftLogBackupV2 } from '@/src/features/backup/backup.types';
+import type { LiftLogBackupV3 } from '@/src/features/backup/backup.types';
 import type { ThemePreference } from '@/src/theme/theme-preference';
 import { applicationUpdateExclusion } from '@/src/features/app-updates/update-exclusion';
 
@@ -47,7 +47,7 @@ export function createBackupSnapshot(
   appVersion: string,
   themePreference: ThemePreference,
   createdAt = new Date().toISOString()
-): LiftLogBackupV2 {
+): LiftLogBackupV3 {
   return db.transaction(tx => {
     const settings = getSettingsSnapshot(tx);
     const exerciseRows = tx
@@ -91,7 +91,7 @@ export function createBackupSnapshot(
 
     return {
       format: 'liftlog-backup',
-      schemaVersion: 2,
+      schemaVersion: 3,
       createdAt,
       appVersion,
       data: {
@@ -111,7 +111,7 @@ export function createBackupSnapshot(
 /** Replaces only user-owned data. Operational metadata and imported-device cache stay out. */
 export function replaceBackupData(
   db: DrizzleDb,
-  backup: LiftLogBackupV2
+  backup: LiftLogBackupV3
 ): void {
   const validatedBackup = parseBackupEnvelope(backup);
 

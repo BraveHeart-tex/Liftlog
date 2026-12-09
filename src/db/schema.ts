@@ -63,7 +63,8 @@ export const workouts = sqliteTable(
     sourceWorkoutId: text('source_workout_id').references(
       (): AnySQLiteColumn => workouts.id,
       { onDelete: 'set null' }
-    )
+    ),
+    templateId: text('template_id')
   },
   table => [
     index('workouts_status_date_key_started_at_idx').on(
@@ -72,7 +73,14 @@ export const workouts = sqliteTable(
       table.startedAt
     ),
     index('workouts_status_started_at_idx').on(table.status, table.startedAt),
-    index('workouts_source_workout_id_idx').on(table.sourceWorkoutId)
+    index('workouts_source_workout_id_idx').on(table.sourceWorkoutId),
+    foreignKey({
+      name: 'workouts_template_id_fk',
+      columns: [table.templateId],
+      // The annotation breaks the workouts and templates type cycle.
+      foreignColumns: [((): AnySQLiteColumn => workoutTemplates.id)()]
+    }).onDelete('set null'),
+    index('workouts_template_id_idx').on(table.templateId)
   ]
 );
 

@@ -2,7 +2,7 @@ import {
   createBackupPreview,
   getBackupErrorCategory
 } from '@/src/features/backup/backup-preview';
-import type { LiftLogBackupV2 } from '@/src/features/backup/backup.types';
+import type { LiftLogBackupV3 } from '@/src/features/backup/backup.types';
 import assert from 'node:assert/strict';
 import { createBackup } from '@/tests/support/factories';
 
@@ -18,7 +18,7 @@ const backup = {
       restTimerNotificationsEnabled: undefined
     }
   }
-} as unknown as LiftLogBackupV2;
+} as unknown as LiftLogBackupV3;
 
 test('builds a preview without changing the backup', () => {
   const preview = createBackupPreview(backup);

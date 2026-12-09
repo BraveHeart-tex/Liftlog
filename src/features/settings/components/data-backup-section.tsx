@@ -12,7 +12,7 @@ import {
   type SafetyBackupPreviewResult
 } from '@/src/features/backup/backup.service';
 import { pickBackupPreview } from '@/src/features/backup/backup-import.service';
-import type { LiftLogBackupV2 } from '@/src/features/backup/backup.types';
+import type { LiftLogBackupV3 } from '@/src/features/backup/backup.types';
 import {
   getBackupErrorCategory,
   type BackupPreview
@@ -114,7 +114,7 @@ export function DataBackupSection() {
   }, [runExport]);
 
   const runReplace = useCallback(
-    async (backup: LiftLogBackupV2) => {
+    async (backup: LiftLogBackupV3) => {
       setIsImporting(true);
 
       try {
@@ -208,7 +208,7 @@ export function DataBackupSection() {
   }, [runUndo]);
 
   const showPreview = useCallback(
-    (preview: BackupPreview, backup: LiftLogBackupV2) => {
+    (preview: BackupPreview, backup: LiftLogBackupV3) => {
       const { counts } = preview;
       const activeWorkoutMessage = preview.replacesActiveWorkout
         ? '\n\nThis will replace your active workout.'

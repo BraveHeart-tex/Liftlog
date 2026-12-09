@@ -6,7 +6,7 @@ import {
   parseSupportedBackup,
   serializeBackup
 } from '@/src/features/backup/backup.codec';
-import type { LiftLogBackupV2 } from '@/src/features/backup/backup.types';
+import type { LiftLogBackupV3 } from '@/src/features/backup/backup.types';
 import assert from 'node:assert/strict';
 import { createBackup } from '@/tests/support/factories';
 
@@ -42,7 +42,7 @@ test('rejects unrelated and future envelopes', () => {
       error.category === 'unrelated-file'
   );
   assert.throws(
-    () => parseBackupEnvelope({ ...backup, schemaVersion: 3 }),
+    () => parseBackupEnvelope({ ...backup, schemaVersion: 4 }),
     (error: unknown) =>
       error instanceof BackupValidationError &&
       error.category === 'unsupported-version'
@@ -64,7 +64,7 @@ test('migrates version 1 backups with rest notifications disabled', () => {
 
   const migrated = parseBackupJson(JSON.stringify(versionOne));
 
-  assert.equal(migrated.schemaVersion, 2);
+  assert.equal(migrated.schemaVersion, 3);
   assert.equal(migrated.data.settings.restTimerNotificationsEnabled, false);
 });
 
@@ -90,7 +90,70 @@ test('keeps the source version while migrating a version 1 envelope', () => {
   );
 });
 
-test('requires a boolean rest notification preference in version 2', () => {
+const templateWorkout = {
+  id: 'workout-1',
+  name: 'Push',
+  status: 'completed',
+  startedAt: 1,
+  dateKey: '2026-09-05',
+  completedAt: 2,
+  notes: null,
+  sourceSnapshot: null,
+  sourceWorkoutId: null,
+  templateId: 'template-1'
+};
+const linkedBackup = createBackup({
+  data: {
+    workouts: [templateWorkout],
+    workoutTemplates: [
+      {
+        id: 'template-1',
+        name: 'Push',
+        sourceWorkoutId: null,
+        createdAt: 1,
+        updatedAt: 1
+      }
+    ]
+  }
+});
+
+test('round-trips the workout template link in version 3', () => {
+  const parsed = parseBackupJson(serializeBackup(linkedBackup));
+
+  assert.equal(parsed.data.workouts[0]?.templateId, 'template-1');
+  assert.deepEqual(parsed, linkedBackup);
+});
+
+test('migrates version 1 and 2 workouts with a null template link', () => {
+  for (const schemaVersion of [1, 2]) {
+    const { templateId: _templateId, ...unlinkedWorkout } = templateWorkout;
+    const olderBackup = {
+      ...linkedBackup,
+      schemaVersion,
+      data: { ...linkedBackup.data, workouts: [unlinkedWorkout] }
+    };
+
+    const migrated = parseBackupJson(JSON.stringify(olderBackup));
+
+    assert.equal(migrated.schemaVersion, 3);
+    assert.equal(migrated.data.workouts[0]?.templateId, null);
+  }
+});
+
+test('rejects a version 3 workout linked to a missing template', () => {
+  assert.throws(
+    () =>
+      parseBackupEnvelope({
+        ...linkedBackup,
+        data: { ...linkedBackup.data, workoutTemplates: [] }
+      }),
+    (error: unknown) =>
+      error instanceof BackupValidationError &&
+      error.category === 'invalid-backup'
+  );
+});
+
+test('requires a boolean rest notification preference from version 2', () => {
   for (const value of [undefined, null, 'true', 1]) {
     const invalid = {
       ...backup,
@@ -124,7 +187,7 @@ test('serializer validates the current settings payload before writing', () => {
     }
   };
 
-  assert.throws(() => serializeBackup(invalid as unknown as LiftLogBackupV2));
+  assert.throws(() => serializeBackup(invalid as unknown as LiftLogBackupV3));
 });
 
 test('rejects dangling relationships and duplicate active exercise names', () => {

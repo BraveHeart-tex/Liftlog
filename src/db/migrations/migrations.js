@@ -18,6 +18,8 @@ import m0013 from './0013_careless_norman_osborn.sql';
 import m0014 from './0014_add_equipment_column.sql';
 import m0015 from './0015_remove_legacy_category.sql';
 import m0016 from './0016_make_equipment_optional.sql';
+import m0017 from './0017_add_workout_template_id.sql';
+import m0018 from './0018_link_workouts_to_templates.sql';
 
 export default {
   journal,
@@ -38,6 +40,8 @@ export default {
     m0013,
     m0014,
     m0015,
-    m0016
+    m0016,
+    m0017,
+    m0018
   }
 };
