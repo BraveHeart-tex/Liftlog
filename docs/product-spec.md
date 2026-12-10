@@ -76,7 +76,7 @@ Settings (units, theme, backup export/import, rest notification preference, upda
 
 - **One page per workout.** A second workout on the same day is its own page; same-day pages sit together under one date, oldest first.
 - **Secondary places.** Templates, exercises and settings are reached from one menu button in the logbook header, which lists Templates, Exercises and Settings. They are not peer destinations: no tabs. Templates can also be started from today's blank page.
-- **Jump to date.** A sheet with a month grid; days with workouts are marked, and swiping changes the month. Tapping a marked day opens its page; tapping an unmarked day opens a blank page there for backfill.
+- **Jump to date.** A sheet with a month grid; days with workouts are marked, and swiping changes the month. Tapping a marked day opens its page; tapping an unmarked day asks to log a workout on that date ("Log a workout on Tue 1 Dec?") and creates the page only when confirmed, so a stray tap never leaves an empty page.
 - **First run.** The app opens at today's blank page like any other day. While the logbook is empty, that page also offers "Import a backup" beside starting an empty workout. Import stays in Settings. There is no welcome flow.
 
 ## Interaction model
@@ -116,13 +116,13 @@ New exercises default to reps with weight. Each measure is one domain definition
 - A countdown started by one tap from an exercise (D6, D11).
 - Duration is the last one used for that exercise (same template, then anywhere, then last used overall).
 - Adjusting a running timer by 15 seconds (-15 s, +15 s) updates that remembered duration.
-- A running timer shows as a small pill pinned to the bottom of the page: countdown, -15 s, +15 s, cancel. It never covers the page.
+- A running timer shows as a compact chip in the screen header, on every screen, with the remaining time. Tapping the chip opens a small sheet with the large countdown, -15 s, +15 s and cancel. It never covers the page.
 - One timer at a time; starting another replaces it. Cancel is one action.
 - Completion: refined sound and haptics in the foreground; an Android notification in the background if the lifter allowed it.
 
 ### Stopwatch
 
-A tool the lifter starts for time and distance-and-time sets. It shows in the same bottom pill as the rest timer, counting up; stopping it fills the set's time, and confirming stays a separate action.
+A tool the lifter starts for time and distance-and-time sets. It shows in the same header chip as the rest timer, counting up; tapping the chip opens the sheet with Stop, stopping fills the set's time, and confirming stays a separate action.
 
 ### Finishing
 
