@@ -12,6 +12,8 @@ Mobile Expo/React Native app: native-compatible code only, no DOM or browser API
 
 Done means: `pnpm run validate:changed --base <base>` and every other applicable [validation](#validation) check pass on the final code, every acceptance criterion's box is ticked, the change is committed with the issue as scope and shipped straight to `main` through `node scripts/ship-issue.mjs` (the "Bypassed rule violations" notice from the maintainer's ruleset bypass is expected), and the [evidence comment](docs/verification.md#evidence) is in the issue. Then [close it](docs/tickets.md#closing). Progress and verification live in GitHub Issues; docs hold durable rules.
 
+**Rebuild exception:** sub-issues of #240 (the rebuild) commit to the `feat/v2-rebuild` branch, not `main`: create the worktree from `origin/feat/v2-rebuild`, push there instead of running `ship-issue.mjs`, and pass the branch's pre-change commit as `--base`. Everything else in Done still applies. This exception ends when the rebuild merges to `main`.
+
 ## Docs
 
 Open the row's doc before changing its subsystem, at the sections that govern the change, not the whole file: list sections with `rg -n '^#' <file>`.
