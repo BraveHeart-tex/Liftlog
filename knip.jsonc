@@ -14,7 +14,11 @@
         // Type declarations for `scripts/ticket-lint.mjs`, resolved by tsc only.
         "scripts/*.d.mts",
         // Compile-only type fixtures checked by `pnpm run ts-check`.
-        "tests/types/**/*.{ts,tsx}"
+        "tests/types/**/*.{ts,tsx}",
+        // Drizzle Kit config for the rebuild database, passed with --config.
+        "drizzle.logbook.config.ts",
+        // Bundled rebuild migrations; the rebuild's database provider imports them with its first screen (#249).
+        "src/logbook/db/migrations/migrations.js"
       ],
       "ignoreDependencies": [
         // Loaded by Expo CLI through `EXPO_UNSTABLE_ATLAS=true` in `android:device`, never imported.

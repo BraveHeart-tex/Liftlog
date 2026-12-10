@@ -26,8 +26,11 @@ interface MigrationJournal {
 
 const openTestDatabases: NodeSQLiteDatabase[] = [];
 
-export function loadMigrations(maxIndex?: number) {
-  const migrationsDirectory = path.resolve(process.cwd(), 'src/db/migrations');
+export function loadMigrations(
+  maxIndex?: number,
+  directory = 'src/db/migrations'
+) {
+  const migrationsDirectory = path.resolve(process.cwd(), directory);
   const journal = JSON.parse(
     readFileSync(path.join(migrationsDirectory, 'meta/_journal.json'), 'utf8')
   ) as MigrationJournal;

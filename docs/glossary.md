@@ -1,8 +1,8 @@
 # Glossary
 
-Shared terms for LiftLog's product, persistence, workout timing, application
-updates, and data backup behavior. Use these terms verbatim in code, docs, and
-GitHub issues.
+Shared terms for LiftLog's product, training, persistence, workout timing,
+application updates, and data backup behavior. Use these terms verbatim in code,
+docs, and GitHub issues.
 
 ## Workouts
 
@@ -25,6 +25,34 @@ attempt can begin.
 **Source snapshot**:
 Persisted workout JSON used by existing workout editing and provenance behavior.
 It is domain content inside a workout row, not the top-level backup envelope.
+
+## Training
+
+Terms of the rebuild's logbook ([product spec](product-spec.md#terms)).
+
+**Logbook page**:
+One workout as it appears in the logbook, the chronological run of workout
+pages. Two workouts on one day are two logbook pages under that date.
+
+**Pending set**:
+A set on a logbook page that is not yet confirmed: a plan, not a record. Finishing
+the workout removes its pending sets.
+
+**Copy forward**:
+Filling a workout's pending sets from each exercise's source workout, with the
+same set count and values. An exercise with no history gets one empty pending
+set.
+
+**Measure**:
+What an exercise records as its result: reps (the default), time, or distance and
+time, with weight optional on every set. Each measure is defined once in the
+domain with its fields, comparison, carry-forward fields and trend metric. It
+replaces the current app's tracking type.
+
+**Exercise detail**:
+The screen a logbook page's exercise row opens for logging that exercise's sets:
+confirming, editing and adding them. A superset opens one exercise detail holding
+its exercises in order.
 
 ## Workout timing
 

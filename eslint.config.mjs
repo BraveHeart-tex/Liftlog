@@ -23,6 +23,7 @@ export default defineConfig([
       'bin/*',
       '**/build/**',
       'src/db/migrations/**',
+      'src/logbook/db/migrations/**',
       'expo-env.d.ts',
       'nativewind-env.d.ts',
       'pnpm-lock.yaml',
@@ -210,7 +211,8 @@ export default defineConfig([
       'eslint.config.mjs',
       'modules/**',
       'src/app/**',
-      'src/db/migrations/**'
+      'src/db/migrations/**',
+      'src/logbook/db/migrations/**'
     ],
     rules: {
       'no-restricted-syntax': [
