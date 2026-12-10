@@ -140,7 +140,7 @@ A tool the lifter starts for time and distance-and-time sets. It shows in the sa
 
 ### Exercises
 
-- Adding an exercise means typing. Matches show the lifter's exercises by recency, then seeded names (D16).
+- Adding an exercise means typing. Matches show the lifter's exercises by recency, then seeded names (D16). Before anything is typed, the sheet lists the lifter's exercises by recency, or A-Z when none has been used yet; there is no browsing by muscle or equipment.
 - A new name becomes an exercise inline, asking for a measure only if reps is wrong.
 - Exercise management: rename, archive.
 
