@@ -4,6 +4,7 @@ import {
   chmodSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync
 } from 'node:fs';
@@ -156,7 +157,8 @@ let bin: string | undefined;
 
 function fakeBin() {
   if (!bin) {
-    bin = mkdtempSync(join(tmpdir(), 'create-issue-bin-'));
+    // The in-process double compares PATH with its own real path, and macOS tmpdir is a symlink.
+    bin = realpathSync(mkdtempSync(join(tmpdir(), 'create-issue-bin-')));
     writeFileSync(join(bin, 'gh'), fake);
     chmodSync(join(bin, 'gh'), 0o755);
   }
