@@ -1,6 +1,6 @@
 import { exercises } from '@/src/db/schema';
 import type { DrizzleDb } from '@/src/db/client';
-import type { LiftLogBackupV3 } from '@/src/features/backup/backup.types';
+import type { LiftLogBackupV4 } from '@/src/features/backup/backup.types';
 import type { ReplaceBackupOptions } from '@/src/features/backup/backup.service';
 import {
   closeTestDatabases,
@@ -94,7 +94,7 @@ test('replace-all writes the Safety backup first and cancels the timer before it
   ]);
   const [safetyContents] = files.values();
   expect(
-    (JSON.parse(safetyContents) as LiftLogBackupV3).data.exercises.map(
+    (JSON.parse(safetyContents) as LiftLogBackupV4).data.exercises.map(
       row => row.id
     )
   ).toEqual(['exercise-1']);

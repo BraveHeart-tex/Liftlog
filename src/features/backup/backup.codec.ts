@@ -4,17 +4,19 @@ import {
   MAX_REST_TIMER_PRESETS,
   REST_TIMER_PRESET_NAME_MAX_LENGTH
 } from '@/src/features/settings/settings.repository';
-import type { LiftLogBackupV3 } from '@/src/features/backup/backup.types';
+import type { LiftLogBackupV4 } from '@/src/features/backup/backup.types';
 
 const BACKUP_FORMAT = 'liftlog-backup';
 
-const BACKUP_SCHEMA_VERSION = 3;
+const BACKUP_SCHEMA_VERSION = 4;
 
 const LEGACY_BACKUP_SCHEMA_VERSION = 1;
 const REST_NOTIFICATIONS_BACKUP_SCHEMA_VERSION = 2;
+const TEMPLATE_LINK_BACKUP_SCHEMA_VERSION = 3;
 type SupportedBackupSchemaVersion =
   | typeof LEGACY_BACKUP_SCHEMA_VERSION
   | typeof REST_NOTIFICATIONS_BACKUP_SCHEMA_VERSION
+  | typeof TEMPLATE_LINK_BACKUP_SCHEMA_VERSION
   | typeof BACKUP_SCHEMA_VERSION;
 
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024;
@@ -63,6 +65,7 @@ function isSupportedSchemaVersion(
   return (
     value === LEGACY_BACKUP_SCHEMA_VERSION ||
     value === REST_NOTIFICATIONS_BACKUP_SCHEMA_VERSION ||
+    value === TEMPLATE_LINK_BACKUP_SCHEMA_VERSION ||
     value === BACKUP_SCHEMA_VERSION
   );
 }
@@ -99,6 +102,8 @@ function validateRows(
   data: Record<string, unknown>,
   schemaVersion: SupportedBackupSchemaVersion
 ) {
+  const hasTemplateLinks = schemaVersion >= TEMPLATE_LINK_BACKUP_SCHEMA_VERSION;
+  const hasEffortRatings = schemaVersion < BACKUP_SCHEMA_VERSION;
   const collections = [
     'exercises',
     'workouts',
@@ -190,7 +195,7 @@ function validateRows(
       !validNullableString(row.notes) ||
       !validJson(row.sourceSnapshot) ||
       !isNullable(row.sourceWorkoutId, v => requiredString(v, MAX_ID_LENGTH)) ||
-      (schemaVersion === BACKUP_SCHEMA_VERSION &&
+      (hasTemplateLinks &&
         !isNullable(row.templateId, v => requiredString(v, MAX_ID_LENGTH)))
     ) {
       fail('invalid-backup');
@@ -229,10 +234,11 @@ function validateRows(
         row.durationSeconds,
         v => Number.isInteger(v) && (v as number) >= 0
       ) ||
-      !isNullable(
-        row.rpe,
-        v => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 10
-      ) ||
+      (hasEffortRatings &&
+        !isNullable(
+          row.rpe,
+          v => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 10
+        )) ||
       !validEnum(row.status, ['pending', 'completed']) ||
       !nullableTimestamp(row.completedAt) ||
       !isNullable(row.sourceSetId, v => requiredString(v, MAX_ID_LENGTH))
@@ -278,7 +284,7 @@ function validateRows(
   ] as const;
 
   for (const [collection, field, target] of references) {
-    if (field === 'templateId' && schemaVersion !== BACKUP_SCHEMA_VERSION) {
+    if (field === 'templateId' && !hasTemplateLinks) {
       continue;
     }
 
@@ -403,33 +409,40 @@ function validateBackupEnvelope(
 function migrateValidatedBackup(
   value: Record<string, unknown>,
   schemaVersion: SupportedBackupSchemaVersion
-): LiftLogBackupV3 {
+): LiftLogBackupV4 {
   if (schemaVersion === BACKUP_SCHEMA_VERSION) {
-    return value as unknown as LiftLogBackupV3;
+    return value as unknown as LiftLogBackupV4;
   }
 
   const data = value.data as Record<string, unknown>;
   const settings = data.settings as Record<string, unknown>;
 
-  // Older backups predate the template link, so their workouts stay unlinked.
+  // Older backups carry the dropped effort rating; backups before the template
+  // link keep their workouts unlinked.
   return {
     ...value,
     schemaVersion: BACKUP_SCHEMA_VERSION,
     data: {
       ...data,
-      workouts: (data.workouts as Record<string, unknown>[]).map(workout => ({
-        ...workout,
-        templateId: null
-      })),
+      workouts:
+        schemaVersion === TEMPLATE_LINK_BACKUP_SCHEMA_VERSION
+          ? data.workouts
+          : (data.workouts as Record<string, unknown>[]).map(workout => ({
+              ...workout,
+              templateId: null
+            })),
+      sets: (data.sets as Record<string, unknown>[]).map(
+        ({ rpe: _rpe, ...set }) => set
+      ),
       settings:
         schemaVersion === LEGACY_BACKUP_SCHEMA_VERSION
           ? { ...settings, restTimerNotificationsEnabled: false }
           : settings
     }
-  } as unknown as LiftLogBackupV3;
+  } as unknown as LiftLogBackupV4;
 }
 
-export function parseBackupEnvelope(value: unknown): LiftLogBackupV3 {
+export function parseBackupEnvelope(value: unknown): LiftLogBackupV4 {
   const parsedBackup = parseSupportedBackup(value);
 
   return migrateValidatedBackup(
@@ -449,7 +462,7 @@ export function parseSupportedBackup(value: unknown): ParsedSupportedBackup {
 
 export function migrateBackupToCurrent(
   parsedBackup: ParsedSupportedBackup
-): LiftLogBackupV3 {
+): LiftLogBackupV4 {
   validateBackupEnvelope(parsedBackup.backup);
 
   if (parsedBackup.backup.schemaVersion !== parsedBackup.schemaVersion) {
@@ -462,7 +475,7 @@ export function migrateBackupToCurrent(
   );
 }
 
-export function parseBackupJson(json: string): LiftLogBackupV3 {
+export function parseBackupJson(json: string): LiftLogBackupV4 {
   if (typeof json !== 'string') {
     fail('unreadable-file');
   }
@@ -485,6 +498,6 @@ export function parseBackupJson(json: string): LiftLogBackupV3 {
   }
 }
 
-export function serializeBackup(backup: LiftLogBackupV3): string {
+export function serializeBackup(backup: LiftLogBackupV4): string {
   return `${JSON.stringify(parseBackupEnvelope(backup), null, 2)}\n`;
 }

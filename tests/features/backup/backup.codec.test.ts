@@ -6,7 +6,7 @@ import {
   parseSupportedBackup,
   serializeBackup
 } from '@/src/features/backup/backup.codec';
-import type { LiftLogBackupV3 } from '@/src/features/backup/backup.types';
+import type { LiftLogBackupV4 } from '@/src/features/backup/backup.types';
 import assert from 'node:assert/strict';
 import { createBackup } from '@/tests/support/factories';
 
@@ -42,7 +42,7 @@ test('rejects unrelated and future envelopes', () => {
       error.category === 'unrelated-file'
   );
   assert.throws(
-    () => parseBackupEnvelope({ ...backup, schemaVersion: 4 }),
+    () => parseBackupEnvelope({ ...backup, schemaVersion: 5 }),
     (error: unknown) =>
       error instanceof BackupValidationError &&
       error.category === 'unsupported-version'
@@ -64,7 +64,7 @@ test('migrates version 1 backups with rest notifications disabled', () => {
 
   const migrated = parseBackupJson(JSON.stringify(versionOne));
 
-  assert.equal(migrated.schemaVersion, 3);
+  assert.equal(migrated.schemaVersion, 4);
   assert.equal(migrated.data.settings.restTimerNotificationsEnabled, false);
 });
 
@@ -117,7 +117,7 @@ const linkedBackup = createBackup({
   }
 });
 
-test('round-trips the workout template link in version 3', () => {
+test('round-trips the workout template link in version 4', () => {
   const parsed = parseBackupJson(serializeBackup(linkedBackup));
 
   assert.equal(parsed.data.workouts[0]?.templateId, 'template-1');
@@ -135,12 +135,75 @@ test('migrates version 1 and 2 workouts with a null template link', () => {
 
     const migrated = parseBackupJson(JSON.stringify(olderBackup));
 
-    assert.equal(migrated.schemaVersion, 3);
+    assert.equal(migrated.schemaVersion, 4);
     assert.equal(migrated.data.workouts[0]?.templateId, null);
   }
 });
 
-test('rejects a version 3 workout linked to a missing template', () => {
+const versionThreeBackup = {
+  ...linkedBackup,
+  schemaVersion: 3,
+  data: {
+    ...linkedBackup.data,
+    exercises: backup.data.exercises,
+    workoutExercises: [
+      {
+        id: 'workout-exercise-1',
+        workoutId: 'workout-1',
+        exerciseId: 'exercise-1',
+        order: 0,
+        supersetId: null,
+        notes: null,
+        sourceWorkoutExerciseId: null
+      }
+    ],
+    sets: [
+      {
+        id: 'set-1',
+        workoutExerciseId: 'workout-exercise-1',
+        order: 0,
+        weightKg: 100,
+        reps: 5,
+        distanceMeters: null,
+        durationMs: null,
+        durationSeconds: null,
+        rpe: 8,
+        status: 'completed',
+        completedAt: 2,
+        sourceSetId: null
+      }
+    ]
+  }
+};
+
+test('imports a version 3 backup with its effort ratings ignored', () => {
+  const migrated = parseBackupJson(JSON.stringify(versionThreeBackup));
+
+  assert.equal(migrated.schemaVersion, 4);
+  assert.equal(migrated.data.workouts[0]?.templateId, 'template-1');
+  assert.equal(migrated.data.sets.length, 1);
+  assert.equal(migrated.data.sets[0]?.reps, 5);
+  assert.equal('rpe' in migrated.data.sets[0]!, false);
+});
+
+test('rejects a version 3 backup with an invalid effort rating', () => {
+  const invalid = {
+    ...versionThreeBackup,
+    data: {
+      ...versionThreeBackup.data,
+      sets: [{ ...versionThreeBackup.data.sets[0], rpe: 11 }]
+    }
+  };
+
+  assert.throws(
+    () => parseBackupEnvelope(invalid),
+    (error: unknown) =>
+      error instanceof BackupValidationError &&
+      error.category === 'invalid-backup'
+  );
+});
+
+test('rejects a version 4 workout linked to a missing template', () => {
   assert.throws(
     () =>
       parseBackupEnvelope({
@@ -187,7 +250,7 @@ test('serializer validates the current settings payload before writing', () => {
     }
   };
 
-  assert.throws(() => serializeBackup(invalid as unknown as LiftLogBackupV3));
+  assert.throws(() => serializeBackup(invalid as unknown as LiftLogBackupV4));
 });
 
 test('rejects dangling relationships and duplicate active exercise names', () => {

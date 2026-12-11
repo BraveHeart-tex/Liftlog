@@ -63,10 +63,10 @@ const HISTORICAL_EDIT_MAX_VARIABLES = 999;
 // Variables each row binds in a historical edit statement.
 const DELETE_VARIABLES_PER_ROW = 1;
 const WORKOUT_EXERCISE_INSERT_VARIABLES_PER_ROW = 7;
-const SET_INSERT_VARIABLES_PER_ROW = 12;
+const SET_INSERT_VARIABLES_PER_ROW = 11;
 // Two per CASE column (WHEN and THEN) plus one for the IN list.
 const WORKOUT_EXERCISE_UPDATE_VARIABLES_PER_ROW = 4 * 2 + 1;
-const SET_UPDATE_VARIABLES_PER_ROW = 9 * 2 + 1;
+const SET_UPDATE_VARIABLES_PER_ROW = 8 * 2 + 1;
 
 function chunkRows<T>(rows: T[], variablesPerRow: number): T[][] {
   const batchSize = Math.floor(HISTORICAL_EDIT_MAX_VARIABLES / variablesPerRow);
@@ -116,7 +116,6 @@ function buildHistoricalWorkoutSourceSnapshot(
           distanceMeters,
           durationMs,
           durationSeconds,
-          rpe,
           status,
           completedAt
         }) => ({
@@ -128,7 +127,6 @@ function buildHistoricalWorkoutSourceSnapshot(
           distanceMeters,
           durationMs,
           durationSeconds,
-          rpe,
           status,
           completedAt
         })
@@ -991,7 +989,6 @@ export function createHistoricalWorkoutEditDraft(
               distanceMeters: set.distanceMeters,
               durationMs: set.durationMs,
               durationSeconds: set.durationSeconds,
-              rpe: set.rpe,
               status: set.status,
               completedAt: set.completedAt,
               sourceSetId: set.id
@@ -1345,7 +1342,6 @@ export function saveHistoricalWorkoutEditDraft(
             source.distanceMeters !== row.distanceMeters ||
             source.durationMs !== row.durationMs ||
             source.durationSeconds !== row.durationSeconds ||
-            source.rpe !== row.rpe ||
             source.status !== row.status ||
             source.completedAt !== row.completedAt
           );
@@ -1533,7 +1529,6 @@ export function saveHistoricalWorkoutEditDraft(
                 distanceMeters: row.distanceMeters,
                 durationMs: row.durationMs,
                 durationSeconds: row.durationSeconds,
-                rpe: row.rpe,
                 status: row.status,
                 completedAt: row.completedAt
               }))
@@ -1578,10 +1573,6 @@ export function saveHistoricalWorkoutEditDraft(
                   row =>
                     sql`WHEN ${row.sourceSetId} THEN ${row.durationSeconds}`
                 ),
-                sql` `
-              )} END`,
-              rpe: sql`CASE ${sets.id} ${sql.join(
-                rows.map(row => sql`WHEN ${row.sourceSetId} THEN ${row.rpe}`),
                 sql` `
               )} END`,
               status: sql`CASE ${sets.id} ${sql.join(

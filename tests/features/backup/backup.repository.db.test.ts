@@ -73,6 +73,7 @@ test('a Backup snapshot exports user-owned data and settings in v2 order', async
     'workout-exercise-1'
   ]);
   expect(snapshot.data.sets.map(row => row.id)).toEqual(['set-1']);
+  expect(snapshot.data.sets[0]).not.toHaveProperty('rpe');
   expect(snapshot.data.settings.restTimerNotificationsEnabled).toBe(true);
   expect(snapshot.data.themePreference).toBe('dark');
 });

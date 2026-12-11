@@ -50,7 +50,6 @@ function completedSet(
     distanceMeters: null,
     durationMs: null,
     durationSeconds: null,
-    rpe: null,
     status: 'completed',
     completedAt: order + 1,
     sourceSetId: null

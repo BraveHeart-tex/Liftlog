@@ -20,6 +20,7 @@ import m0015 from './0015_remove_legacy_category.sql';
 import m0016 from './0016_make_equipment_optional.sql';
 import m0017 from './0017_add_workout_template_id.sql';
 import m0018 from './0018_link_workouts_to_templates.sql';
+import m0019 from './0019_drop_set_rpe.sql';
 
 export default {
   journal,
@@ -42,6 +43,7 @@ export default {
     m0015,
     m0016,
     m0017,
-    m0018
+    m0018,
+    m0019
   }
 };

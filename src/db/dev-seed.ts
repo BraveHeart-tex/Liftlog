@@ -285,7 +285,6 @@ function buildSetRows({
     order: index,
     weightKg,
     reps: Math.max(profile.minReps - 2, firstSetReps - index),
-    rpe: faker.helpers.arrayElement([7, 8, 8, 9, null]),
     status: 'completed',
     completedAt:
       completedAt + index * faker.number.int({ min: 3, max: 5 }) * 60_000

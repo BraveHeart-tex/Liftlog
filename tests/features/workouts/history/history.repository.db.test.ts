@@ -647,7 +647,7 @@ describe('historical saves rebuild records for all affected exercises', () => {
       .get()!;
 
     db.update(sets)
-      .set({ reps: 12, rpe: 8, completedAt: 9_000 })
+      .set({ reps: 12, completedAt: 9_000 })
       .where(eq(sets.id, draftSetA.id))
       .run();
     db.delete(sets).where(eq(sets.id, draftSetB.id)).run();
@@ -669,7 +669,6 @@ describe('historical saves rebuild records for all affected exercises', () => {
 
     assert.equal(updatedSet?.id, 'source-workout-set-a');
     assert.equal(updatedSet?.reps, 12);
-    assert.equal(updatedSet?.rpe, 8);
     assert.equal(updatedSet?.completedAt, 9_000);
     assert.equal(
       db.select().from(sets).where(eq(sets.id, 'source-workout-set-b')).get(),

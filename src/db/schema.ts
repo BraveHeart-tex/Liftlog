@@ -185,7 +185,6 @@ export const sets = sqliteTable(
     distanceMeters: real('distance_meters'),
     durationMs: integer('duration_ms'),
     durationSeconds: integer('duration_seconds'),
-    rpe: integer('rpe'),
     status: text('status').notNull().default('pending'),
     completedAt: integer('completed_at'),
     sourceSetId: text('source_set_id')

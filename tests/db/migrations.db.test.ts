@@ -1,4 +1,4 @@
-import { exercises } from '@/src/db/schema';
+import { exercises, sets } from '@/src/db/schema';
 import {
   assertNoExerciseNameMigrationConflicts,
   backfillExerciseEquipment,
@@ -155,6 +155,57 @@ test('database migration resumes when equipment already exists', async () => {
     nodeClient
       .getAllSync<{ name: string }>("PRAGMA table_info('exercises')")
       .some(column => column.name === 'category'),
+    false
+  );
+});
+
+test('dropping the effort rating keeps every set', async () => {
+  const nodeClient = createTestDatabase();
+  const sqliteClient = nodeClient as unknown as SQLiteDatabase;
+  const db = createDrizzleDb(sqliteClient);
+
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(11))
+  );
+  backfillNormalizedExerciseNames(db);
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(14))
+  );
+  await backfillExerciseEquipment(sqliteClient);
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(18))
+  );
+  nodeClient.execSync(`
+    INSERT INTO exercises (id, name, normalized_name, created_at)
+    VALUES ('exercise-1', 'Squat', 'squat', 1);
+    INSERT INTO workouts (id, name, status, started_at, date_key)
+    VALUES ('workout-1', 'Legs', 'completed', 1, '2026-09-05');
+    INSERT INTO workout_exercises (id, workout_id, exercise_id, "order")
+    VALUES ('workout-exercise-1', 'workout-1', 'exercise-1', 0);
+    INSERT INTO sets (id, workout_exercise_id, "order", weight_kg, reps, rpe, status)
+    VALUES
+      ('set-1', 'workout-exercise-1', 0, 100, 5, 8, 'completed'),
+      ('set-2', 'workout-exercise-1', 1, 100, 5, NULL, 'pending');
+  `);
+
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations())
+  );
+
+  assert.deepEqual(
+    db
+      .select({ id: sets.id, weightKg: sets.weightKg, reps: sets.reps })
+      .from(sets)
+      .all(),
+    [
+      { id: 'set-1', weightKg: 100, reps: 5 },
+      { id: 'set-2', weightKg: 100, reps: 5 }
+    ]
+  );
+  assert.equal(
+    nodeClient
+      .getAllSync<{ name: string }>('PRAGMA table_info(sets)')
+      .some(column => column.name === 'rpe'),
     false
   );
 });

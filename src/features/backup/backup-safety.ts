@@ -3,21 +3,21 @@ import {
   createBackupPreview,
   type BackupPreview
 } from '@/src/features/backup/backup-preview';
-import type { LiftLogBackupV3 } from '@/src/features/backup/backup.types';
+import type { LiftLogBackupV4 } from '@/src/features/backup/backup.types';
 
 export interface SafetyBackupReader {
   read(uri: string): Promise<string>;
 }
 
 export interface SafetyBackupPreviewResult {
-  backup: LiftLogBackupV3;
+  backup: LiftLogBackupV4;
   preview: BackupPreview;
 }
 
 export async function readSafetyBackupFile(
   reader: SafetyBackupReader,
   uri: string
-): Promise<LiftLogBackupV3> {
+): Promise<LiftLogBackupV4> {
   return parseBackupJson(await reader.read(uri));
 }
 

@@ -52,7 +52,7 @@ export type BackupWorkoutExerciseV1 = Pick<
   | 'sourceWorkoutExerciseId'
 >;
 
-export type BackupSetV1 = Pick<
+export type BackupSetV4 = Pick<
   Set,
   | 'id'
   | 'workoutExerciseId'
@@ -62,7 +62,6 @@ export type BackupSetV1 = Pick<
   | 'distanceMeters'
   | 'durationMs'
   | 'durationSeconds'
-  | 'rpe'
   | 'status'
   | 'completedAt'
   | 'sourceSetId'
@@ -90,16 +89,16 @@ export interface BackupSettingsV2 extends BackupSettingsV1 {
   restTimerNotificationsEnabled: boolean;
 }
 
-export interface LiftLogBackupV3 {
+export interface LiftLogBackupV4 {
   format: 'liftlog-backup';
-  schemaVersion: 3;
+  schemaVersion: 4;
   createdAt: string;
   appVersion: string;
   data: {
     exercises: BackupExerciseV1[];
     workouts: BackupWorkoutV3[];
     workoutExercises: BackupWorkoutExerciseV1[];
-    sets: BackupSetV1[];
+    sets: BackupSetV4[];
     workoutTemplates: BackupWorkoutTemplateV1[];
     workoutTemplateExercises: BackupWorkoutTemplateExerciseV1[];
     settings: BackupSettingsV2;

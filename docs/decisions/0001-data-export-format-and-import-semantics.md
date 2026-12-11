@@ -36,7 +36,7 @@ not a SQLite database or generated migration artifact. The envelope starts with:
 ```json
 {
   "format": "liftlog-backup",
-  "schemaVersion": 3,
+  "schemaVersion": 4,
   "createdAt": "2026-09-05T12:00:00.000Z",
   "appVersion": "1.0.0",
   "data": {}
@@ -47,7 +47,8 @@ not a SQLite database or generated migration artifact. The envelope starts with:
 migration index. A newer app migrates supported older backup versions in memory
 before validation. Version 1 backups remain importable and migrate with Android
 rest timer notifications disabled. Version 1 and 2 backups migrate with every
-workout unlinked from its workout template. An older app rejects an unsupported newer
+workout unlinked from its workout template. Version 1 to 3 backups migrate with
+the effort rating dropped from every set. An older app rejects an unsupported newer
 version without changing local state.
 
 The `data` object contains:

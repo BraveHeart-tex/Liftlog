@@ -10,7 +10,7 @@ import {
 import type { ExerciseListItem } from '@/src/features/exercises/exercise.repository';
 import type {
   BackupSettingsV2,
-  LiftLogBackupV3
+  LiftLogBackupV4
 } from '@/src/features/backup/backup.types';
 import { createCompletedSet } from '@/src/features/workouts/set-entry/set-entry.repository';
 
@@ -75,13 +75,13 @@ export function createStepDay(index: number): NewHealthStepDay {
 /** An empty, valid v3 Backup envelope; overrides replace data tables and settings. */
 export function createBackup(
   overrides: {
-    data?: Partial<Omit<LiftLogBackupV3['data'], 'settings'>>;
+    data?: Partial<Omit<LiftLogBackupV4['data'], 'settings'>>;
     settings?: Partial<BackupSettingsV2>;
   } = {}
-): LiftLogBackupV3 {
+): LiftLogBackupV4 {
   return {
     format: 'liftlog-backup',
-    schemaVersion: 3,
+    schemaVersion: 4,
     createdAt: '2026-09-05T12:00:00.000Z',
     appVersion: '1.0.0',
     data: {
@@ -156,7 +156,6 @@ export function setRow(overrides: Partial<WorkoutSet> = {}): WorkoutSet {
     distanceMeters: null,
     durationMs: null,
     durationSeconds: null,
-    rpe: null,
     status,
     completedAt: status === 'completed' ? 2 : null,
     sourceSetId: null,
