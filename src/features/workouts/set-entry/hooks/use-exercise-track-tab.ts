@@ -14,7 +14,8 @@ type ExerciseHistoryEntry = ReturnType<typeof buildExerciseHistory>[number];
 
 export function useExerciseTrackTab(
   item: WorkoutExerciseWithSets,
-  historyBeforeStartedAt?: number
+  historyBeforeStartedAt?: number,
+  historyTemplateId?: string | null
 ) {
   const db = useDrizzle();
   const { weightUnit } = useSettings();
@@ -41,7 +42,8 @@ export function useExerciseTrackTab(
     try {
       const historyRows = mapExerciseHistoryRows(
         await getExerciseHistoryQuery(db, exerciseId, 1, {
-          beforeStartedAt: historyBeforeStartedAt
+          beforeStartedAt: historyBeforeStartedAt,
+          preferredTemplateId: historyTemplateId
         })
       );
 
@@ -64,7 +66,7 @@ export function useExerciseTrackTab(
       setIsHistoryLoading(false);
       console.error('Failed to load exercise track history', error);
     }
-  }, [db, exerciseId, historyBeforeStartedAt]);
+  }, [db, exerciseId, historyBeforeStartedAt, historyTemplateId]);
 
   useEffect(() => {
     isMountedRef.current = true;

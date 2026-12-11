@@ -20,6 +20,7 @@ import type { WorkoutExerciseWithSets } from '@/src/features/workouts/shared/wor
 interface ExerciseTrackTabProps {
   item: WorkoutExerciseWithSets;
   historyBeforeStartedAt?: number;
+  historyTemplateId?: string | null;
   mode?: 'active' | 'historical';
   preserveExistingSetCompletedAt?: boolean;
   onVerticalScrollStart?: () => void;
@@ -31,6 +32,7 @@ export function ExerciseTrackSection(props: ExerciseTrackTabProps) {
     <ExerciseTrackProvider
       item={props.item}
       historyBeforeStartedAt={props.historyBeforeStartedAt}
+      historyTemplateId={props.historyTemplateId}
     >
       <ExerciseTrackContent {...props} />
     </ExerciseTrackProvider>

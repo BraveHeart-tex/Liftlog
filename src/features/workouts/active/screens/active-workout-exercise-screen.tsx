@@ -22,7 +22,7 @@ export function ActiveWorkoutExerciseScreen({
   const openRestTimer = useCallback(() => setIsRestTimerOpen(true), []);
   const closeRestTimer = useCallback(() => setIsRestTimerOpen(false), []);
 
-  const { item, pairedWorkoutExercise, pairedExercise, isLoading } =
+  const { item, workout, pairedWorkoutExercise, pairedExercise, isLoading } =
     useActiveWorkoutExerciseDetail(workoutExerciseId);
 
   if (workoutExerciseId && isLoading) {
@@ -77,7 +77,10 @@ export function ActiveWorkoutExerciseScreen({
             <RestTimerTrigger onPress={openRestTimer} />
           </View>
         </View>
-        <ExerciseTrackSection item={item} />
+        <ExerciseTrackSection
+          item={item}
+          historyTemplateId={workout?.templateId}
+        />
       </View>
       {isRestTimerOpen ? (
         <RestTimerSheet

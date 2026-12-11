@@ -55,6 +55,7 @@ export function HistoricalWorkoutEditExerciseScreen({
             item={item}
             mode="historical"
             historyBeforeStartedAt={workout.startedAt}
+            historyTemplateId={workout.templateId}
             preserveExistingSetCompletedAt
           />
         </KeyboardAvoidingView>

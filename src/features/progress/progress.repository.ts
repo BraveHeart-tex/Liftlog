@@ -80,6 +80,8 @@ interface ExerciseHistoryRows {
 
 interface ExerciseHistoryQueryOptions {
   beforeStartedAt?: Workout['startedAt'];
+  /** Fills the workout limit from this template first, then by recency. */
+  preferredTemplateId?: Workout['templateId'];
   includeProgression?: boolean;
   includeLimitProbe?: boolean;
 }
@@ -92,6 +94,7 @@ export function getExerciseHistoryQuery(
 ) {
   const {
     beforeStartedAt,
+    preferredTemplateId,
     includeProgression = false,
     includeLimitProbe = false
   } = options;
@@ -118,7 +121,15 @@ export function getExerciseHistoryQuery(
           : undefined
       )
     )
-    .orderBy(desc(workouts.startedAt), desc(workouts.id));
+    .orderBy(
+      ...(preferredTemplateId
+        ? [
+            sql`case when ${workouts.templateId} = ${preferredTemplateId} then 0 else 1 end`
+          ]
+        : []),
+      desc(workouts.startedAt),
+      desc(workouts.id)
+    );
   const visibleWorkoutIds = db
     .$with('visible_exercise_history_workouts')
     .as(

@@ -16,6 +16,7 @@ interface LastWorkoutSummaryProps {
 interface ExerciseTrackProviderProps {
   item: WorkoutExerciseWithSets;
   historyBeforeStartedAt?: number;
+  historyTemplateId?: string | null;
   children: ReactNode;
 }
 
@@ -101,9 +102,14 @@ function LastWorkoutSummary({ workoutExerciseId }: LastWorkoutSummaryProps) {
 export function ExerciseTrackProvider({
   item,
   historyBeforeStartedAt,
+  historyTemplateId,
   children
 }: ExerciseTrackProviderProps) {
-  const exerciseTrackState = useExerciseTrackTab(item, historyBeforeStartedAt);
+  const exerciseTrackState = useExerciseTrackTab(
+    item,
+    historyBeforeStartedAt,
+    historyTemplateId
+  );
 
   return (
     <ExerciseTrackContext.Provider value={exerciseTrackState}>

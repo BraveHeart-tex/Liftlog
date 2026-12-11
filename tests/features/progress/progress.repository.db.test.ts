@@ -1,4 +1,10 @@
-import { exercises, sets, workoutExercises, workouts } from '@/src/db/schema';
+import {
+  exercises,
+  sets,
+  workoutExercises,
+  workoutTemplates,
+  workouts
+} from '@/src/db/schema';
 import {
   getExerciseHistoryQuery,
   mapExerciseHistoryRows
@@ -232,4 +238,111 @@ test('exercise history limits workouts, not set rows, and loads no sets for the 
     'middle-set-2',
     'middle-set-3'
   ]);
+});
+
+test('set entry history prefers the last workout from the same workout template, else the last workout anywhere', async () => {
+  const { db, nodeClient } = await createMigratedTestDatabase();
+
+  db.insert(exercises)
+    .values({
+      id: 'exercise-history',
+      name: 'History exercise',
+      normalizedName: 'history exercise'
+    })
+    .run();
+  db.insert(workoutTemplates)
+    .values([
+      { id: 'template-heavy', name: 'Heavy' },
+      { id: 'template-light', name: 'Light' },
+      { id: 'template-unused', name: 'Unused' }
+    ])
+    .run();
+
+  const workoutRows = [
+    { id: 'heavy-old', templateId: 'template-heavy', startedAt: 100 },
+    { id: 'light', templateId: 'template-light', startedAt: 300 },
+    { id: 'heavy-recent', templateId: 'template-heavy', startedAt: 500 },
+    { id: 'empty-newest', templateId: null, startedAt: 600 }
+  ];
+
+  db.insert(workouts)
+    .values(
+      workoutRows.map(({ id, templateId, startedAt }) => ({
+        id,
+        name: id,
+        status: 'completed',
+        startedAt,
+        dateKey: '1970-01-01',
+        templateId
+      }))
+    )
+    .run();
+  db.insert(workoutExercises)
+    .values(
+      workoutRows.map(({ id }) => ({
+        id: `${id}-exercise`,
+        workoutId: id,
+        exerciseId: 'exercise-history',
+        order: 0
+      }))
+    )
+    .run();
+  db.insert(sets)
+    .values(
+      workoutRows.map(({ id }) => ({
+        id: `${id}-set`,
+        workoutExerciseId: `${id}-exercise`,
+        order: 0,
+        status: 'completed' as const
+      }))
+    )
+    .run();
+
+  // Node SQLite object rows collapse duplicate join column names.
+  nodeClient.execSync(`
+      PRAGMA short_column_names = OFF;
+      PRAGMA full_column_names = ON;
+    `);
+  const getSourceWorkout = (options: {
+    preferredTemplateId?: string | null;
+    beforeStartedAt?: number;
+  }) => {
+    const mapped = mapExerciseHistoryRows(
+      getExerciseHistoryQuery(db, 'exercise-history', 1, options).all()
+    );
+
+    return {
+      workoutIds: mapped.visibleWorkoutRows.map(row => row.workout.id),
+      setIds: mapped.setRows.map(row => row.set.id)
+    };
+  };
+
+  // Same template wins over a more recent workout from another source.
+  expect(getSourceWorkout({ preferredTemplateId: 'template-heavy' })).toEqual({
+    workoutIds: ['heavy-recent'],
+    setIds: ['heavy-recent-set']
+  });
+  // No same-template workout falls back to the last workout anywhere.
+  expect(getSourceWorkout({ preferredTemplateId: 'template-unused' })).toEqual({
+    workoutIds: ['empty-newest'],
+    setIds: ['empty-newest-set']
+  });
+  // An empty workout uses the last workout anywhere.
+  expect(getSourceWorkout({ preferredTemplateId: null })).toEqual({
+    workoutIds: ['empty-newest'],
+    setIds: ['empty-newest-set']
+  });
+  // A Historical draft only counts workouts started before it.
+  expect(
+    getSourceWorkout({
+      preferredTemplateId: 'template-heavy',
+      beforeStartedAt: 450
+    })
+  ).toEqual({ workoutIds: ['heavy-old'], setIds: ['heavy-old-set'] });
+  expect(
+    getSourceWorkout({
+      preferredTemplateId: 'template-light',
+      beforeStartedAt: 200
+    })
+  ).toEqual({ workoutIds: ['heavy-old'], setIds: ['heavy-old-set'] });
 });
