@@ -49,7 +49,7 @@ test('concurrent opens on one lease send each link to its serial with the minimu
   expect((await stack('start')).status).toBe(0);
   const before = allCalls(logPath).length;
 
-  const first = await stack('open', 'workout/active');
+  const first = await stack('open', 'exercises');
   const concurrent = await Promise.all([
     stack('open', '/log'),
     stack('open', 'workout')
@@ -59,7 +59,7 @@ test('concurrent opens on one lease send each link to its serial with the minimu
   const opened = viewCalls(logPath, before);
   expect(opened).toHaveLength(3);
   const [seed, second, third] = opened;
-  expect(seed.args).toEqual(viewIntent('workout/active'));
+  expect(seed.args).toEqual(viewIntent('exercises'));
   expect([second.args, third.args].sort()).toEqual(
     [viewIntent('log'), viewIntent('workout')].sort()
   );
@@ -70,7 +70,7 @@ test('concurrent opens on one lease send each link to its serial with the minimu
 test('an open waiting on a retired lease cannot forward its deep link', async () => {
   const { stack, hostDir, registry, logPath } = await harness();
   expect((await stack('start')).status).toBe(0);
-  expect((await stack('open', 'workout/active')).status).toBe(0);
+  expect((await stack('open', 'exercises')).status).toBe(0);
   const [lease] = registry().leases;
   const before = allCalls(logPath).length;
 
@@ -100,7 +100,7 @@ test('an open on another lease reaches its own serial during the first lease’s
   expect((await stack('start')).status).toBe(0);
   expect((await stackIn(other, ['start'])).status).toBe(0);
   const before = allCalls(logPath).length;
-  expect((await stack('open', 'workout/active')).status).toBe(0);
+  expect((await stack('open', 'exercises')).status).toBe(0);
   const [first, second] = registry().leases;
   expect(first.root).toBe(root);
   expect(second.root).toBe(other);
@@ -116,7 +116,7 @@ test('an open on another lease reaches its own serial during the first lease’s
   expect([paced.status, independent.status]).toEqual([0, 0]);
   const opened = viewCalls(logPath, before);
   expect(opened.map(call => call.args)).toEqual([
-    viewIntent('workout/active', first.serial),
+    viewIntent('exercises', first.serial),
     viewIntent('workout', second.serial),
     viewIntent('log', first.serial)
   ]);

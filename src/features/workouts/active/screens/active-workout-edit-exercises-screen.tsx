@@ -104,7 +104,7 @@ function ActiveWorkoutEditExercisesContent({
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/(tabs)/workout/active');
+      router.replace('/(tabs)/workout');
     }
   }, []);
 

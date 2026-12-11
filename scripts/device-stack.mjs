@@ -2460,7 +2460,7 @@ async function openLink(args) {
     path.replace(/^\/+/, '').startsWith('expo-development-client')
   ) {
     throw refused(
-      `open takes a route map path such as workout/active, not ${JSON.stringify(path ?? '')}`
+      `open takes a route map path such as exercises/new, not ${JSON.stringify(path ?? '')}`
     );
   }
 

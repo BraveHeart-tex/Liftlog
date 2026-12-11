@@ -25,7 +25,14 @@ import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { router } from 'expo-router';
 import { ArrowLeftIcon, DumbbellIcon, PlusIcon } from 'lucide-react-native';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState
+} from 'react';
 import { Keyboard, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -49,6 +56,7 @@ interface ActiveWorkoutContentProps {
     hasWorkoutExercises: boolean
   ) => boolean | Promise<boolean>;
   onSaveHistoricalWorkout?: () => boolean;
+  pageHeader?: ReactNode;
 }
 
 export function ActiveWorkoutContent({
@@ -56,7 +64,8 @@ export function ActiveWorkoutContent({
   exerciseRows,
   mode = 'active',
   onDiscardHistoricalWorkout,
-  onSaveHistoricalWorkout
+  onSaveHistoricalWorkout,
+  pageHeader
 }: ActiveWorkoutContentProps) {
   const reduceMotion = useReducedMotion();
   const [isEditingExercises, setIsEditingExercises] = useState(false);
@@ -348,7 +357,12 @@ export function ActiveWorkoutContent({
     ) : null;
 
   return (
-    <Screen withPadding={false} edges={[]} footer={workoutChrome}>
+    <Screen
+      withPadding={false}
+      edges={pageHeader ? ['top'] : []}
+      footer={workoutChrome}
+    >
+      {pageHeader ? <View className="px-4 pt-6">{pageHeader}</View> : null}
       <Animated.View
         key={headerKey}
         entering={shouldAnimateLocalState ? headerEntering : undefined}

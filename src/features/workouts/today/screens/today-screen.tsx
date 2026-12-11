@@ -1,23 +1,15 @@
 import { Icon } from '@/src/components/ui/icon';
 import { PressableSurface } from '@/src/components/ui/pressable-surface';
-import { PulsatingDot } from '@/src/components/ui/pulsating-dot';
 import { Screen } from '@/src/components/ui/screen';
 import { Text } from '@/src/components/ui/text';
+import { ActiveWorkoutContent } from '@/src/features/workouts/active/components/active-workout-content';
+import { TodayPageHeader } from '@/src/features/workouts/today/components/today-page-header';
 import { TodayStartRows } from '@/src/features/workouts/today/components/today-start-rows';
 import { TodayWorkoutBlock } from '@/src/features/workouts/today/components/today-workout-block';
 import { useTodayPage } from '@/src/features/workouts/today/hooks/use-today-page';
-import { pluralize } from '@/src/lib/utils/string.utils';
 import { iconSizes } from '@/src/theme/sizes';
-import { ChevronRightIcon, PlusIcon } from 'lucide-react-native';
+import { PlusIcon } from 'lucide-react-native';
 import { View } from 'react-native';
-
-function formatSectionDate(timestamp: number) {
-  return new Intl.DateTimeFormat(undefined, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short'
-  }).format(new Date(timestamp));
-}
 
 export function TodayScreen() {
   const {
@@ -31,29 +23,29 @@ export function TodayScreen() {
     openStartAnother,
     handleStartEmpty,
     handleStartTemplate,
-    resumeWorkout,
     openTemplates,
     openWorkout
   } = useTodayPage();
 
-  const sectionLabel = activeWorkout
-    ? 'In progress'
-    : finishedWorkouts.length > 0
-      ? 'Finished'
-      : 'Start a workout';
+  if (activeWorkout) {
+    return (
+      <ActiveWorkoutContent
+        activeWorkout={activeWorkout}
+        pageHeader={
+          <TodayPageHeader todayAt={todayAt} sectionLabel="In progress" />
+        }
+      />
+    );
+  }
 
   return (
     <Screen scroll keyboardShouldPersistTaps="handled">
-      <Text variant="h1" testID="today-screen">
-        Today
-      </Text>
-
-      <View className="mt-6 mb-2 flex-row items-baseline justify-between">
-        <Text variant="bodyMedium">{formatSectionDate(todayAt)}</Text>
-        <Text variant="small" tone="muted">
-          {sectionLabel}
-        </Text>
-      </View>
+      <TodayPageHeader
+        todayAt={todayAt}
+        sectionLabel={
+          finishedWorkouts.length > 0 ? 'Finished' : 'Start a workout'
+        }
+      />
 
       <View className="gap-2">
         {finishedWorkouts.map(({ workout, setCount }) => (
@@ -64,33 +56,6 @@ export function TodayScreen() {
             onPress={openWorkout}
           />
         ))}
-
-        {activeWorkout ? (
-          <PressableSurface
-            className="border-border bg-card min-h-16 flex-row items-center gap-3 rounded-lg border px-4 py-3"
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${activeWorkout.name}`}
-            onPress={resumeWorkout}
-          >
-            <PulsatingDot />
-            <View className="min-w-0 flex-1">
-              <Text variant="bodyMedium" numberOfLines={1}>
-                {activeWorkout.name}
-              </Text>
-              <Text variant="small" tone="muted" className="mt-0.5">
-                {`${pluralize(activeWorkout.exerciseCount, 'exercise')} · ${pluralize(
-                  activeWorkout.completedSetCount,
-                  'set'
-                )}`}
-              </Text>
-            </View>
-            <Icon
-              as={ChevronRightIcon}
-              tone="mutedForeground"
-              size={iconSizes.md}
-            />
-          </PressableSurface>
-        ) : null}
 
         {showStartAnother ? (
           <PressableSurface

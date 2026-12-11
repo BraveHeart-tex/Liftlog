@@ -426,7 +426,6 @@ lease's app database with `pnpm run -s device:stack sql "<query>"`, for example
 | Deep link path                                   | Screen                         | Needs                                                    |
 | ------------------------------------------------ | ------------------------------ | -------------------------------------------------------- |
 | `workout`                                        | Today's page                   | -                                                        |
-| `workout/active`                                 | Active workout                 | active workout                                           |
 | `workout/active/edit-exercises`                  | Active workout exercise editor | active workout                                           |
 | `workout/exercise/<workoutExerciseId>`           | Active workout exercise        | exercise of the active workout                           |
 | `workout/exercise/<workoutExerciseId>/history`   | Exercise history               | exercise of the active workout                           |

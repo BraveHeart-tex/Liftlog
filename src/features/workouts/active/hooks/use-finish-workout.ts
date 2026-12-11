@@ -4,7 +4,6 @@ import type { Workout } from '@/src/db';
 import { completeWorkout } from '@/src/features/workouts/active/active.repository';
 import { useRestTimerStore } from '@/src/features/rest-timer/rest-timer.store';
 import { triggerHapticSuccess } from '@/src/lib/haptics/haptics';
-import { router } from 'expo-router';
 import { useCallback } from 'react';
 
 export const useFinishWorkout = () => {
@@ -16,7 +15,6 @@ export const useFinishWorkout = () => {
         completeWorkout(db, activeWorkoutId);
         useRestTimerStore.getState().cancelForWorkout(activeWorkoutId);
         triggerHapticSuccess('workout completion');
-        router.replace('/(tabs)/workout');
       } catch (error) {
         console.error('Failed to finish workout', error);
         showSnackbar({

@@ -11,12 +11,8 @@ type PendingStart = 'empty' | string | null;
 
 export function useTodayPage() {
   const db = useDrizzle();
-  const {
-    activeWorkout,
-    startWorkout,
-    resumeWorkout,
-    startWorkoutFromTemplate
-  } = useWorkoutStart();
+  const { activeWorkout, startWorkout, startWorkoutFromTemplate } =
+    useWorkoutStart();
   const { templates } = useWorkoutTemplates();
   const [todayAt, setTodayAt] = useState(() => Date.now());
   const [pendingStart, setPendingStart] = useState<PendingStart>(null);
@@ -48,9 +44,11 @@ export function useTodayPage() {
 
     setPendingStart('empty');
 
-    if (!startWorkout()) {
-      setPendingStart(null);
+    if (startWorkout()) {
+      setIsStartAnotherOpen(false);
     }
+
+    setPendingStart(null);
   }, [pendingStart, startWorkout]);
 
   const handleStartTemplate = useCallback(
@@ -61,9 +59,11 @@ export function useTodayPage() {
 
       setPendingStart(templateId);
 
-      if (!startWorkoutFromTemplate(templateId)) {
-        setPendingStart(null);
+      if (startWorkoutFromTemplate(templateId)) {
+        setIsStartAnotherOpen(false);
       }
+
+      setPendingStart(null);
     },
     [pendingStart, startWorkoutFromTemplate]
   );
@@ -92,7 +92,6 @@ export function useTodayPage() {
     openStartAnother: () => setIsStartAnotherOpen(true),
     handleStartEmpty,
     handleStartTemplate,
-    resumeWorkout,
     openTemplates,
     openWorkout
   };

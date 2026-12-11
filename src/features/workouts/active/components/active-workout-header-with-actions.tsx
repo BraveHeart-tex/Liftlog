@@ -1,6 +1,5 @@
 import { confirmDialog } from '@/src/components/ui/alert-dialog';
-import { Button } from '@/src/components/ui/button';
-import { Icon } from '@/src/components/ui/icon';
+import { PressableSurface } from '@/src/components/ui/pressable-surface';
 import { RenameSheet } from '@/src/components/ui/rename-sheet';
 import { showSnackbar } from '@/src/components/ui/snackbar';
 import { Text } from '@/src/components/ui/text';
@@ -13,8 +12,6 @@ import { SaveWorkoutTemplateSheet } from '@/src/features/workouts/templates/comp
 import { useWorkoutDelete } from '@/src/features/workouts/active/hooks/use-workout-delete';
 import { useWorkoutRename } from '@/src/features/workouts/active/hooks/use-workout-rename';
 import { triggerHapticWarning } from '@/src/lib/haptics/haptics';
-import { Stack, router } from 'expo-router';
-import { EllipsisIcon } from 'lucide-react-native';
 import { Fragment, useCallback, useState } from 'react';
 import { View } from 'react-native';
 
@@ -97,7 +94,6 @@ export const ActiveWorkoutHeaderWithActions = ({
 
         triggerHapticWarning('active workout discard');
         showSnackbar({ message: 'Workout discarded.', variant: 'success' });
-        router.replace('/(tabs)/workout');
       } catch (error) {
         console.error('Failed to discard workout', error);
         showSnackbar({
@@ -132,46 +128,29 @@ export const ActiveWorkoutHeaderWithActions = ({
 
   return (
     <Fragment>
-      <Stack.Screen
-        options={{
-          title: 'Active workout',
-          headerLeft: undefined,
-          headerTitleAlign: undefined,
-          headerRight: () => (
-            <Button
-              variant="ghost"
-              size="icon"
-              accessibilityLabel="Workout actions"
-              onPress={openActions}
-            >
-              <Icon as={EllipsisIcon} size="lg" tone="foreground" />
-            </Button>
-          )
-        }}
-      />
-
-      <View
-        className={
-          shouldUsePopulatedLayout ? 'px-4 pt-3 pb-2' : 'px-4 pt-4 pb-3'
-        }
-      >
-        <View className="flex-row items-center gap-2">
+      <View className="flex-row items-center gap-2 px-4 pb-2">
+        <PressableSurface
+          containerClassName="min-w-0 flex-1"
+          className="py-2"
+          accessibilityRole="button"
+          accessibilityLabel={`${workoutName}, workout actions`}
+          onPress={openActions}
+        >
           <Text
             variant={shouldUsePopulatedLayout ? 'h3' : 'h2'}
-            className="min-w-0 flex-1"
             numberOfLines={1}
           >
             {workoutName}
           </Text>
-          <RestTimerTrigger onPress={openRestTimer} />
-        </View>
-        <ActiveWorkoutHeaderDuration
-          startedAt={startedAt}
-          exerciseCount={hasWorkoutExercises ? exerciseCount : undefined}
-          completedSetCount={
-            hasWorkoutExercises ? completedSetCount : undefined
-          }
-        />
+          <ActiveWorkoutHeaderDuration
+            startedAt={startedAt}
+            exerciseCount={hasWorkoutExercises ? exerciseCount : undefined}
+            completedSetCount={
+              hasWorkoutExercises ? completedSetCount : undefined
+            }
+          />
+        </PressableSurface>
+        <RestTimerTrigger onPress={openRestTimer} />
       </View>
 
       {isRestTimerOpen ? (

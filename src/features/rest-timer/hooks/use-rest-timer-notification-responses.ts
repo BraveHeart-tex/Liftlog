@@ -27,10 +27,6 @@ function getRestTimerNotificationDestination(input: {
 }): Href {
   const destination = getDestination(input);
 
-  if (destination.kind === 'workouts') {
-    return '/(tabs)/workout';
-  }
-
   if (destination.kind === 'exercise') {
     return {
       pathname: '/(tabs)/workout/exercise/[workoutExerciseId]',
@@ -38,7 +34,7 @@ function getRestTimerNotificationDestination(input: {
     };
   }
 
-  return '/(tabs)/workout/active';
+  return '/(tabs)/workout';
 }
 
 export function useRestTimerNotificationResponses({

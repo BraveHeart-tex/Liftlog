@@ -14,7 +14,7 @@ import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
 import { router, type Href } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
-const activeWorkoutRoute = '/(tabs)/workout/active' as Href;
+const todayRoute: Href = '/(tabs)/workout';
 
 export function useWorkoutTemplateDetail(templateId: string | undefined) {
   const db = useDrizzle();
@@ -54,7 +54,7 @@ export function useWorkoutTemplateDetail(templateId: string | undefined) {
 
     if (createdWorkout) {
       triggerHapticMedium('workout creation');
-      router.replace(activeWorkoutRoute, { withAnchor: true });
+      router.dismissTo(todayRoute);
     }
   }, [db, template]);
 
@@ -71,12 +71,12 @@ export function useWorkoutTemplateDetail(templateId: string | undefined) {
     if (createdWorkout) {
       triggerHapticMedium('workout replacement');
       useRestTimerStore.getState().cancelForWorkout(activeWorkout.id);
-      router.replace(activeWorkoutRoute, { withAnchor: true });
+      router.dismissTo(todayRoute);
     }
   }, [activeWorkout, db, template]);
 
   const resumeWorkout = useCallback(() => {
-    router.replace(activeWorkoutRoute, { withAnchor: true });
+    router.dismissTo(todayRoute);
   }, []);
 
   const renameTemplate = useCallback(
