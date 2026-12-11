@@ -3,8 +3,7 @@ import { PressableSurface } from '@/src/components/ui/pressable-surface';
 import { Text } from '@/src/components/ui/text';
 import type { Workout } from '@/src/db/schema';
 import { useTodayWorkoutBlock } from '@/src/features/workouts/today/hooks/use-today-workout-block';
-import { formatDuration } from '@/src/lib/utils/date.utils';
-import { pluralize } from '@/src/lib/utils/string.utils';
+import { formatWorkoutBlockMeta } from '@/src/features/workouts/today/timeline.utils';
 import { iconSizes } from '@/src/theme/sizes';
 import {
   CheckIcon,
@@ -23,13 +22,6 @@ interface TodayWorkoutBlockProps {
   onPress: (workoutId: string) => void;
 }
 
-function formatStartTime(timestamp: number) {
-  return new Intl.DateTimeFormat(undefined, {
-    hour: '2-digit',
-    minute: '2-digit'
-  }).format(new Date(timestamp));
-}
-
 export function TodayWorkoutBlock({
   workout,
   setCount,
@@ -41,14 +33,7 @@ export function TodayWorkoutBlock({
   const visibleExercises = isExpanded
     ? exercises
     : exercises.slice(0, COLLAPSED_EXERCISE_COUNT);
-  const meta = [
-    formatStartTime(workout.startedAt),
-    formatDuration({
-      startedAt: workout.startedAt,
-      completedAt: workout.completedAt
-    }),
-    pluralize(setCount, 'set')
-  ].join(' · ');
+  const meta = formatWorkoutBlockMeta(workout, setCount);
 
   return (
     <View className="border-border bg-card overflow-hidden rounded-lg border">

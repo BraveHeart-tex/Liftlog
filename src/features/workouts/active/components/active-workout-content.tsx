@@ -22,6 +22,7 @@ import { triggerWorkoutEditModeHaptics } from '@/src/features/workouts/shared/wo
 import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
+import { cn } from '@/src/lib/utils/cn.utils';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { router } from 'expo-router';
 import { ArrowLeftIcon, DumbbellIcon, PlusIcon } from 'lucide-react-native';
@@ -57,6 +58,8 @@ interface ActiveWorkoutContentProps {
   ) => boolean | Promise<boolean>;
   onSaveHistoricalWorkout?: () => boolean;
   pageHeader?: ReactNode;
+  /** Renders the page inside an outer scroll, such as the today timeline, in place of its own. */
+  renderTimeline?: (pageContent: ReactNode) => ReactNode;
 }
 
 export function ActiveWorkoutContent({
@@ -65,7 +68,8 @@ export function ActiveWorkoutContent({
   mode = 'active',
   onDiscardHistoricalWorkout,
   onSaveHistoricalWorkout,
-  pageHeader
+  pageHeader,
+  renderTimeline
 }: ActiveWorkoutContentProps) {
   const reduceMotion = useReducedMotion();
   const [isEditingExercises, setIsEditingExercises] = useState(false);
@@ -106,6 +110,10 @@ export function ActiveWorkoutContent({
   const workoutName = activeWorkout.name;
   const hasWorkoutExercises = workoutExerciseRows.length > 0;
   const isHistoricalMode = mode === 'historical' || mode === 'historical-edit';
+  // Inside a timeline, the page grows with its content instead of filling the screen.
+  const isInTimeline = Boolean(renderTimeline);
+  const fillClassName = isInTimeline ? undefined : 'flex-1';
+  const emptyStateClassName = isInTimeline ? 'py-8' : 'flex-1';
   const canFinishWorkout = completedSetCount > 0;
   const canSaveHistoricalWorkout = completedSetCount > 0;
   const shouldShowWorkoutChrome =
@@ -356,13 +364,13 @@ export function ActiveWorkoutContent({
       </Animated.View>
     ) : null;
 
-  return (
-    <Screen
-      withPadding={false}
-      edges={pageHeader ? ['top'] : []}
-      footer={workoutChrome}
-    >
-      {pageHeader ? <View className="px-4 pt-6">{pageHeader}</View> : null}
+  const pageContent = (
+    <>
+      {pageHeader ? (
+        <View className={cn('px-4', !isInTimeline && 'pt-6')}>
+          {pageHeader}
+        </View>
+      ) : null}
       <Animated.View
         key={headerKey}
         entering={shouldAnimateLocalState ? headerEntering : undefined}
@@ -372,8 +380,8 @@ export function ActiveWorkoutContent({
       </Animated.View>
 
       {workoutExerciseLoadError ? (
-        <View className="flex-1 px-4 pb-6">
-          <EmptyState className="flex-1 px-8">
+        <View className={cn(fillClassName, 'px-4 pb-6')}>
+          <EmptyState className={cn(emptyStateClassName, 'px-8')}>
             <EmptyState.Title weight="semiBold">
               Could not load exercises
             </EmptyState.Title>
@@ -391,7 +399,7 @@ export function ActiveWorkoutContent({
           </EmptyState>
         </View>
       ) : isLoadingWorkoutExercises ? (
-        <View className="flex-1 px-4">
+        <View className={cn(fillClassName, 'px-4')}>
           <LoadingState label="Loading exercises..." />
         </View>
       ) : workoutExerciseRows.length > 0 ? (
@@ -404,10 +412,11 @@ export function ActiveWorkoutContent({
           onEnterEditMode={enterEditMode}
           draftExerciseRows={draftExerciseRows}
           onChangeDraftExerciseRows={setDraftExerciseRows}
+          scroll={!isInTimeline}
         />
       ) : (
-        <View className="flex-1 px-4 pb-6">
-          <EmptyState className="flex-1 gap-4 px-8">
+        <View className={cn(fillClassName, 'px-4 pb-6')}>
+          <EmptyState className={cn(emptyStateClassName, 'gap-4 px-8')}>
             <EmptyState.Icon as={DumbbellIcon} />
             <View className="gap-2">
               <EmptyState.Title weight="semiBold">
@@ -429,6 +438,16 @@ export function ActiveWorkoutContent({
           </EmptyState>
         </View>
       )}
+    </>
+  );
+
+  return (
+    <Screen
+      withPadding={false}
+      edges={pageHeader ? ['top'] : []}
+      footer={workoutChrome}
+    >
+      {renderTimeline ? renderTimeline(pageContent) : pageContent}
 
       {isExercisePickerOpen ? (
         <ActiveWorkoutExercisePickerSheet

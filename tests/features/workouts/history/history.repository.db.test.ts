@@ -8,7 +8,9 @@ import {
 import type { DrizzleDb } from '@/src/db/client';
 import {
   createHistoricalWorkoutEditDraft,
+  getTimelinePageRowsQuery,
   HistoricalWorkoutEditDraftConflictError,
+  mapTimelinePageRows,
   saveHistoricalWorkoutDraft,
   saveHistoricalWorkoutEditDraft
 } from '@/src/features/workouts/history/history.repository';
@@ -19,6 +21,7 @@ import {
   closeTestDatabases,
   createMigratedTestDatabase
 } from '@/tests/support/db';
+import type { NodeSQLiteDatabase } from '@/tests/support/sqlite-adapter';
 
 afterEach(closeTestDatabases);
 
@@ -774,5 +777,168 @@ describe('historical saves rebuild records for all affected exercises', () => {
         { setId: 'a-later-set-set-a', reps: 20 }
       ]
     );
+  });
+});
+
+describe('timeline page rows', () => {
+  function insertTimelineWorkout(
+    db: DrizzleDb,
+    {
+      id,
+      dateKey,
+      startedAt,
+      status = 'completed'
+    }: { id: string; dateKey: string; startedAt: number; status?: string }
+  ) {
+    db.insert(workouts)
+      .values({
+        id,
+        name: id,
+        status,
+        startedAt,
+        completedAt: startedAt + 60_000,
+        dateKey
+      })
+      .run();
+    db.insert(workoutExercises)
+      .values({
+        id: `${id}-exercise-a`,
+        workoutId: id,
+        exerciseId: 'exercise-a',
+        order: 0
+      })
+      .run();
+    db.insert(sets)
+      .values([
+        {
+          id: `${id}-set-1`,
+          workoutExerciseId: `${id}-exercise-a`,
+          order: 1,
+          weightKg: 60,
+          reps: 7,
+          status: 'completed'
+        },
+        {
+          id: `${id}-set-0`,
+          workoutExerciseId: `${id}-exercise-a`,
+          order: 0,
+          weightKg: 60,
+          reps: 8,
+          status: 'completed'
+        },
+        {
+          id: `${id}-set-pending`,
+          workoutExerciseId: `${id}-exercise-a`,
+          order: 2,
+          weightKg: 60,
+          reps: 6,
+          status: 'pending'
+        }
+      ])
+      .run();
+  }
+
+  // Node SQLite object rows collapse duplicate join column names.
+  function readTimelinePages(
+    db: DrizzleDb,
+    nodeClient: NodeSQLiteDatabase,
+    pageLimit: number
+  ) {
+    nodeClient.execSync(`
+      PRAGMA short_column_names = OFF;
+      PRAGMA full_column_names = ON;
+    `);
+    const rows = getTimelinePageRowsQuery(db, '2026-12-11', pageLimit).all();
+    nodeClient.execSync(`
+      PRAGMA full_column_names = OFF;
+      PRAGMA short_column_names = ON;
+    `);
+
+    return mapTimelinePageRows(rows, pageLimit);
+  }
+
+  function seedTimeline(db: DrizzleDb) {
+    seedHistoricalExercises(db);
+    insertTimelineWorkout(db, {
+      id: 'today',
+      dateKey: '2026-12-11',
+      startedAt: 11_000
+    });
+    insertTimelineWorkout(db, {
+      id: 'yesterday-evening',
+      dateKey: '2026-12-10',
+      startedAt: 10_200
+    });
+    insertTimelineWorkout(db, {
+      id: 'yesterday-morning',
+      dateKey: '2026-12-10',
+      startedAt: 10_100
+    });
+    insertTimelineWorkout(db, {
+      id: 'yesterday-draft',
+      dateKey: '2026-12-10',
+      startedAt: 10_000,
+      status: 'historical_draft'
+    });
+    insertTimelineWorkout(db, {
+      id: 'two-days-ago',
+      dateKey: '2026-12-09',
+      startedAt: 9_000
+    });
+  }
+
+  it('orders earlier pages newest day first and same-day pages oldest first', async () => {
+    // Catches same-day workouts read newest first or today's workouts leaking into earlier pages.
+    const { db, nodeClient } = await createMigratedTestDatabase();
+    seedTimeline(db);
+
+    const { pages, hasMorePages } = readTimelinePages(db, nodeClient, 10);
+
+    assert.deepEqual(
+      pages.map(page => page.workout.id),
+      ['yesterday-morning', 'yesterday-evening', 'two-days-ago']
+    );
+    assert.equal(hasMorePages, false);
+  });
+
+  it('loads a batch of pages with their exercises and completed sets', async () => {
+    // Catches a batch that ignores its limit, drops the probe for more pages,
+    // or returns pending sets and unordered sets.
+    const { db, nodeClient } = await createMigratedTestDatabase();
+    seedTimeline(db);
+
+    const firstBatch = readTimelinePages(db, nodeClient, 2);
+
+    assert.deepEqual(
+      firstBatch.pages.map(page => page.workout.id),
+      ['yesterday-morning', 'yesterday-evening']
+    );
+    assert.equal(firstBatch.hasMorePages, true);
+
+    const [firstPage] = firstBatch.pages;
+
+    assert.equal(firstPage.setCount, 2);
+    assert.deepEqual(
+      firstPage.exercises.map(({ workoutExercise, exercise, sets }) => ({
+        workoutExerciseId: workoutExercise.id,
+        exerciseName: exercise?.name,
+        setIds: sets.map(set => set.id)
+      })),
+      [
+        {
+          workoutExerciseId: 'yesterday-morning-exercise-a',
+          exerciseName: 'Exercise A',
+          setIds: ['yesterday-morning-set-0', 'yesterday-morning-set-1']
+        }
+      ]
+    );
+
+    const nextBatch = readTimelinePages(db, nodeClient, 4);
+
+    assert.deepEqual(
+      nextBatch.pages.map(page => page.workout.id),
+      ['yesterday-morning', 'yesterday-evening', 'two-days-ago']
+    );
+    assert.equal(nextBatch.hasMorePages, false);
   });
 });

@@ -17,6 +17,7 @@ import {
 import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { useMemo } from 'react';
+import { View } from 'react-native';
 import Animated, { Keyframe } from 'react-native-reanimated';
 
 const listEntering = new Keyframe({
@@ -52,6 +53,8 @@ interface ActiveWorkoutExerciseListProps {
     rows: Pick<WorkoutExercise, 'id' | 'supersetId'>[]
   ) => void;
   isEditing: boolean;
+  /** False when an outer list, such as the today timeline, owns the scroll. */
+  scroll?: boolean;
 }
 
 type DisplayWorkoutExerciseRow = WorkoutExerciseWithSets & {
@@ -67,7 +70,8 @@ export function ActiveWorkoutExerciseList({
   onEnterEditMode,
   draftExerciseRows,
   onChangeDraftExerciseRows,
-  isEditing
+  isEditing,
+  scroll = true
 }: ActiveWorkoutExerciseListProps) {
   const { weightUnit } = useSettings();
   const reduceMotion = useReducedMotion();
@@ -141,64 +145,69 @@ export function ActiveWorkoutExerciseList({
     );
   }
 
+  const exerciseCards = supersetBlocks.map(block => {
+    if (!block.supersetId) {
+      const workoutExercise = block.rows[0];
+
+      return (
+        <ActiveWorkoutExerciseCard
+          key={workoutExercise.workoutExercise.id}
+          item={workoutExercise}
+          mode={mode}
+          weightUnit={weightUnit}
+          className="mt-4"
+          onLongPress={onEnterEditMode}
+        />
+      );
+    }
+
+    const supersetLabel = supersetLabelByBlockId.get(block.id);
+
+    return (
+      <SupersetExerciseGroup
+        key={block.id}
+        className="mt-4"
+        rows={block.rows}
+        supersetLabel={supersetLabel ?? 'Superset'}
+        rowInteraction={{
+          onPress: row => navigateToWorkoutExercise(row, mode),
+          onLongPress: () => onEnterEditMode?.(),
+          getAccessibilityLabel: row => row.exercise?.name ?? 'Unknown exercise'
+        }}
+        renderRow={({ row }) => (
+          <ActiveWorkoutExerciseCard
+            key={row.workoutExercise.id}
+            item={row}
+            mode={mode}
+            variant="grouped"
+            weightUnit={weightUnit}
+            pressable={false}
+            className="flex-1"
+          />
+        )}
+      />
+    );
+  });
+
   return (
     <Animated.View
       key="workout-exercise-card-list"
-      className="min-h-0 flex-1"
+      className={scroll ? 'min-h-0 flex-1' : undefined}
       entering={shouldAnimateLocalState ? listEntering : undefined}
       exiting={shouldAnimateLocalState ? listExiting : undefined}
     >
-      <StyledScrollView
-        className="flex-1"
-        contentContainerClassName="flex-grow px-4 pb-6"
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {supersetBlocks.map(block => {
-          if (!block.supersetId) {
-            const workoutExercise = block.rows[0];
-
-            return (
-              <ActiveWorkoutExerciseCard
-                key={workoutExercise.workoutExercise.id}
-                item={workoutExercise}
-                mode={mode}
-                weightUnit={weightUnit}
-                className="mt-4"
-                onLongPress={onEnterEditMode}
-              />
-            );
-          }
-
-          const supersetLabel = supersetLabelByBlockId.get(block.id);
-
-          return (
-            <SupersetExerciseGroup
-              key={block.id}
-              className="mt-4"
-              rows={block.rows}
-              supersetLabel={supersetLabel ?? 'Superset'}
-              rowInteraction={{
-                onPress: row => navigateToWorkoutExercise(row, mode),
-                onLongPress: () => onEnterEditMode?.(),
-                getAccessibilityLabel: row =>
-                  row.exercise?.name ?? 'Unknown exercise'
-              }}
-              renderRow={({ row }) => (
-                <ActiveWorkoutExerciseCard
-                  key={row.workoutExercise.id}
-                  item={row}
-                  mode={mode}
-                  variant="grouped"
-                  weightUnit={weightUnit}
-                  pressable={false}
-                  className="flex-1"
-                />
-              )}
-            />
-          );
-        })}
-      </StyledScrollView>
+      {scroll ? (
+        <StyledScrollView
+          className="flex-1"
+          contentContainerClassName="flex-grow px-4 pb-6"
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {exerciseCards}
+        </StyledScrollView>
+      ) : (
+        <View className="px-4 pb-6">{exerciseCards}</View>
+      )}
     </Animated.View>
   );
 }

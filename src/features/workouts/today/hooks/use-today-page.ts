@@ -81,6 +81,7 @@ export function useTodayPage() {
 
   return {
     todayAt,
+    todayDateKey,
     activeWorkout,
     finishedWorkouts,
     templates,
