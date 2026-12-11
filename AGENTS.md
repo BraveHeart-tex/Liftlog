@@ -38,8 +38,8 @@ Docs state current rules. When behavior changes, rewrite the rule in place; hist
 After a code change, run every applicable check on the final code; pick the narrowest test selection and report exact failures. Fix failures you caused; report unrelated or unavailable checks as such.
 
 The final check is `pnpm run validate:changed [--base <sha>] [--full]`. It considers
-changes since `HEAD` (or `--base`) plus untracked files, runs ts-check, eslint and
-prettier `--check` as applicable, then runs affected Jest suites in the app, tooling
+changes since `HEAD` (or `--base`) plus untracked files, runs ts-check, eslint,
+prettier `--check` and knip as applicable, then runs affected Jest suites in the app, tooling
 and native projects. File checks skip deleted files. Jest selection considers both
 sides of renames and removed inputs. Each Jest stage reports its selection mode and
 suite count. The gate stops at the first failure, preserves its exit code and prints
@@ -48,7 +48,6 @@ for full-suite rules and CI coverage.
 
 - Types: `pnpm run ts-check`
 - Lint and format: `pnpm run lint .` and `pnpm run prettier:check` for broad changes
-- Unused files, exports and dependencies: `pnpm run knip` (whole project, so not in `validate:changed`)
 - Logic or behavior (Jest app project): `pnpm run test`; narrow with `pnpm run test <path>` or `pnpm run test -t <name>`
 - Config plugins, release signing, Android release scripts (`tests/native`): `pnpm run test:native`
 - GitHub ticket tooling (`tests/tooling`): `pnpm run test:tooling`

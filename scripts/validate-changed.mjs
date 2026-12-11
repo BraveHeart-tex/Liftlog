@@ -256,7 +256,12 @@ const stages = [
   files.length && [
     'prettier',
     ['exec', 'prettier', '--check', '--ignore-unknown', ...files]
-  ]
+  ],
+  // Knip reads the whole project in about 2 s. A dropped import or a removed file can orphan
+  // another file, export or dependency, and the fix would invalidate this run's record.
+  (code.length ||
+    [...removed].some(file => codePattern.test(file)) ||
+    paths.includes('package.json')) && ['knip', ['run', 'knip']]
 ].filter(Boolean);
 
 for (const [name, project] of Object.entries(projects)) {

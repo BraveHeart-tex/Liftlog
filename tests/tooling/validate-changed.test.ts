@@ -131,6 +131,7 @@ const prettier = (...files: string[]) => [
   '--ignore-unknown',
   ...files
 ];
+const knip = ['run', 'knip'];
 const appTests = ['run', 'test'];
 const toolingTests = ['run', 'test:tooling'];
 
@@ -156,6 +157,7 @@ test('runs every stage in order on changed and untracked files, never deleted on
     tsCheck,
     eslint('a.ts', 'd.tsx'),
     prettier('a.ts', 'b.md', 'd.tsx'),
+    knip,
     appTests
   ]);
 });
@@ -172,6 +174,7 @@ test('--base includes files committed since that commit', () => {
     tsCheck,
     eslint('e.ts'),
     prettier('e.ts'),
+    knip,
     appTests
   ]);
 });
@@ -198,6 +201,21 @@ test('a Markdown-only change runs prettier alone', () => {
   assert.deepEqual(calls, [prettier('b.md')]);
 });
 
+// Removing a file can orphan another file, export or dependency, and knip is the only stage
+// that sees it.
+test('a code deletion alone runs knip', () => {
+  const setup = repo();
+  rmSync(join(setup.work, 'c.ts'));
+
+  const { status, calls } = validate(setup);
+
+  assert.equal(status, 0);
+  assert.ok(
+    calls.some(args => args.join(' ') === knip.join(' ')),
+    JSON.stringify(calls)
+  );
+});
+
 test('prints START and PASS or FAIL with a log per stage, then a summary', () => {
   const setup = repo();
   setup.write('a.ts', 'changed');
@@ -215,7 +233,13 @@ test('prints START and PASS or FAIL with a log per stage, then a summary', () =>
 
   assert.deepEqual(
     lines.filter(line => line.startsWith('START ')),
-    ['START ts-check', 'START eslint', 'START prettier', 'START test']
+    [
+      'START ts-check',
+      'START eslint',
+      'START prettier',
+      'START knip',
+      'START test'
+    ]
   );
   assert.match(result('ts-check', 'PASS'), /child output run ts-check/);
   assert.match(result('eslint', 'PASS'), /child output exec eslint/);
@@ -224,7 +248,7 @@ test('prints START and PASS or FAIL with a log per stage, then a summary', () =>
   assert.doesNotMatch(stdout, /child output/);
   assert.match(
     lines.at(-1) as string,
-    /^Summary: FAIL - ts-check PASS, eslint PASS, prettier PASS, test FAIL \(exit 1\)$/
+    /^Summary: FAIL - ts-check PASS, eslint PASS, prettier PASS, knip PASS, test FAIL \(exit 1\)$/
   );
 });
 

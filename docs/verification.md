@@ -50,7 +50,10 @@ Prove each behavior that needs a test at the cheapest level that can prove it.
   `pnpm run test:kotlin` after `expo prebuild --platform android`) prove Kotlin logic
   that does not need a device.
 - **[Device checks](#device-checks)** prove what only a running app shows: rendering,
-  gestures, sheets, keyboard behavior, notifications, installer and OS integration.
+  gestures, sheets, keyboard behavior, installer and OS integration. Rest timer
+  notifications are unstable and slow on the harness, so their routing rests on
+  [`rest-timer-notification-policy.test.ts`](../tests/features/rest-timer/rest-timer-notification-policy.test.ts)
+  or a code reference to the destination route, never a device check.
 
 A purely visual change gets a device check with no test.
 
@@ -133,7 +136,7 @@ evidence.
 
 ### Recipe
 
-Reach screens by deep link and act by accessibility label or `@ref`, never by
+Reach screens by deep link and act by accessibility label selector, never by
 coordinates read off a screenshot. In order:
 
 1. **Start.** `pnpm run device:stack start` boots the harness emulator
@@ -240,7 +243,13 @@ coordinates read off a screenshot. In order:
    dev launcher. Each command rechecks its lease before it sends the link. The command
    refuses full URLs, dev-client links, quotes and spaces. The route renders shortly after
    the activity, so confirm the screen with `pnpm run device:stack device wait text <title>`
-   or `device snapshot -i`. When Android `device fill <target> <text>` fails its
+   or `device snapshot -i`. Act through label selectors with `--settle`, such as
+   `device press 'label="Rename workout"' --settle` or
+   `device fill 'label="Set 1 reps"' 8 --settle`: a selector resolves against the screen at
+   dispatch, while an `@ref` read during a sheet or keyboard animation can land on another
+   control, and `--settle` returns the settled UI diff that replaces a follow-up snapshot.
+   An `AMBIGUOUS_MATCH` lists the candidates; narrow with `role=button` or use a fresh
+   `@ref`. When Android `device fill <target> <text>` fails its
    verification, focus the field with `device click @<ref>`, using the `text-field` ref
    from `device snapshot -i` (a label can also match the field's caption), and enter the
    text with `device type <text>`.
