@@ -138,7 +138,7 @@ coordinates read off a screenshot. In order:
 
 1. **Start.** `pnpm run device:stack start` boots the harness emulator
    (`liftlog_harness_34`) while it starts the lease's own Metro, captures JS logs and
-   waits for the Workout start screen. Create the harness AVD and its clean template
+   waits for today's page. Create the harness AVD and its clean template
    snapshot (no app, animations off) once with `pnpm run device:stack template`;
    `template --recreate` rebuilds the snapshot and refuses while any lease is live. Each
    lease boots a read-only instance of the template on its slot's ports, so a new lease
@@ -425,7 +425,7 @@ lease's app database with `pnpm run -s device:stack sql "<query>"`, for example
 
 | Deep link path                                   | Screen                         | Needs                                                    |
 | ------------------------------------------------ | ------------------------------ | -------------------------------------------------------- |
-| `workout`                                        | Workout start screen           | -                                                        |
+| `workout`                                        | Today's page                   | -                                                        |
 | `workout/active`                                 | Active workout                 | active workout                                           |
 | `workout/active/edit-exercises`                  | Active workout exercise editor | active workout                                           |
 | `workout/exercise/<workoutExerciseId>`           | Active workout exercise        | exercise of the active workout                           |
@@ -452,8 +452,8 @@ Sheets have no route; reach them from their entry point by label:
 | ---------- | ------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Rest timer | Active workout header button (`rest-timer-trigger.tsx`) | `Rest timer` (idle), `Rest timer <time> remaining` or `paused` (running) |
 
-The dev seed has no active workout: start one with `label="Start Workout"`, then
-`label="Start <template> workout"`.
+The dev seed has no active workout: start one from today's page with
+`label="Start <template> workout"` or `label="Start empty workout"`.
 
 ## Evidence
 

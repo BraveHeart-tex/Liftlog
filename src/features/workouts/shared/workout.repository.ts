@@ -324,20 +324,6 @@ function getWorkoutTemplateRecordById(
     .get();
 }
 
-export function getRecentWorkoutsQuery(db: DrizzleDb, limit: number) {
-  return db
-    .select({
-      workout: workouts,
-      exerciseCount: countDistinct(workoutExercises.id)
-    })
-    .from(workouts)
-    .leftJoin(workoutExercises, eq(workoutExercises.workoutId, workouts.id))
-    .where(eq(workouts.status, 'completed'))
-    .groupBy(workouts.id)
-    .orderBy(desc(workouts.startedAt))
-    .limit(limit);
-}
-
 export function getRecentExerciseIdsQuery(
   db: DrizzleDb,
   excludedExerciseIds: string[] = [],

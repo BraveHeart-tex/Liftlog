@@ -1,5 +1,5 @@
-import { WorkoutStartScreen } from '@/src/features/workouts/active/screens/workout-start-screen';
+import { TodayScreen } from '@/src/features/workouts/today/screens/today-screen';
 
-export default function WorkoutStartRoute() {
-  return <WorkoutStartScreen />;
+export default function TodayRoute() {
+  return <TodayScreen />;
 }

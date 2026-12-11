@@ -38,7 +38,7 @@ import { checkDeviceCommand, refused } from './device-stack-validation.mjs';
 // Metro port while it boots a read-only template instance on the slot's ports, installs the dev
 // build matching this checkout's dev build key from the dev build cache (building it on a miss
 // unless `--no-build`), captures JS logs, opens the app through the dev-client link on
-// 10.0.2.2 and waits for the start screen, failing at once on a bundling error or redbox.
+// 10.0.2.2 and waits for today's page, failing at once on a bundling error or redbox.
 // `build` fills the dev build cache for this checkout.
 // It never calls another emulator or a physical device: every adb call names the harness
 // serial and every agent-device call names it and this run's session. `status` reports which
@@ -124,8 +124,8 @@ const DEFAULT_LOG_LINES = 50;
 const MAX_LOG_LINES = 500;
 // Deep links opened closer together drop the app to the dev launcher.
 const OPEN_INTERVAL_MS = 3000;
-// testID on the Workout start screen heading (WorkoutStartScreen).
-const START_SCREEN_ID = 'workout-start-screen';
+// testID on today's page heading (TodayScreen).
+const TODAY_SCREEN_ID = 'today-screen';
 const BOOT_TIMEOUT_MS = 180_000;
 const METRO_TIMEOUT_MS = 120_000;
 const OPEN_TIMEOUT_MS = 180_000;
@@ -1899,7 +1899,7 @@ const recordProcess = (state, name) =>
   });
 
 // Opens the app on the lease's Metro through the dev-client link, dismisses the dev-client
-// onboarding a fresh install shows, and waits for the Workout start screen.
+// onboarding a fresh install shows, and waits for today's page.
 async function openApp(state) {
   const { serial } = state.emulator;
 
@@ -1942,7 +1942,7 @@ async function openApp(state) {
   );
   let onboarded = false;
 
-  await waitFor('the Workout start screen', OPEN_TIMEOUT_MS, () => {
+  await waitFor("today's page", OPEN_TIMEOUT_MS, () => {
     const snapshot = tryDevice('snapshot', '--raw', '--timeout', '5000');
 
     failOnAppError(state, snapshot);
@@ -1956,7 +1956,7 @@ async function openApp(state) {
       return false;
     }
 
-    return snapshot.includes(START_SCREEN_ID);
+    return snapshot.includes(TODAY_SCREEN_ID);
   });
 }
 

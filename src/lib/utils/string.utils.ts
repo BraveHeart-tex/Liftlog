@@ -10,6 +10,6 @@ export function pluralize(value: number, unit: string) {
   return `${value} ${pluralizeUnit(value, unit)}`;
 }
 
-export function pluralizeUnit(value: number, unit: string) {
+function pluralizeUnit(value: number, unit: string) {
   return value === 1 ? unit : `${unit}s`;
 }

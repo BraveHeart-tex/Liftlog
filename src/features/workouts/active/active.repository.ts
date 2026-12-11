@@ -11,7 +11,6 @@ export {
   getActiveWorkoutForRestTimerNotification,
   getActiveWorkoutQuery,
   getActiveWorkoutSummaryQuery,
-  getRecentWorkoutsQuery,
   getSetsByWorkoutExerciseIdQuery,
   getSetsForWorkoutQuery,
   getWorkoutExercisesQuery,

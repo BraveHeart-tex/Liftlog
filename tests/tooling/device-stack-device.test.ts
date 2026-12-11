@@ -49,7 +49,7 @@ test('device runs each allowed command on the lease, with the slot Metro for ope
     [['gesture', 'swipe', 'left'], []],
     [['get', 'text', '@e3'], []],
     [['home'], []],
-    [['is', 'visible', 'id=workout-start-screen'], []],
+    [['is', 'visible', 'id=today-screen'], []],
     [['keyboard', 'dismiss'], []],
     [['longpress', '@e4'], []],
     [['metro', 'reload'], metroPort],

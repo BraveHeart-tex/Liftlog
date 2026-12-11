@@ -166,7 +166,7 @@ if (name === 'emulator') {
     ? 'Render Error\\nThis error is located at:'
     : state.onboarding
       ? 'This is the developer menu.\\nContinue'
-      : 'workout-start-screen')
+      : 'today-screen')
 } else if (name === 'magick') {
   // One pass over the rest and pressed screenshots: writes the stacked crop, prints the
   // differing fraction of the crop with its size, then the control's width in each.
