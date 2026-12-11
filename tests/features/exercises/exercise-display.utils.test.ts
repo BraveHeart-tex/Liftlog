@@ -2,14 +2,12 @@ import assert from 'node:assert/strict';
 import { matchesExerciseSearch } from '@/src/features/exercises/exercise-display.utils';
 import { exerciseListItem } from '@/tests/support/factories';
 
-test('exercise search matches names, not equipment', () => {
+test('exercise search matches names', () => {
   const benchPress = exerciseListItem({
-    name: 'Bench Press',
-    equipment: 'barbell'
+    name: 'Bench Press'
   });
   const barbellRow = exerciseListItem({
-    name: 'Barbell Row',
-    equipment: 'barbell'
+    name: 'Barbell Row'
   });
 
   assert.equal(matchesExerciseSearch(benchPress, 'barbell'), false);

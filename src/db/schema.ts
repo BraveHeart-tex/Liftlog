@@ -25,10 +25,7 @@ export const exercises = sqliteTable(
       .$defaultFn(() => generateUuid()),
     name: text('name').notNull(),
     normalizedName: text('normalized_name').notNull(),
-    equipment: text('equipment'),
     trackingType: text('tracking_type').notNull().default('weight_reps'),
-    primaryMuscles: text('primary_muscles'),
-    secondaryMuscles: text('secondary_muscles'),
     isCustom: integer('is_custom').notNull().default(0),
     isArchived: integer('is_archived').notNull().default(0),
     createdAt: integer('created_at')

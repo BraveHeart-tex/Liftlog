@@ -73,8 +73,7 @@ describe('exercise usage query checks workout and template references together',
         .values({
           id: 'usage-exercise',
           name: 'Usage exercise',
-          normalizedName: 'usage exercise',
-          equipment: 'other'
+          normalizedName: 'usage exercise'
         })
         .run();
       db.insert(workouts)
@@ -155,7 +154,6 @@ test('performance contract: custom exercise renames take one statement and detai
         id: 'custom-exercise',
         name: 'Custom exercise',
         normalizedName: 'custom exercise',
-        equipment: 'other',
         trackingType: 'reps',
         isCustom: 1
       },
@@ -163,7 +161,6 @@ test('performance contract: custom exercise renames take one statement and detai
         id: 'built-in-exercise',
         name: 'Built-in exercise',
         normalizedName: 'built-in exercise',
-        equipment: 'other',
         trackingType: 'reps'
       }
     ])
@@ -193,9 +190,8 @@ test('performance contract: custom exercise renames take one statement and detai
   assert.equal(
     updateCustomExerciseDetails(db, 'custom-exercise', {
       trackingType: 'reps'
-    })?.equipment,
-    'other',
-    'editing details keeps existing equipment'
+    })?.trackingType,
+    'reps'
   );
   assert.equal(nodeClient.getPreparedStatementCount(), 2);
 
@@ -214,8 +210,7 @@ test('exercise name writes enforce and translate active normalized conflicts', a
 
   const created = createExercise(db, {
     id: 'unicode-name',
-    name: ' ÜBUNG ',
-    equipment: 'other'
+    name: ' ÜBUNG '
   });
 
   assert.equal(created.normalizedName, 'übung');
@@ -225,24 +220,22 @@ test('exercise name writes enforce and translate active normalized conflicts', a
     () =>
       createExercise(db, {
         id: 'duplicate-name',
-        name: 'übung',
-        equipment: 'other'
+        name: 'übung'
       }),
     ExerciseNameConflictError
   );
   assert.throws(
     () =>
       nodeClient.execSync(`
-        INSERT INTO exercises (id, name, equipment, created_at)
-        VALUES ('missing-normalized-name', 'Missing', 'other', 1);
+        INSERT INTO exercises (id, name, created_at)
+        VALUES ('missing-normalized-name', 'Missing', 1);
       `),
     /NOT NULL constraint failed: exercises.normalized_name/
   );
 
   createExercise(db, {
     id: 'rename-target',
-    name: 'Different',
-    equipment: 'other'
+    name: 'Different'
   });
   assert.throws(
     () =>
@@ -259,7 +252,6 @@ test('exercise name writes enforce and translate active normalized conflicts', a
         id: 'archived-name',
         name: 'übung',
         normalizedName: 'übung',
-        equipment: 'other',
         isArchived: 1
       })
       .run()
@@ -274,14 +266,12 @@ test('staged exercise saves reject duplicate and active catalog names and save t
       {
         id: 'catalog-exercise',
         name: 'Catalog exercise',
-        normalizedName: 'catalog exercise',
-        equipment: 'other'
+        normalizedName: 'catalog exercise'
       },
       {
         id: 'archived-exercise',
         name: 'Archived exercise',
         normalizedName: 'archived exercise',
-        equipment: 'other',
         isArchived: 1
       }
     ])
@@ -302,10 +292,7 @@ test('staged exercise saves reject duplicate and active catalog names and save t
     id,
     name,
     normalizedName: 'stale',
-    equipment: 'other',
     trackingType: 'weight_reps' as const,
-    primaryMuscles: '[]',
-    secondaryMuscles: '[]',
     isCustom: 1,
     isArchived: 0,
     createdAt: 1
@@ -421,14 +408,11 @@ test('tracking-type update rolls back when personal-record rebuild fails', async
 
   assert.deepEqual(
     db
-      .select({
-        equipment: exercises.equipment,
-        trackingType: exercises.trackingType
-      })
+      .select({ trackingType: exercises.trackingType })
       .from(exercises)
       .where(eq(exercises.id, 'exercise-1'))
       .get(),
-    { equipment: 'chest', trackingType: 'reps' }
+    { trackingType: 'reps' }
   );
 });
 
@@ -441,21 +425,18 @@ test('performance contract: custom exercise removal takes one statement to rejec
         id: 'unused-custom',
         name: 'Unused custom',
         normalizedName: 'unused custom',
-        equipment: 'other',
         isCustom: 1
       },
       {
         id: 'referenced-custom',
         name: 'Referenced custom',
         normalizedName: 'referenced custom',
-        equipment: 'other',
         isCustom: 1
       },
       {
         id: 'built-in',
         name: 'Built-in',
-        normalizedName: 'built-in',
-        equipment: 'other'
+        normalizedName: 'built-in'
       }
     ])
     .run();
@@ -502,7 +483,6 @@ test('custom exercise removal archives after a defensive delete fallback', async
       id: 'fallback-custom',
       name: 'Fallback custom',
       normalizedName: 'fallback custom',
-      equipment: 'other',
       isCustom: 1
     })
     .run();

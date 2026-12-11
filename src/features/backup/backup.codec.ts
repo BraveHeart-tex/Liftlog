@@ -104,6 +104,7 @@ function validateRows(
 ) {
   const hasTemplateLinks = schemaVersion >= TEMPLATE_LINK_BACKUP_SCHEMA_VERSION;
   const hasEffortRatings = schemaVersion < BACKUP_SCHEMA_VERSION;
+  const hasExerciseMusclesAndEquipment = schemaVersion < BACKUP_SCHEMA_VERSION;
   const collections = [
     'exercises',
     'workouts',
@@ -167,10 +168,11 @@ function validateRows(
       !requiredString(row.name) ||
       !requiredString(row.normalizedName) ||
       row.normalizedName !== normalizeExerciseName(row.name) ||
-      !validNullableString(row.equipment) ||
       !validEnum(row.trackingType, TRACKING_TYPES) ||
-      !validNullableString(row.primaryMuscles) ||
-      !validNullableString(row.secondaryMuscles) ||
+      (hasExerciseMusclesAndEquipment &&
+        (!validNullableString(row.equipment) ||
+          !validNullableString(row.primaryMuscles) ||
+          !validNullableString(row.secondaryMuscles))) ||
       ![0, 1].includes(row.isCustom as number) ||
       ![0, 1].includes(row.isArchived as number) ||
       !timestamp(row.createdAt)
@@ -417,13 +419,21 @@ function migrateValidatedBackup(
   const data = value.data as Record<string, unknown>;
   const settings = data.settings as Record<string, unknown>;
 
-  // Older backups carry the dropped effort rating; backups before the template
-  // link keep their workouts unlinked.
+  // Older backups carry the dropped exercise muscles, equipment and effort
+  // rating; backups before the template link keep their workouts unlinked.
   return {
     ...value,
     schemaVersion: BACKUP_SCHEMA_VERSION,
     data: {
       ...data,
+      exercises: (data.exercises as Record<string, unknown>[]).map(
+        ({
+          equipment: _equipment,
+          primaryMuscles: _primaryMuscles,
+          secondaryMuscles: _secondaryMuscles,
+          ...exercise
+        }) => exercise
+      ),
       workouts:
         schemaVersion === TEMPLATE_LINK_BACKUP_SCHEMA_VERSION
           ? data.workouts

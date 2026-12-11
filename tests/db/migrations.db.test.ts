@@ -92,14 +92,13 @@ test('exercise name migration backfills Unicode normalized names', async () => {
     db
       .select({
         id: exercises.id,
-        normalizedName: exercises.normalizedName,
-        equipment: exercises.equipment
+        normalizedName: exercises.normalizedName
       })
       .from(exercises)
       .all(),
     [
-      { id: 'active', normalizedName: 'übung', equipment: 'other' },
-      { id: 'archived', normalizedName: 'übung', equipment: 'other' }
+      { id: 'active', normalizedName: 'übung' },
+      { id: 'archived', normalizedName: 'übung' }
     ]
   );
 });
@@ -145,17 +144,24 @@ test('database migration resumes when equipment already exists', async () => {
 
   assert.equal(
     db
-      .select({ equipment: exercises.equipment })
+      .select({ name: exercises.name })
       .from(exercises)
       .where(eq(exercises.id, 'legacy-equipment'))
-      .get()?.equipment,
-    'legs'
+      .get()?.name,
+    'Squat'
   );
   assert.equal(
+    nodeClient.getFirstSync<{ createdAt: number }>(
+      'SELECT MAX(created_at) AS createdAt FROM __drizzle_migrations'
+    )?.createdAt,
+    allMigrations.journal.entries.at(-1)?.when
+  );
+  assert.deepEqual(
     nodeClient
       .getAllSync<{ name: string }>("PRAGMA table_info('exercises')")
-      .some(column => column.name === 'category'),
-    false
+      .map(column => column.name)
+      .filter(name => ['category', 'equipment'].includes(name)),
+    []
   );
 });
 
@@ -207,5 +213,59 @@ test('dropping the effort rating keeps every set', async () => {
       .getAllSync<{ name: string }>('PRAGMA table_info(sets)')
       .some(column => column.name === 'rpe'),
     false
+  );
+});
+
+test('dropping exercise muscles and equipment keeps every exercise', async () => {
+  const nodeClient = createTestDatabase();
+  const sqliteClient = nodeClient as unknown as SQLiteDatabase;
+  const db = createDrizzleDb(sqliteClient);
+
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(11))
+  );
+  backfillNormalizedExerciseNames(db);
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(14))
+  );
+  await backfillExerciseEquipment(sqliteClient);
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(19))
+  );
+  nodeClient.execSync(`
+    INSERT INTO exercises (
+      id, name, normalized_name, equipment, primary_muscles,
+      secondary_muscles, is_custom, created_at
+    ) VALUES
+      ('exercise-1', 'Squat', 'squat', 'barbell', '["quads"]', '["glutes"]', 0, 1),
+      ('exercise-2', 'Plank', 'plank', NULL, NULL, NULL, 1, 2);
+  `);
+
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations())
+  );
+
+  assert.deepEqual(
+    db
+      .select({
+        id: exercises.id,
+        name: exercises.name,
+        isCustom: exercises.isCustom
+      })
+      .from(exercises)
+      .all(),
+    [
+      { id: 'exercise-1', name: 'Squat', isCustom: 0 },
+      { id: 'exercise-2', name: 'Plank', isCustom: 1 }
+    ]
+  );
+  assert.deepEqual(
+    nodeClient
+      .getAllSync<{ name: string }>("PRAGMA table_info('exercises')")
+      .map(column => column.name)
+      .filter(name =>
+        ['equipment', 'primary_muscles', 'secondary_muscles'].includes(name)
+      ),
+    []
   );
 });

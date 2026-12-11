@@ -141,6 +141,13 @@
       "when": 1796980601939,
       "tag": "0019_drop_set_rpe",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796981181111,
+      "tag": "0020_drop_exercise_muscles_and_equipment",
+      "breakpoints": true
     }
   ]
 }

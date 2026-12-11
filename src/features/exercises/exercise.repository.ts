@@ -15,10 +15,7 @@ import type { InferColumnsDataTypes } from 'drizzle-orm/column';
 const exerciseListFields = {
   id: exercises.id,
   name: exercises.name,
-  equipment: exercises.equipment,
   trackingType: exercises.trackingType,
-  primaryMuscles: exercises.primaryMuscles,
-  secondaryMuscles: exercises.secondaryMuscles,
   isCustom: exercises.isCustom,
   isArchived: exercises.isArchived,
   createdAt: exercises.createdAt

@@ -29,14 +29,12 @@ function seedHistoricalExercises(db: DrizzleDb) {
         id: 'exercise-a',
         name: 'Exercise A',
         normalizedName: 'exercise a',
-        equipment: 'other',
         trackingType: 'reps'
       },
       {
         id: 'exercise-b',
         name: 'Exercise B',
         normalizedName: 'exercise b',
-        equipment: 'other',
         trackingType: 'reps'
       }
     ])
@@ -324,7 +322,6 @@ describe('historical saves rebuild records for all affected exercises', () => {
         id: 'exercise-c',
         name: 'Exercise C',
         normalizedName: 'exercise c',
-        equipment: 'other',
         trackingType: 'reps'
       })
       .run();
@@ -402,21 +399,18 @@ describe('historical saves rebuild records for all affected exercises', () => {
         id: `remove-exercise-${index}`,
         name: `Remove Exercise ${index}`,
         normalizedName: `remove exercise ${index}`,
-        equipment: 'other',
         trackingType: 'reps'
       },
       {
         id: `update-exercise-${index}`,
         name: `Update Exercise ${index}`,
         normalizedName: `update exercise ${index}`,
-        equipment: 'other',
         trackingType: 'reps'
       },
       {
         id: `add-exercise-${index}`,
         name: `Add Exercise ${index}`,
         normalizedName: `add exercise ${index}`,
-        equipment: 'other',
         trackingType: 'reps'
       }
     ]).flat();

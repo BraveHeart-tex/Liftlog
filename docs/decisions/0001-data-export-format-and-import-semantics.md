@@ -48,7 +48,8 @@ migration index. A newer app migrates supported older backup versions in memory
 before validation. Version 1 backups remain importable and migrate with Android
 rest timer notifications disabled. Version 1 and 2 backups migrate with every
 workout unlinked from its workout template. Version 1 to 3 backups migrate with
-the effort rating dropped from every set. An older app rejects an unsupported newer
+the effort rating dropped from every set and the muscles and equipment dropped
+from every exercise. An older app rejects an unsupported newer
 version without changing local state.
 
 The `data` object contains:

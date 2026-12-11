@@ -22,10 +22,7 @@ const importedExercise = {
   id: 'exercise-imported',
   name: 'Imported lift',
   normalizedName: 'imported lift',
-  equipment: null,
   trackingType: 'reps' as const,
-  primaryMuscles: null,
-  secondaryMuscles: null,
   isCustom: 1,
   isArchived: 0,
   createdAt: 1

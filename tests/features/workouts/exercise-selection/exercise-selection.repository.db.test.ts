@@ -17,38 +17,32 @@ test('recent exercises are deduplicated before the limit', async () => {
       {
         id: 'exercise-a',
         name: 'A',
-        normalizedName: 'a',
-        equipment: 'other'
+        normalizedName: 'a'
       },
       {
         id: 'exercise-b',
         name: 'B',
-        normalizedName: 'b',
-        equipment: 'other'
+        normalizedName: 'b'
       },
       {
         id: 'exercise-c',
         name: 'C',
-        normalizedName: 'c',
-        equipment: 'other'
+        normalizedName: 'c'
       },
       {
         id: 'exercise-d',
         name: 'D',
-        normalizedName: 'd',
-        equipment: 'other'
+        normalizedName: 'd'
       },
       {
         id: 'exercise-archived',
         name: 'Archived',
-        normalizedName: 'archived',
-        equipment: 'other'
+        normalizedName: 'archived'
       },
       {
         id: 'exercise-in-progress',
         name: 'In Progress',
-        normalizedName: 'in progress',
-        equipment: 'other'
+        normalizedName: 'in progress'
       }
     ])
     .run();

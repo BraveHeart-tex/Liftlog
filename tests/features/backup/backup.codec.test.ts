@@ -17,10 +17,7 @@ const backup = createBackup({
         id: 'exercise-1',
         name: 'Squat',
         normalizedName: 'squat',
-        equipment: null,
         trackingType: 'weight_reps',
-        primaryMuscles: 'legs',
-        secondaryMuscles: null,
         isCustom: 0,
         isArchived: 0,
         createdAt: 1
@@ -30,8 +27,30 @@ const backup = createBackup({
   settings: { restTimerNotificationsEnabled: true }
 });
 
+const legacyExercises = backup.data.exercises.map(exercise => ({
+  ...exercise,
+  equipment: 'barbell',
+  primaryMuscles: '["quads"]',
+  secondaryMuscles: null
+}));
+
 test('serializes and parses a supported backup envelope', () => {
   assert.deepEqual(parseBackupJson(serializeBackup(backup)), backup);
+});
+
+test('exports exercises without muscles or equipment', () => {
+  const exported = JSON.parse(serializeBackup(backup)) as LiftLogBackupV4;
+
+  assert.equal(exported.schemaVersion, 4);
+  assert.deepEqual(Object.keys(exported.data.exercises[0]!).sort(), [
+    'createdAt',
+    'id',
+    'isArchived',
+    'isCustom',
+    'name',
+    'normalizedName',
+    'trackingType'
+  ]);
 });
 
 test('rejects unrelated and future envelopes', () => {
@@ -55,6 +74,7 @@ test('migrates version 1 backups with rest notifications disabled', () => {
     schemaVersion: 1,
     data: {
       ...backup.data,
+      exercises: legacyExercises,
       settings: {
         ...backup.data.settings,
         restTimerNotificationsEnabled: undefined
@@ -74,6 +94,7 @@ test('keeps the source version while migrating a version 1 envelope', () => {
     schemaVersion: 1,
     data: {
       ...backup.data,
+      exercises: legacyExercises,
       settings: {
         ...backup.data.settings,
         restTimerNotificationsEnabled: undefined
@@ -145,7 +166,7 @@ const versionThreeBackup = {
   schemaVersion: 3,
   data: {
     ...linkedBackup.data,
-    exercises: backup.data.exercises,
+    exercises: legacyExercises,
     workoutExercises: [
       {
         id: 'workout-exercise-1',
@@ -176,31 +197,43 @@ const versionThreeBackup = {
   }
 };
 
-test('imports a version 3 backup with its effort ratings ignored', () => {
+test('imports a version 3 backup with its effort ratings, muscles and equipment ignored', () => {
   const migrated = parseBackupJson(JSON.stringify(versionThreeBackup));
 
   assert.equal(migrated.schemaVersion, 4);
+  assert.deepEqual(migrated.data.exercises, backup.data.exercises);
   assert.equal(migrated.data.workouts[0]?.templateId, 'template-1');
   assert.equal(migrated.data.sets.length, 1);
   assert.equal(migrated.data.sets[0]?.reps, 5);
   assert.equal('rpe' in migrated.data.sets[0]!, false);
 });
 
-test('rejects a version 3 backup with an invalid effort rating', () => {
-  const invalid = {
-    ...versionThreeBackup,
-    data: {
-      ...versionThreeBackup.data,
-      sets: [{ ...versionThreeBackup.data.sets[0], rpe: 11 }]
+test('rejects a version 3 backup with an invalid effort rating or equipment', () => {
+  const invalidBackups = [
+    {
+      ...versionThreeBackup,
+      data: {
+        ...versionThreeBackup.data,
+        sets: [{ ...versionThreeBackup.data.sets[0], rpe: 11 }]
+      }
+    },
+    {
+      ...versionThreeBackup,
+      data: {
+        ...versionThreeBackup.data,
+        exercises: [{ ...versionThreeBackup.data.exercises[0], equipment: 1 }]
+      }
     }
-  };
+  ];
 
-  assert.throws(
-    () => parseBackupEnvelope(invalid),
-    (error: unknown) =>
-      error instanceof BackupValidationError &&
-      error.category === 'invalid-backup'
-  );
+  for (const invalid of invalidBackups) {
+    assert.throws(
+      () => parseBackupEnvelope(invalid),
+      (error: unknown) =>
+        error instanceof BackupValidationError &&
+        error.category === 'invalid-backup'
+    );
+  }
 });
 
 test('rejects a version 4 workout linked to a missing template', () => {

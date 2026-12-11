@@ -23,7 +23,6 @@ export function seedTrackedExercise(db: DrizzleDb) {
       id: 'exercise-1',
       name: 'Push-up',
       normalizedName: 'push-up',
-      equipment: 'chest',
       trackingType: 'reps'
     })
     .run();
@@ -113,10 +112,7 @@ export function exerciseListItem(
   return {
     id: 'exercise-1',
     name: 'Push-up',
-    equipment: null,
     trackingType: 'reps',
-    primaryMuscles: null,
-    secondaryMuscles: null,
     isCustom: 0,
     isArchived: 0,
     createdAt: 1,

@@ -57,10 +57,7 @@ interface WorkoutTemplateDetailRow {
   exerciseId: Exercise['id'] | null;
   exerciseName: Exercise['name'] | null;
   exerciseNormalizedName: Exercise['normalizedName'] | null;
-  exerciseEquipment: Exercise['equipment'] | null;
   exerciseTrackingType: Exercise['trackingType'] | null;
-  exercisePrimaryMuscles: Exercise['primaryMuscles'] | null;
-  exerciseSecondaryMuscles: Exercise['secondaryMuscles'] | null;
   exerciseIsCustom: Exercise['isCustom'] | null;
   exerciseIsArchived: Exercise['isArchived'] | null;
   exerciseCreatedAt: Exercise['createdAt'] | null;
@@ -194,10 +191,7 @@ export function getWorkoutTemplateDetailRowsQuery(
       exerciseId: exercises.id,
       exerciseName: exercises.name,
       exerciseNormalizedName: exercises.normalizedName,
-      exerciseEquipment: exercises.equipment,
       exerciseTrackingType: exercises.trackingType,
-      exercisePrimaryMuscles: exercises.primaryMuscles,
-      exerciseSecondaryMuscles: exercises.secondaryMuscles,
       exerciseIsCustom: exercises.isCustom,
       exerciseIsArchived: exercises.isArchived,
       exerciseCreatedAt: exercises.createdAt
@@ -325,10 +319,7 @@ export function mapWorkoutTemplateDetailRows(
       id: row.exerciseId,
       name: row.exerciseName!,
       normalizedName: row.exerciseNormalizedName!,
-      equipment: row.exerciseEquipment!,
       trackingType: row.exerciseTrackingType!,
-      primaryMuscles: row.exercisePrimaryMuscles,
-      secondaryMuscles: row.exerciseSecondaryMuscles,
       isCustom: row.exerciseIsCustom!,
       isArchived: row.exerciseIsArchived!,
       createdAt: row.exerciseCreatedAt!

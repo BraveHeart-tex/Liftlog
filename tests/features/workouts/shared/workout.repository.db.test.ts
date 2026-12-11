@@ -41,7 +41,6 @@ test('active workout creation paths honor update exclusion', async () => {
         id: 'guard-exercise',
         name: 'Guard Exercise',
         normalizedName: 'guard exercise',
-        equipment: 'other',
         trackingType: 'reps'
       })
       .run();

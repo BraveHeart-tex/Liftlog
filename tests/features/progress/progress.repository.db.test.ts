@@ -19,8 +19,7 @@ test('performance contract: exercise history selects workouts and sets by comple
     .values({
       id: 'exercise-history',
       name: 'History exercise',
-      normalizedName: 'history exercise',
-      equipment: 'other'
+      normalizedName: 'history exercise'
     })
     .run();
   db.insert(workouts)
@@ -169,8 +168,7 @@ test('exercise history limits workouts, not set rows, and loads no sets for the 
     .values({
       id: 'exercise-history',
       name: 'History exercise',
-      normalizedName: 'history exercise',
-      equipment: 'other'
+      normalizedName: 'history exercise'
     })
     .run();
   db.insert(workouts)

@@ -7,10 +7,7 @@ test('exposes the exercise row as a button named for the exercise', async () => 
       exercise={{
         id: 'squat',
         name: 'Squat',
-        equipment: 'barbell',
         trackingType: 'weight_reps',
-        primaryMuscles: null,
-        secondaryMuscles: null,
         isCustom: 0,
         isArchived: 0,
         createdAt: 0

@@ -250,10 +250,7 @@ export function useActiveWorkoutExerciseDraft({
         id: generateUuid(),
         name: exercise.name,
         normalizedName: normalizeExerciseName(exercise.name),
-        equipment: exercise.equipment ?? null,
         trackingType: exercise.trackingType ?? 'weight_reps',
-        primaryMuscles: exercise.primaryMuscles ?? '[]',
-        secondaryMuscles: exercise.secondaryMuscles ?? '[]',
         isCustom: 1,
         isArchived: 0,
         createdAt: exercise.createdAt ?? Date.now()
