@@ -1,6 +1,5 @@
 import { useDrizzle } from '@/src/providers/database-provider';
 import {
-  getCompletedWorkoutLogRowsForDateKeyQuery,
   getCompletedWorkoutCountRowsQuery,
   type WorkoutCalendarDateRange
 } from '@/src/features/workouts/history/history.repository';
@@ -60,24 +59,5 @@ export function useWorkoutCalendarMarks(pastMonthRange: number) {
     workoutCountByDateKey,
     isLive: workoutCountResult.isLive,
     error: workoutCountResult.error
-  };
-}
-
-export function useWorkoutRowsForDate(selectedDateKey: string) {
-  const db = useDrizzle();
-
-  const workoutResult = useLiveWithFallback(
-    getCompletedWorkoutLogRowsForDateKeyQuery(db, selectedDateKey),
-    [db, selectedDateKey],
-    {
-      deferInitialRead: true,
-      waitForInteractions: true
-    }
-  );
-
-  return {
-    workoutRows: workoutResult.data,
-    isLive: workoutResult.isLive,
-    error: workoutResult.error
   };
 }

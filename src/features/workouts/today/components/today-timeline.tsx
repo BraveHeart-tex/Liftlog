@@ -1,8 +1,11 @@
 import { StyledFlashList } from '@/src/components/styled/flash-list';
+import { Button } from '@/src/components/ui/button';
 import { Icon } from '@/src/components/ui/icon';
 import { PressableSurface } from '@/src/components/ui/pressable-surface';
 import { Text } from '@/src/components/ui/text';
 import type { Workout } from '@/src/db/schema';
+import { WorkoutLogStartSheet } from '@/src/features/workouts/history/components/workout-log-start-sheet';
+import { JumpToDateSheet } from '@/src/features/workouts/today/components/jump-to-date-sheet';
 import { TimelinePageBlock } from '@/src/features/workouts/today/components/timeline-page-block';
 import { TimelineSectionHeader } from '@/src/features/workouts/today/components/timeline-section-header';
 import {
@@ -13,8 +16,15 @@ import { formatTimelineMonth } from '@/src/features/workouts/today/timeline.util
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { iconSizes } from '@/src/theme/sizes';
 import type { FlashListRef } from '@shopify/flash-list';
-import { ArrowUpIcon } from 'lucide-react-native';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ArrowUpIcon, CalendarIcon } from 'lucide-react-native';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react';
 import {
   View,
   type NativeScrollEvent,
@@ -44,7 +54,10 @@ export function TodayTimeline({
   const reduceMotion = useReducedMotion();
   const listRef = useRef<FlashListRef<TimelineRow>>(null);
   const [pinnedSectionIndex, setPinnedSectionIndex] = useState<number>();
-  const { items, sectionIndices, loadMorePages } =
+  const [isJumpSheetOpen, setIsJumpSheetOpen] = useState(false);
+  const [jumpDateKey, setJumpDateKey] = useState<Workout['dateKey']>();
+  const [backfillDateKey, setBackfillDateKey] = useState<Workout['dateKey']>();
+  const { items, sectionIndices, loadMorePages, loadPagesThroughDate } =
     useTimelinePages(todayDateKey);
   const rows = useMemo<TimelineRow[]>(() => [TODAY_ROW, ...items], [items]);
   const sectionRowIndices = useMemo(
@@ -98,6 +111,54 @@ export function TodayTimeline({
     listRef.current?.scrollToOffset({ offset: 0, animated: !reduceMotion });
   }, [reduceMotion]);
 
+  const openJumpSheet = useCallback(() => setIsJumpSheetOpen(true), []);
+  const closeJumpSheet = useCallback(() => setIsJumpSheetOpen(false), []);
+  const closeBackfillSheet = useCallback(
+    () => setBackfillDateKey(undefined),
+    []
+  );
+
+  const jumpToToday = useCallback(() => {
+    setIsJumpSheetOpen(false);
+    scrollToToday();
+  }, [scrollToToday]);
+
+  const jumpToDate = useCallback(
+    (dateKey: Workout['dateKey']) => {
+      setIsJumpSheetOpen(false);
+      loadPagesThroughDate(dateKey);
+      setJumpDateKey(dateKey);
+    },
+    [loadPagesThroughDate]
+  );
+
+  const logWorkoutOnDate = useCallback((dateKey: Workout['dateKey']) => {
+    setIsJumpSheetOpen(false);
+    setBackfillDateKey(dateKey);
+  }, []);
+
+  // The picked date's section may arrive with a later batch: scroll once it is
+  // in the list, so the section sits at the top under the header.
+  useEffect(() => {
+    if (!jumpDateKey) {
+      return;
+    }
+
+    const sectionRowIndex = rows.findIndex(
+      row => row.type === 'section' && row.dateKey === jumpDateKey
+    );
+
+    if (sectionRowIndex < 0) {
+      return;
+    }
+
+    setJumpDateKey(undefined);
+    void listRef.current?.scrollToIndex({
+      index: sectionRowIndex,
+      animated: !reduceMotion
+    });
+  }, [jumpDateKey, reduceMotion, rows]);
+
   const renderItem = useCallback(
     ({ item }: { item: TimelineRow }) =>
       item.type === 'today' ? (
@@ -118,7 +179,7 @@ export function TodayTimeline({
 
   return (
     <View className="min-h-0 flex-1">
-      <View className="h-12 flex-row items-center justify-between gap-3 px-4">
+      <View className="h-12 flex-row items-center gap-3 px-4">
         {pinnedSection ? (
           <>
             <Text variant="h3" numberOfLines={1} className="flex-1">
@@ -136,7 +197,18 @@ export function TodayTimeline({
               </Text>
             </PressableSurface>
           </>
-        ) : null}
+        ) : (
+          <View className="flex-1" />
+        )}
+        <Button
+          accessibilityLabel="Jump to date"
+          className="h-11 w-11"
+          onPress={openJumpSheet}
+          size="icon"
+          variant="ghost"
+        >
+          <Icon as={CalendarIcon} tone="secondaryForeground" />
+        </Button>
       </View>
 
       <View className="min-h-0 flex-1">
@@ -165,6 +237,25 @@ export function TodayTimeline({
           </View>
         ) : null}
       </View>
+
+      {isJumpSheetOpen ? (
+        <JumpToDateSheet
+          isOpen
+          todayDateKey={todayDateKey}
+          onClose={closeJumpSheet}
+          onJumpToToday={jumpToToday}
+          onJumpToDate={jumpToDate}
+          onLogWorkout={logWorkoutOnDate}
+        />
+      ) : null}
+
+      {backfillDateKey ? (
+        <WorkoutLogStartSheet
+          dateKey={backfillDateKey}
+          isOpen
+          onClose={closeBackfillSheet}
+        />
+      ) : null}
     </View>
   );
 }

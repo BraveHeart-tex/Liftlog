@@ -220,7 +220,7 @@ function WorkoutDetailLoaded({ detail }: WorkoutDetailLoadedProps) {
         if (router.canGoBack()) {
           router.back();
         } else {
-          router.replace('/(tabs)/log');
+          router.replace('/(tabs)/workout');
         }
       } catch (error) {
         console.error('Failed to delete workout', error);

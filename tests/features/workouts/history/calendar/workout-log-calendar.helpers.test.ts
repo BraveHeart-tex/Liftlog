@@ -1,7 +1,9 @@
 import {
   getCalendarMonths,
+  getJumpToDateTarget,
   getMarkedDatesForMonth,
   getMonthIndexForDate,
+  getWorkoutMarksByMonth,
   isDateInMonth
 } from '@/src/features/workouts/history/calendar/workout-log-calendar.helpers';
 import { toLocalDateKey } from '@/src/lib/utils/date.utils';
@@ -79,4 +81,65 @@ test('isDateInMonth rejects a date key from another month', () => {
   expect(isDateInMonth({ dateKey: '2026-04-01', monthKey: '2026-03' })).toBe(
     false
   );
+});
+
+// Catches the jump-to-date sheet dropping a month's marks or ordering them out of day order.
+test('getWorkoutMarksByMonth marks each day with workouts in its own month, in day order', () => {
+  const marksByMonth = getWorkoutMarksByMonth(
+    new Map([
+      ['2026-12-09', 1],
+      ['2026-12-01', 2],
+      ['2026-11-30', 1]
+    ])
+  );
+
+  expect(Object.fromEntries(marksByMonth)).toEqual({
+    '2026-12': [
+      { dateKey: '2026-12-01', count: 2 },
+      { dateKey: '2026-12-09', count: 1 }
+    ],
+    '2026-11': [{ dateKey: '2026-11-30', count: 1 }]
+  });
+
+  const [december] = getCalendarMonths('2026-12-11', 0);
+  const markedDates = getMarkedDatesForMonth({
+    selectedDateKey: '',
+    workoutMarks: marksByMonth.get(december.monthKey) ?? [],
+    primaryColor: 'primary',
+    primaryForegroundColor: 'foreground'
+  });
+
+  expect(Object.keys(markedDates)).toEqual(['2026-12-01', '2026-12-09']);
+  expect(markedDates['2026-12-01'].dots).toHaveLength(2);
+  expect(markedDates['2026-12-09'].selected).toBeUndefined();
+});
+
+// Catches a tap on today or a marked day asking to log a workout, or an empty day jumping.
+test('getJumpToDateTarget sends today to its page, marked days to their section and asks for empty days', () => {
+  const workoutCountByDateKey = new Map([
+    ['2026-12-09', 1],
+    ['2026-12-11', 1]
+  ]);
+
+  expect(
+    getJumpToDateTarget({
+      dateKey: '2026-12-11',
+      todayKey: '2026-12-11',
+      workoutCountByDateKey
+    })
+  ).toBe('today');
+  expect(
+    getJumpToDateTarget({
+      dateKey: '2026-12-09',
+      todayKey: '2026-12-11',
+      workoutCountByDateKey
+    })
+  ).toBe('date-section');
+  expect(
+    getJumpToDateTarget({
+      dateKey: '2026-12-01',
+      todayKey: '2026-12-11',
+      workoutCountByDateKey
+    })
+  ).toBe('empty-day');
 });

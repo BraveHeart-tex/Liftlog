@@ -1,6 +1,7 @@
 import { useDrizzle } from '@/src/providers/database-provider';
 import type { Workout } from '@/src/db/schema';
 import {
+  countTimelinePagesThroughDate,
   getTimelinePageRowsQuery,
   mapTimelinePageRows
 } from '@/src/features/workouts/history/history.repository';
@@ -68,5 +69,22 @@ export function useTimelinePages(todayDateKey: Workout['dateKey']) {
     }
   }, [hasMorePages, pageLimit]);
 
-  return { items, sectionIndices, loadMorePages };
+  // A jump to an older date reads every batch up to the one holding its pages.
+  const loadPagesThroughDate = useCallback(
+    (dateKey: Workout['dateKey']) => {
+      const pageCount = countTimelinePagesThroughDate(
+        db,
+        todayDateKey,
+        dateKey
+      );
+      const batchCount = Math.ceil(pageCount / TIMELINE_PAGE_BATCH_SIZE);
+
+      setPageLimit(limit =>
+        Math.max(limit, batchCount * TIMELINE_PAGE_BATCH_SIZE)
+      );
+    },
+    [db, todayDateKey]
+  );
+
+  return { items, sectionIndices, loadMorePages, loadPagesThroughDate };
 }

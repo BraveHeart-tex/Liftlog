@@ -14,6 +14,7 @@ import type {
 import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
+import { formatWorkoutDate } from '@/src/lib/utils/date.utils';
 import { memo, useEffect, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, {
@@ -39,7 +40,14 @@ interface MonthCalendarProps {
 
 const DAY_CELL_HEIGHT = 40;
 const DAY_BUTTON_SIZE = 34;
+const TODAY_RING_WIDTH = 1.5;
 const AnimatedText = Animated.createAnimatedComponent(Text);
+
+function getDayLabel(dateKey: string): string {
+  const [year, month, day] = dateKey.split('-').map(Number);
+
+  return formatWorkoutDate(new Date(year, month - 1, day).getTime(), 'full');
+}
 
 interface CalendarDayButtonProps {
   day: CalendarDay;
@@ -68,6 +76,7 @@ function CalendarDayButton({
 
   return (
     <Pressable
+      accessibilityLabel={getDayLabel(day.dateKey)}
       accessibilityRole="button"
       accessibilityState={{
         disabled: isDisabled,
@@ -77,6 +86,8 @@ function CalendarDayButton({
       disabled={isDisabled}
       onPress={() => onPress(day.dateKey)}
       style={{
+        borderColor: primaryColor,
+        borderWidth: isToday ? TODAY_RING_WIDTH : 0,
         height: DAY_BUTTON_SIZE,
         opacity: isDisabled ? 0.35 : 1,
         width: DAY_BUTTON_SIZE

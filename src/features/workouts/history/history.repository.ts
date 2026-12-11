@@ -36,11 +36,6 @@ export interface WorkoutCalendarDateRange {
   startDateKey: string;
 }
 
-export interface CompletedWorkoutLogRow {
-  workout: Workout;
-  setCount: number;
-}
-
 export function getCompletedWorkoutCountRowsQuery(
   db: DrizzleDb,
   dateRange: WorkoutCalendarDateRange
@@ -151,6 +146,41 @@ export function getTimelinePageRowsQuery(
       asc(workoutExercises.order),
       asc(sets.order)
     );
+}
+
+/**
+ * Counts the earlier pages before a date down to an older date, so one batch of
+ * that many pages reaches every page on the older date.
+ */
+function getTimelinePageCountThroughDateQuery(
+  db: DrizzleDb,
+  beforeDateKey: Workout['dateKey'],
+  throughDateKey: Workout['dateKey']
+) {
+  return db
+    .select({ pageCount: count(workouts.id) })
+    .from(workouts)
+    .where(
+      and(
+        eq(workouts.status, 'completed'),
+        lt(workouts.dateKey, beforeDateKey),
+        gte(workouts.dateKey, throughDateKey)
+      )
+    );
+}
+
+export function countTimelinePagesThroughDate(
+  db: DrizzleDb,
+  beforeDateKey: Workout['dateKey'],
+  throughDateKey: Workout['dateKey']
+): number {
+  return (
+    getTimelinePageCountThroughDateQuery(
+      db,
+      beforeDateKey,
+      throughDateKey
+    ).get()?.pageCount ?? 0
+  );
 }
 
 type TimelinePageRow = ReturnType<

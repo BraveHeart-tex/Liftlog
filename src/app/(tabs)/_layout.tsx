@@ -6,12 +6,7 @@ import { iconSizes, nativeFontSizes } from '@/src/theme/sizes';
 
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { router, Tabs, usePathname } from 'expo-router';
-import {
-  ClockIcon,
-  DumbbellIcon,
-  ListIcon,
-  SettingsIcon
-} from 'lucide-react-native';
+import { DumbbellIcon, ListIcon, SettingsIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import {
   Text as NativeText,
@@ -248,15 +243,6 @@ export default function TabLayout() {
           title: 'Exercises',
           tabBarIcon: ({ color, size }) => (
             <ListIcon color={color} size={size} />
-          )
-        }}
-      />
-      <Tabs.Screen
-        name="log"
-        options={{
-          title: 'Log',
-          tabBarIcon: ({ color, size }) => (
-            <ClockIcon color={color} size={size} />
           )
         }}
       />

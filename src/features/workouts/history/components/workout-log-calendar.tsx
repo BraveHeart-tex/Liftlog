@@ -12,6 +12,7 @@ import {
 import {
   getCalendarMonths,
   getMonthIndexForDate,
+  getWorkoutMarksByMonth,
   isDateInMonth
 } from '@/src/features/workouts/history/calendar/workout-log-calendar.helpers';
 import type {
@@ -38,24 +39,6 @@ interface WorkoutLogCalendarProps {
   selectedDateKey: string;
   workoutCountByDateKey: Map<string, number>;
   onSelectDate: (dateKey: string) => void;
-}
-
-function getWorkoutMarksByMonth(workoutCountByDateKey: Map<string, number>) {
-  const workoutMarksByMonth = new Map<string, CalendarDateMark[]>();
-
-  for (const [dateKey, workoutCount] of workoutCountByDateKey) {
-    const monthKey = dateKey.slice(0, 7);
-    const workoutMarks = workoutMarksByMonth.get(monthKey) ?? [];
-
-    workoutMarks.push({ dateKey, count: workoutCount });
-    workoutMarksByMonth.set(monthKey, workoutMarks);
-  }
-
-  for (const workoutMarks of workoutMarksByMonth.values()) {
-    workoutMarks.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
-  }
-
-  return workoutMarksByMonth;
 }
 
 const DEFAULT_WORKOUT_MARKS: CalendarDateMark[] = [];

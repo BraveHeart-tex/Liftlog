@@ -164,3 +164,45 @@ export function isDateInMonth({
 }): boolean {
   return dateKey.startsWith(`${monthKey}-`);
 }
+
+/** Groups the days with workouts by month, each month's marks in day order. */
+export function getWorkoutMarksByMonth(
+  workoutCountByDateKey: Map<string, number>
+) {
+  const workoutMarksByMonth = new Map<string, CalendarDateMark[]>();
+
+  for (const [dateKey, workoutCount] of workoutCountByDateKey) {
+    const monthKey = dateKey.slice(0, 7);
+    const workoutMarks = workoutMarksByMonth.get(monthKey) ?? [];
+
+    workoutMarks.push({ dateKey, count: workoutCount });
+    workoutMarksByMonth.set(monthKey, workoutMarks);
+  }
+
+  for (const workoutMarks of workoutMarksByMonth.values()) {
+    workoutMarks.sort((a, b) => a.dateKey.localeCompare(b.dateKey));
+  }
+
+  return workoutMarksByMonth;
+}
+
+type JumpToDateTarget = 'today' | 'date-section' | 'empty-day';
+
+/** Where a day tapped in the jump-to-date sheet leads. */
+export function getJumpToDateTarget({
+  dateKey,
+  todayKey,
+  workoutCountByDateKey
+}: {
+  dateKey: string;
+  todayKey: string;
+  workoutCountByDateKey: Map<string, number>;
+}): JumpToDateTarget {
+  if (dateKey === todayKey) {
+    return 'today';
+  }
+
+  return (workoutCountByDateKey.get(dateKey) ?? 0) > 0
+    ? 'date-section'
+    : 'empty-day';
+}

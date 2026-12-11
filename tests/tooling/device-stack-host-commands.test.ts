@@ -51,7 +51,7 @@ test('concurrent opens on one lease send each link to its serial with the minimu
 
   const first = await stack('open', 'exercises');
   const concurrent = await Promise.all([
-    stack('open', '/log'),
+    stack('open', '/settings'),
     stack('open', 'workout')
   ]);
 
@@ -61,7 +61,7 @@ test('concurrent opens on one lease send each link to its serial with the minimu
   const [seed, second, third] = opened;
   expect(seed.args).toEqual(viewIntent('exercises'));
   expect([second.args, third.args].sort()).toEqual(
-    [viewIntent('log'), viewIntent('workout')].sort()
+    [viewIntent('settings'), viewIntent('workout')].sort()
   );
   expect(second.at - seed.at).toBeGreaterThanOrEqual(OPEN_INTERVAL_MS);
   expect(third.at - second.at).toBeGreaterThanOrEqual(OPEN_INTERVAL_MS);

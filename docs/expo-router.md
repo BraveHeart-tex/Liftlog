@@ -15,6 +15,6 @@ Read this when changing route transitions, links, stack history, or duplicate-sc
 
 Use `router.navigate()` by default. `push` adds an entry on every call, so rapid taps or duplicate-screen flows should use `navigate`; keep `push` only when duplicates are intentional. Do not solve this with a global debounce.
 
-For nested edit flows such as `Log → Details → Edit`, use `dismissTo({ pathname, params })` to reach the existing screen and remove everything after it. `replace()` only swaps the top screen and leaves stale `Details` underneath. Prefer `dismissTo` over `back` when intermediate screens may exist.
+For nested edit flows such as `Today → Details → Edit`, use `dismissTo({ pathname, params })` to reach the existing screen and remove everything after it. `replace()` only swaps the top screen and leaves stale `Details` underneath. Prefer `dismissTo` over `back` when intermediate screens may exist.
 
 `<Link>` follows the same rules: omit its `push` prop unless a duplicate is intentional, and use `replace` or `dismissTo` for the required history. Use `dangerouslySingular` only when the route has a real uniqueness invariant, such as `id` or `workoutId + exerciseId`.

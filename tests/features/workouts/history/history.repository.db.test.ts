@@ -7,6 +7,7 @@ import {
 } from '@/src/db/schema';
 import type { DrizzleDb } from '@/src/db/client';
 import {
+  countTimelinePagesThroughDate,
   createHistoricalWorkoutEditDraft,
   getTimelinePageRowsQuery,
   HistoricalWorkoutEditDraftConflictError,
@@ -940,5 +941,62 @@ describe('timeline page rows', () => {
       ['yesterday-morning', 'yesterday-evening', 'two-days-ago']
     );
     assert.equal(nextBatch.hasMorePages, false);
+  });
+
+  it('loads the pages through a picked date older than one batch', async () => {
+    // Catches a jump to a date past the first batch of 20 that stops short of
+    // the date's pages, or counts drafts and later dates into the limit.
+    const { db, nodeClient } = await createMigratedTestDatabase();
+    seedHistoricalExercises(db);
+
+    for (let day = 30; day >= 9; day -= 1) {
+      insertTimelineWorkout(db, {
+        id: `nov-${day}`,
+        dateKey: `2026-11-${String(day).padStart(2, '0')}`,
+        startedAt: day * 1_000
+      });
+    }
+
+    insertTimelineWorkout(db, {
+      id: 'picked-morning',
+      dateKey: '2026-11-01',
+      startedAt: 100
+    });
+    insertTimelineWorkout(db, {
+      id: 'picked-evening',
+      dateKey: '2026-11-01',
+      startedAt: 200
+    });
+    insertTimelineWorkout(db, {
+      id: 'picked-draft',
+      dateKey: '2026-11-01',
+      startedAt: 50,
+      status: 'historical_draft'
+    });
+    insertTimelineWorkout(db, {
+      id: 'before-picked',
+      dateKey: '2026-10-31',
+      startedAt: 10
+    });
+
+    const pageLimit = countTimelinePagesThroughDate(
+      db,
+      '2026-12-11',
+      '2026-11-01'
+    );
+
+    assert.equal(pageLimit, 24);
+
+    const { pages, hasMorePages } = readTimelinePages(
+      db,
+      nodeClient,
+      pageLimit
+    );
+
+    assert.deepEqual(
+      pages.slice(-3).map(page => page.workout.id),
+      ['nov-9', 'picked-morning', 'picked-evening']
+    );
+    assert.equal(hasMorePages, true);
   });
 });
