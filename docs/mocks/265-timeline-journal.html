@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>#265 Timeline layout - Journal</title>
+    <style>
+      /* LiftLog #265 mocks - tokens copied from global.css (theme-dark / theme-light). */
+      @font-face {
+        font-family: 'Instrument Sans';
+        src: url('../../node_modules/@expo-google-fonts/instrument-sans/400Regular/InstrumentSans_400Regular.ttf');
+        font-weight: 400;
+      }
+      @font-face {
+        font-family: 'Instrument Sans';
+        src: url('../../node_modules/@expo-google-fonts/instrument-sans/500Medium/InstrumentSans_500Medium.ttf');
+        font-weight: 500;
+      }
+      @font-face {
+        font-family: 'Instrument Sans';
+        src: url('../../node_modules/@expo-google-fonts/instrument-sans/600SemiBold/InstrumentSans_600SemiBold.ttf');
+        font-weight: 600;
+      }
+      @font-face {
+        font-family: 'Instrument Sans';
+        src: url('../../node_modules/@expo-google-fonts/instrument-sans/700Bold/InstrumentSans_700Bold.ttf');
+        font-weight: 700;
+      }
+
+      .theme-dark {
+        --background: #1a1917;
+        --foreground: #f0ece8;
+        --card: #252422;
+        --popover: #2e2c2a;
+        --primary: #d23c00;
+        --primary-foreground: #ffffff;
+        --primary-text: #ff7a33;
+        --primary-subtle: #311e15;
+        --primary-subtle-border: #6a2b0f;
+        --secondary: #33312e;
+        --secondary-foreground: #c5bfb8;
+        --muted: #33312e;
+        --muted-foreground: #a19c96;
+        --border: #3d3b38;
+        --success: #34c76a;
+        --info: #4db8ff;
+        --warning: #f5a623;
+        --backdrop: rgba(0, 0, 0, 0.6);
+        --device: #0b0b0a;
+      }
+      .theme-light {
+        --background: #f6f3ef;
+        --foreground: #1a1512;
+        --card: #ffffff;
+        --popover: #fcfbf9;
+        --primary: #d23c00;
+        --primary-foreground: #ffffff;
+        --primary-text: #b5300f;
+        --primary-subtle: #fff1e9;
+        --primary-subtle-border: #ffb591;
+        --secondary: #eeeae5;
+        --secondary-foreground: #3a3330;
+        --muted: #eeeae5;
+        --muted-foreground: #6b6460;
+        --border: #c9c2bb;
+        --success: #016e2e;
+        --info: #0061a8;
+        --warning: #8b5304;
+        --backdrop: rgba(26, 21, 18, 0.45);
+        --device: #d9d4ce;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      ::selection {
+        background: var(--primary-subtle-border);
+        color: var(--foreground);
+      }
+      body {
+        font-family: 'Instrument Sans', system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        background: var(--background);
+        color: var(--foreground);
+        padding: 32px 40px 64px;
+        -webkit-font-smoothing: antialiased;
+      }
+      .theme-dark body,
+      body.theme-dark {
+        background: #121110;
+      }
+      body.theme-light {
+        background: #e9e4de;
+      }
+
+      /* Board chrome (outside the phones) */
+      .board-head {
+        max-width: 1240px;
+        margin-bottom: 28px;
+        display: flex;
+        gap: 24px;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+      .board-head h1 {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .board-head p a {
+        color: var(--primary-text);
+      }
+      .board-head p {
+        color: var(--muted-foreground);
+        font-size: 15px;
+        line-height: 1.5;
+        max-width: 72ch;
+        margin-top: 8px;
+      }
+      .board-head nav {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .board-head nav a,
+      .theme-toggle {
+        font: 500 13px 'Instrument Sans';
+        color: var(--secondary-foreground);
+        text-decoration: none;
+        border: 1px solid var(--border);
+        background: var(--card);
+        border-radius: 999px;
+        padding: 8px 14px;
+        cursor: pointer;
+      }
+      .board-head nav a[aria-current] {
+        color: var(--primary-text);
+        border-color: var(--primary-subtle-border);
+        background: var(--primary-subtle);
+      }
+      .frames {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 40px 32px;
+      }
+      figure {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 390px;
+      }
+      figcaption {
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--muted-foreground);
+      }
+      figcaption b {
+        color: var(--foreground);
+        font-weight: 600;
+        display: block;
+        font-size: 15px;
+        margin-bottom: 2px;
+      }
+
+      /* Device */
+      .phone {
+        width: 390px;
+        height: 844px;
+        border-radius: 48px;
+        overflow: hidden;
+        position: relative;
+        background: var(--background);
+        color: var(--foreground);
+        box-shadow:
+          0 0 0 10px var(--device),
+          0 24px 48px rgba(0, 0, 0, 0.35);
+        margin: 10px;
+        display: flex;
+        flex-direction: column;
+      }
+      .status {
+        height: 50px;
+        flex: none;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 14px 32px 0;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .status .sys {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .status .sys i {
+        display: block;
+        width: 24px;
+        height: 11px;
+        border: 1.5px solid var(--foreground);
+        border-radius: 3px;
+        opacity: 0.9;
+      }
+      .home-ind {
+        position: absolute;
+        bottom: 8px;
+        left: 50%;
+        translate: -50% 0;
+        width: 134px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--foreground);
+        opacity: 0.85;
+        z-index: 50;
+      }
+      .scroll {
+        flex: 1;
+        overflow: hidden;
+        position: relative;
+      }
+
+      /* Icons */
+      svg.i {
+        width: 22px;
+        height: 22px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: none;
+      }
+      svg.i.sm {
+        width: 18px;
+        height: 18px;
+      }
+      svg.i.xs {
+        width: 16px;
+        height: 16px;
+      }
+
+      /* Shared primitives */
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        color: var(--foreground);
+        background: transparent;
+        border: 0;
+      }
+      .icon-btn.tonal {
+        background: var(--secondary);
+      }
+      .btn {
+        height: 48px;
+        border-radius: 16px;
+        border: 1px solid transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font: 500 15px 'Instrument Sans';
+        padding: 0 16px;
+        width: 100%;
+      }
+      .btn.primary {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+      .btn.secondary {
+        background: var(--card);
+        color: var(--foreground);
+        border-color: var(--border);
+      }
+      .btn.ghost {
+        background: transparent;
+        color: var(--primary-text);
+      }
+      .btn[disabled] {
+        opacity: 0.45;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+      }
+      .muted {
+        color: var(--muted-foreground);
+      }
+      .t-display {
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+      .t-headline {
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        line-height: 1.2;
+      }
+      .t-title {
+        font-size: 19px;
+        font-weight: 500;
+        line-height: 1.25;
+      }
+      .t-body {
+        font-size: 15px;
+        line-height: 1.4;
+      }
+      .t-bodym {
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.35;
+      }
+      .t-label {
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .t-caption {
+        font-size: 12px;
+        font-weight: 500;
+        line-height: 1.35;
+      }
+      .sets {
+        color: var(--secondary-foreground);
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .sets.empty {
+        color: var(--muted-foreground);
+      }
+      .dot {
+        display: inline-block;
+        margin: 0 6px;
+        color: var(--muted-foreground);
+      }
+
+      /* Rest timer pill (existing chrome) */
+      .rest-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 999px;
+        background: var(--secondary);
+        color: var(--info);
+        font: 600 15px 'Instrument Sans';
+      }
+
+      /* Native menu (iOS-style pull-down) */
+      .menu {
+        position: absolute;
+        z-index: 40;
+        width: 232px;
+        background: var(--popover);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+      }
+      .menu div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 48px;
+        padding: 0 16px;
+        font-size: 15px;
+      }
+      .menu div + div {
+        border-top: 1px solid var(--border);
+      }
+      .scrim {
+        position: absolute;
+        inset: 0;
+        background: var(--backdrop);
+        z-index: 30;
+      }
+
+      /* Bottom sheet + month grid */
+      .sheet {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 40;
+        background: var(--card);
+        border-radius: 20px 20px 0 0;
+        padding: 8px 16px 42px;
+        border-top: 1px solid var(--border);
+      }
+      .sheet .handle {
+        width: 36px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--border);
+        margin: 0 auto 12px;
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        row-gap: 2px;
+      }
+      .grid .dow {
+        text-align: center;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted-foreground);
+        padding: 8px 0;
+      }
+      .grid .d {
+        height: 48px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font-size: 15px;
+        border-radius: 12px;
+        position: relative;
+      }
+      .grid .d.out {
+        color: var(--muted-foreground);
+        opacity: 0.5;
+      }
+      .grid .d.has::after {
+        content: '';
+        width: 5px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--primary-text);
+      }
+      .grid .d:not(.has)::after {
+        content: '';
+        width: 5px;
+        height: 5px;
+      }
+      .grid .d.today {
+        color: var(--primary-text);
+        font-weight: 600;
+      }
+      .grid .d.today span {
+        outline: 1.5px solid var(--primary-text);
+        outline-offset: 5px;
+        border-radius: 999px;
+        min-width: 20px;
+        text-align: center;
+      }
+      .grid .d.future {
+        color: var(--muted-foreground);
+      }
+      .grid .d.press {
+        background: var(--secondary);
+      }
+
+      /* Native alert */
+      .alert {
+        position: absolute;
+        z-index: 45;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        width: 280px;
+        background: var(--popover);
+        border-radius: 16px;
+        text-align: center;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      }
+      .alert .body {
+        padding: 18px 16px 16px;
+      }
+      .alert .acts {
+        display: flex;
+        border-top: 1px solid var(--border);
+      }
+      .alert .acts div {
+        flex: 1;
+        height: 46px;
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+        color: var(--primary-text);
+      }
+      .alert .acts div + div {
+        border-left: 1px solid var(--border);
+        font-weight: 600;
+      }
+
+      .note-tag {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--secondary-foreground);
+        background: var(--secondary);
+        border-radius: 999px;
+        padding: 2px 8px;
+        margin-left: 6px;
+      }
+    </style>
+    <style>
+      .nav {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        height: 52px;
+        padding: 0 8px 0 16px;
+      }
+      .nav .acts {
+        display: flex;
+        gap: 2px;
+        align-items: center;
+      }
+      .nav.inline {
+        border-bottom: 1px solid var(--border);
+        background: var(--background);
+      }
+      .today-pill {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 999px;
+        background: var(--primary-subtle);
+        border: 1px solid var(--primary-subtle-border);
+        color: var(--primary-text);
+        font: 500 13px 'Instrument Sans';
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-right: 4px;
+      }
+      .feed {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        padding: 0 16px;
+        display: flex;
+        flex-direction: column;
+      }
+      .sec {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 20px 0 8px;
+      }
+      .sec .d {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .sec .r {
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+      .sec.sticky {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        padding: 10px 16px 8px;
+        background: var(--background);
+        border-bottom: 1px solid var(--border);
+        z-index: 5;
+      }
+      .grp {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .grp + .grp {
+        margin-top: 8px;
+      }
+      .grp-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px 10px;
+      }
+      .grp-head .l {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .grp-head .meta {
+        font-size: 13px;
+        color: var(--muted-foreground);
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .r1 {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px 0 16px;
+        min-height: 56px;
+        border-top: 1px solid var(--border);
+      }
+      .r1 .txt {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 9px 0;
+      }
+      .r1 > svg {
+        color: var(--muted-foreground);
+      }
+      .r1.action {
+        color: var(--primary-text);
+        font-weight: 500;
+      }
+      .r1.action > svg {
+        color: var(--primary-text);
+      }
+      .lines {
+        padding: 0 16px 12px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        column-gap: 12px;
+        row-gap: 5px;
+        font-size: 13px;
+      }
+      .lines .n {
+        color: var(--foreground);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .lines .s {
+        color: var(--secondary-foreground);
+        text-align: right;
+        white-space: nowrap;
+      }
+      .lines .more {
+        grid-column: 1 / -1;
+        color: var(--muted-foreground);
+      }
+      .footer {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        padding: 10px 16px 42px;
+        background: var(--background);
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 8px;
+        z-index: 10;
+        align-items: center;
+      }
+      .footer .rest-pill {
+        position: absolute;
+        right: 16px;
+        top: -48px;
+      }
+      .toggle {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 48px;
+        padding: 0 16px;
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--secondary-foreground);
+      }
+      .tpl-sub {
+        font-size: 13px;
+        color: var(--muted-foreground);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    </style>
+  </head>
+  <body class="theme-dark">
+    <header class="board-head">
+      <div>
+        <h1>Timeline layout - Journal</h1>
+        <p>
+          The layout picked for #265 and its sub-issues #266 to #269 (<a
+            href="https://github.com/BraveHeart-tex/Liftlog/issues/265#issuecomment-7618425997"
+            >decision</a
+          >). The timeline is one continuous grouped list with a date section
+          per day; today is the first section and earlier days follow in plain
+          scroll. Each frame is a 390 × 844 phone using DESIGN.md tokens from
+          global.css; captions state the behavior. Fonts load from node_modules,
+          so run pnpm install first. This is a reference, not a pixel spec:
+          build with the existing components (Screen, grouped exercise card,
+          WorkoutExerciseSummary, gorhom sheet, native menu).
+        </p>
+      </div>
+      <nav><button class="theme-toggle">Light</button></nav>
+    </header>
+
+    <div class="frames">
+      <!-- B1 in progress -->
+      <figure>
+        <div class="phone">
+          <div class="status">
+            <span>10:24</span><span class="sys"><i></i></span>
+          </div>
+          <div class="nav">
+            <span class="t-display">Today</span
+            ><span class="acts"
+              ><button class="icon-btn"><i data-i="calendar"></i></button
+              ><button class="icon-btn"><i data-i="ellipsis"></i></button
+            ></span>
+          </div>
+          <div class="scroll">
+            <div class="feed">
+              <div class="sec" style="padding-top: 8px">
+                <span class="d">Fri 11 Dec</span
+                ><span class="r">In progress</span>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-title">Push A</span
+                    ><span class="meta"
+                      ><i data-i="clock" class="xs"></i>42:18 · 9 sets</span
+                    >
+                  </div>
+                </div>
+                <div class="r1">
+                  <div class="txt">
+                    <span class="t-bodym">Bench Press</span
+                    ><span class="sets">80 × 8, 8, 7</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm"></i>
+                </div>
+                <div class="r1">
+                  <div class="txt">
+                    <span class="t-bodym">Incline Dumbbell Press</span
+                    ><span class="sets">30 × 10, 9, 9</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm"></i>
+                </div>
+                <div class="r1">
+                  <div class="txt">
+                    <span class="t-bodym">Overhead Press</span
+                    ><span class="sets">50 × 6, 6, 5</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm"></i>
+                </div>
+                <div class="r1">
+                  <div class="txt">
+                    <span class="t-bodym">Lateral Raise</span
+                    ><span class="sets empty">Tap to log sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm"></i>
+                </div>
+                <div class="r1">
+                  <div class="txt">
+                    <span class="t-bodym">Triceps Pushdown</span
+                    ><span class="sets empty">Tap to log sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm"></i>
+                </div>
+              </div>
+              <div class="sec">
+                <span class="d">Thu 10 Dec</span
+                ><span class="r">Yesterday</span>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Pull A</span
+                    ><span class="meta">07:10 · 52 min · 15 sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <span class="rest-pill"
+                ><i data-i="timer" class="sm"></i>Rest 1:24</span
+              >
+              <button class="btn secondary" style="flex: 7">
+                <i data-i="plus" class="sm"></i>Add exercise</button
+              ><button class="btn primary" style="flex: 3">Finish</button>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div>
+        <figcaption>
+          <b>Today, workout in progress</b>Today's section is the active
+          workout, shown as a grouped list with one row per exercise. Each row
+          opens the existing set entry. Yesterday starts directly below it in
+          the same scroll. The Add exercise / Finish footer stays fixed as it
+          does today.
+        </figcaption>
+      </figure>
+
+      <!-- B2 finished -->
+      <figure>
+        <div class="phone">
+          <div class="status">
+            <span>11:31</span><span class="sys"><i></i></span>
+          </div>
+          <div class="nav">
+            <span class="t-display">Today</span
+            ><span class="acts"
+              ><button class="icon-btn"><i data-i="calendar"></i></button
+              ><button class="icon-btn"><i data-i="ellipsis"></i></button
+            ></span>
+          </div>
+          <div class="scroll">
+            <div class="feed">
+              <div class="sec" style="padding-top: 8px">
+                <span class="d">Fri 11 Dec</span><span class="r">Finished</span>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-title">Push A</span
+                    ><span class="meta"
+                      ><i
+                        data-i="check"
+                        class="xs"
+                        style="color: var(--success)"
+                      ></i
+                      >10:42 · 58 min · 16 sets</span
+                    >
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+                <div class="lines">
+                  <span class="n">Bench Press</span
+                  ><span class="s">80 × 8, 8, 7</span>
+                  <span class="n">Incline Dumbbell Press</span
+                  ><span class="s">30 × 10, 9, 9</span>
+                  <span class="n">Overhead Press</span
+                  ><span class="s">50 × 6, 6, 5</span>
+                </div>
+                <div class="toggle">
+                  <span>Show 2 more</span
+                  ><i data-i="chevronDown" class="xs"></i>
+                </div>
+              </div>
+              <div class="grp" style="margin-top: 8px">
+                <div class="r1 action" style="border-top: 0">
+                  <i data-i="plus" class="sm"></i
+                  ><span>Start another workout</span>
+                </div>
+              </div>
+              <div class="sec">
+                <span class="d">Thu 10 Dec</span
+                ><span class="r">Yesterday</span>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Pull A</span
+                    ><span class="meta">07:10 · 52 min · 15 sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+                <div class="lines">
+                  <span class="n">Deadlift</span
+                  ><span class="s">140 × 5, 5, 4</span
+                  ><span class="n">Lat Pulldown</span
+                  ><span class="s">60 × 10, 10, 9</span
+                  ><span class="n">Barbell Row</span
+                  ><span class="s">70 × 8, 8, 8</span
+                  ><span class="more">+2 more</span>
+                </div>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Arms</span
+                    ><span class="meta">18:30 · 35 min · 10 sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div>
+        <figcaption>
+          <b>Today, finished</b>The finished workout collapses to three
+          exercises, like history. The block has two separate targets with
+          nothing nested: the top opens the detail, and the "Show 2 more" row
+          expands it in place (it reads "Show less" when open). "Start another
+          workout" is its own row, in orange text.
+        </figcaption>
+      </figure>
+
+      <!-- B3 blank -->
+      <figure>
+        <div class="phone">
+          <div class="status">
+            <span>18:02</span><span class="sys"><i></i></span>
+          </div>
+          <div class="nav">
+            <span class="t-display">Today</span
+            ><span class="acts"
+              ><button class="icon-btn"><i data-i="calendar"></i></button
+              ><button class="icon-btn"><i data-i="ellipsis"></i></button
+            ></span>
+          </div>
+          <div class="scroll">
+            <div class="feed">
+              <div class="sec" style="padding-top: 8px">
+                <span class="d">Fri 11 Dec</span
+                ><span class="r">Start a workout</span>
+              </div>
+              <div class="grp">
+                <div class="r1" style="border-top: 0">
+                  <div class="txt">
+                    <span class="t-bodym">Push A</span
+                    ><span class="tpl-sub"
+                      >Bench Press, Incline Dumbbell Press +3</span
+                    >
+                  </div>
+                  <i
+                    data-i="play"
+                    class="sm"
+                    style="color: var(--primary-text)"
+                  ></i>
+                </div>
+                <div class="r1">
+                  <div class="txt">
+                    <span class="t-bodym">Pull A</span
+                    ><span class="tpl-sub"
+                      >Deadlift, Lat Pulldown, Barbell Row +2</span
+                    >
+                  </div>
+                  <i
+                    data-i="play"
+                    class="sm"
+                    style="color: var(--primary-text)"
+                  ></i>
+                </div>
+                <div class="r1">
+                  <div class="txt">
+                    <span class="t-bodym">Legs</span
+                    ><span class="tpl-sub"
+                      >Back Squat, Romanian Deadlift +2</span
+                    >
+                  </div>
+                  <i
+                    data-i="play"
+                    class="sm"
+                    style="color: var(--primary-text)"
+                  ></i>
+                </div>
+                <div class="r1 action">
+                  <i data-i="plus" class="sm"></i><span>Start empty</span>
+                </div>
+              </div>
+              <div class="sec">
+                <span class="d">Thu 10 Dec</span
+                ><span class="r">Yesterday</span>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Pull A</span
+                    ><span class="meta">07:10 · 52 min · 15 sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+                <div class="lines">
+                  <span class="n">Deadlift</span
+                  ><span class="s">140 × 5, 5, 4</span
+                  ><span class="n">Lat Pulldown</span
+                  ><span class="s">60 × 10, 10, 9</span
+                  ><span class="n">Barbell Row</span
+                  ><span class="s">70 × 8, 8, 8</span
+                  ><span class="more">+2 more</span>
+                </div>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Arms</span
+                    ><span class="meta">18:30 · 35 min · 10 sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div>
+        <figcaption>
+          <b>Today, blank</b>Templates and "Start empty" form one grouped list
+          under today's date, and one tap starts any of them. Yesterday is
+          visible straight away, which helps answer "what did I do last time?"
+          But the template rows sit at the top half of the screen, the hard
+          reach.
+        </figcaption>
+      </figure>
+
+      <!-- B4 earlier -->
+      <figure>
+        <div class="phone">
+          <div class="status">
+            <span>18:03</span><span class="sys"><i></i></span>
+          </div>
+          <div class="nav inline">
+            <span class="t-title">December</span
+            ><span class="acts"
+              ><span class="today-pill"
+                ><i data-i="arrowUp" class="xs"></i>Today</span
+              ><button class="icon-btn"><i data-i="calendar"></i></button
+              ><button class="icon-btn"><i data-i="ellipsis"></i></button
+            ></span>
+          </div>
+          <div class="scroll">
+            <div class="feed" style="padding-top: 0">
+              <div class="grp" style="margin-top: -14px">
+                <div class="lines" style="padding-top: 12px">
+                  <span class="n">Barbell Row</span
+                  ><span class="s">70 × 8, 8, 8</span
+                  ><span class="more">+2 more</span>
+                </div>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Arms</span
+                    ><span class="meta">18:30 · 35 min · 10 sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+                <div class="lines">
+                  <span class="n">EZ Bar Curl</span
+                  ><span class="s">35 × 10, 10, 8</span
+                  ><span class="n">Skull Crusher</span
+                  ><span class="s">30 × 10, 9</span
+                  ><span class="more">+2 more</span>
+                </div>
+              </div>
+              <div class="sec">
+                <span class="d">Wed 9 Dec</span
+                ><span class="r">2 days ago</span>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Legs</span
+                    ><span class="meta">17:45 · 64 min · 14 sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+                <div class="lines">
+                  <span class="n">Back Squat</span
+                  ><span class="s">100 × 5, 5, 5, 5</span
+                  ><span class="n">Romanian Deadlift</span
+                  ><span class="s">80 × 8, 8</span
+                  ><span class="n">Leg Press</span
+                  ><span class="s">160 × 12, 10, 10</span
+                  ><span class="n">Leg Curl</span
+                  ><span class="s">45 × 12, 12</span>
+                </div>
+              </div>
+              <div class="sec">
+                <span class="d">Mon 7 Dec</span
+                ><span class="r">4 days ago</span>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Push A</span
+                    ><span class="meta">18:05 · 55 min · 16 sets</span>
+                  </div>
+                  <i data-i="chevronRight" class="sm muted"></i>
+                </div>
+                <div class="lines">
+                  <span class="n">Bench Press</span
+                  ><span class="s">77.5 × 8, 8, 8</span
+                  ><span class="n">Incline Dumbbell Press</span
+                  ><span class="s">30 × 10, 9, 8</span
+                  ><span class="more">+3 more</span>
+                </div>
+              </div>
+            </div>
+            <div class="sec sticky">
+              <span class="d">Thu 10 Dec</span
+              ><span class="r">Yesterday · 2 workouts</span>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div>
+        <figcaption>
+          <b>Earlier days, two workouts on one day</b>The date header sticks
+          while you scroll through that day. Same-day workouts are separate
+          blocks under one date, oldest first. Each block is one tap target that
+          opens the detail and shows up to three exercises, with "+2 more" for
+          the rest. About three days fit on one screen.
+        </figcaption>
+      </figure>
+
+      <!-- B5 header + menu -->
+      <figure>
+        <div class="phone">
+          <div class="status">
+            <span>18:03</span><span class="sys"><i></i></span>
+          </div>
+          <div class="nav inline">
+            <span class="t-title">December</span
+            ><span class="acts"
+              ><span class="today-pill"
+                ><i data-i="arrowUp" class="xs"></i>Today</span
+              ><button class="icon-btn"><i data-i="calendar"></i></button
+              ><button class="icon-btn tonal"><i data-i="ellipsis"></i></button
+            ></span>
+          </div>
+          <div class="scroll">
+            <div class="feed" style="opacity: 0.35">
+              <div class="sec">
+                <span class="d">Wed 9 Dec</span
+                ><span class="r">2 days ago</span>
+              </div>
+              <div class="grp">
+                <div class="grp-head">
+                  <div class="l">
+                    <span class="t-bodym">Legs</span
+                    ><span class="meta">17:45 · 64 min · 14 sets</span>
+                  </div>
+                </div>
+                <div class="lines">
+                  <span class="n">Back Squat</span
+                  ><span class="s">100 × 5, 5, 5, 5</span
+                  ><span class="n">Romanian Deadlift</span
+                  ><span class="s">80 × 8, 8</span>
+                </div>
+              </div>
+            </div>
+            <div class="menu" style="right: 12px; top: 4px">
+              <div>Templates<i data-i="layers" class="sm"></i></div>
+              <div>Exercises<i data-i="dumbbell" class="sm"></i></div>
+              <div>Settings<i data-i="settings" class="sm"></i></div>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div>
+        <figcaption>
+          <b>Header and menu</b>At today the header reads "Today" as a large
+          title. Scrolled back, it collapses to the month and gains a "Today"
+          pill, which only scrolls when you tap it. The calendar and the native
+          menu stay top right.
+        </figcaption>
+      </figure>
+
+      <!-- B6 jump sheet -->
+      <figure>
+        <div class="phone">
+          <div class="status">
+            <span>18:04</span><span class="sys"><i></i></span>
+          </div>
+          <div class="nav">
+            <span class="t-display">Today</span
+            ><span class="acts"
+              ><button class="icon-btn tonal"><i data-i="calendar"></i></button
+              ><button class="icon-btn"><i data-i="ellipsis"></i></button
+            ></span>
+          </div>
+          <div class="scroll"></div>
+          <div class="scrim"></div>
+          <div class="sheet">
+            <div class="handle"></div>
+            <div class="sheet-head">
+              <button class="icon-btn"><i data-i="chevronLeft"></i></button
+              ><span class="t-title">December 2026</span
+              ><button class="icon-btn"><i data-i="chevronRight"></i></button>
+            </div>
+            <div class="grid" data-month data-press="9"></div>
+          </div>
+          <div class="home-ind"></div>
+        </div>
+        <figcaption>
+          <b>Jump-to-date sheet</b>A gorhom sheet with a month grid; days with
+          workouts are dotted and today is ringed. Tapping Wed 9 closes the
+          sheet and scrolls the feed so Wed 9 sits under the header.
+        </figcaption>
+      </figure>
+
+      <!-- B7 unmarked -->
+      <figure>
+        <div class="phone">
+          <div class="status">
+            <span>18:04</span><span class="sys"><i></i></span>
+          </div>
+          <div class="nav">
+            <span class="t-display">Today</span
+            ><span class="acts"
+              ><button class="icon-btn tonal"><i data-i="calendar"></i></button
+              ><button class="icon-btn"><i data-i="ellipsis"></i></button
+            ></span>
+          </div>
+          <div class="scroll"></div>
+          <div class="scrim"></div>
+          <div class="sheet">
+            <div class="handle"></div>
+            <div class="sheet-head">
+              <button class="icon-btn"><i data-i="chevronLeft"></i></button
+              ><span class="t-title">December 2026</span
+              ><button class="icon-btn"><i data-i="chevronRight"></i></button>
+            </div>
+            <div class="grid" data-month data-press="3"></div>
+          </div>
+          <div class="scrim" style="z-index: 44"></div>
+          <div class="alert">
+            <div class="body">
+              <div class="t-bodym">Log a workout on Thu 3 Dec?</div>
+            </div>
+            <div class="acts">
+              <div>Cancel</div>
+              <div>Log workout</div>
+            </div>
+          </div>
+          <div class="home-ind"></div>
+        </div>
+        <figcaption>
+          <b>Unmarked day</b>A native alert asks first. Cancel creates nothing;
+          "Log workout" starts the existing backfill flow for that date.
+        </figcaption>
+      </figure>
+    </div>
+    <script>
+      // December 2026 month grid, Monday first. Today is Fri 11 Dec. Marked days have workouts.
+      const MARKED = new Set([1, 2, 4, 7, 9, 10, 11]);
+      document.querySelectorAll('.grid[data-month]').forEach(grid => {
+        const press = Number(grid.dataset.press || 0);
+        let html = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+          .map(d => `<div class="dow">${d}</div>`)
+          .join('');
+        html += '<div class="d out"><span>30</span></div>';
+
+        for (let day = 1; day <= 31; day++) {
+          const cls = ['d'];
+
+          if (MARKED.has(day)) cls.push('has');
+
+          if (day === 11) cls.push('today');
+
+          if (day > 11) cls.push('future');
+
+          if (day === press) cls.push('press');
+
+          html += `<div class="${cls.join(' ')}"><span>${day}</span></div>`;
+        }
+
+        for (let day = 1; day <= 3; day++)
+          html += `<div class="d out"><span>${day}</span></div>`;
+
+        grid.innerHTML = html;
+      });
+
+      // Lucide icon paths (the app's icon set), injected into <i data-i="name"> placeholders.
+      const P = {
+        calendar:
+          '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        ellipsis:
+          '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+        menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        chevronRight: '<path d="m9 18 6-6-6-6"/>',
+        chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+        chevronDown: '<path d="m6 9 6 6 6-6"/>',
+        chevronUp: '<path d="m18 15-6-6-6 6"/>',
+        plus: '<path d="M5 12h14M12 5v14"/>',
+        timer: '<path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        play: '<path d="M6 3l14 9-14 9V3z"/>',
+        dumbbell:
+          '<path d="M14.4 14.4 9.6 9.6M18.66 21.51a2 2 0 1 1-2.83-2.83l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.37-6.37a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.83 2.83z"/><path d="m21.5 21.5-1.4-1.4M3.9 3.9 2.5 2.5M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z"/>',
+        layers:
+          '<path d="m12 2 10 5-10 5L2 7l10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+        list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+        settings:
+          '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+        clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+        arrowUp: '<path d="m5 12 7-7 7 7M12 19V5"/>'
+      };
+      document.querySelectorAll('i[data-i]').forEach(el => {
+        const cls = [
+          'i',
+          ...(el.className ? el.className.split(' ') : [])
+        ].join(' ');
+        el.outerHTML = `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[el.dataset.i]}</svg>`;
+      });
+      const t = document.querySelector('.theme-toggle');
+
+      if (t)
+        t.addEventListener('click', () => {
+          const b = document.body;
+          const dark = b.classList.contains('theme-dark');
+          b.classList.toggle('theme-dark', !dark);
+          b.classList.toggle('theme-light', dark);
+          t.textContent = dark ? 'Dark' : 'Light';
+        });
+    </script>
+  </body>
+</html>
