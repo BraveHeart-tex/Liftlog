@@ -8,11 +8,9 @@
 - [Protected Android release CI](adr/0004-publish-android-updates-from-protected-ci.md)
 - [Backward-compatible update discovery](adr/0005-use-a-backward-compatible-update-discovery-contract.md)
 - [Data export format and import semantics](decisions/0001-data-export-format-and-import-semantics.md)
-- [Rebuild LiftLog as a native logbook](decisions/0002-rebuild-liftlog-as-a-native-logbook.md)
 
 ## Domain
 
-- [Product spec](product-spec.md)
 - [Glossary](glossary.md)
 
 ## Engineering rules

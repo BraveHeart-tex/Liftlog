@@ -4,56 +4,61 @@
 
 ## Platform
 
-android
+adaptive
 
 ## Users
 
-LiftLog is built for one kind of lifter: self-directed and experienced, training hypertrophy and strength on repeated workouts with occasional spontaneous ones. They need no demos, videos, instructions or coaching. They use LiftLog mid-workout, one-handed, between sets, with little attention to spare.
+LiftLog is for self-directed gym-goers focused on hypertrophy and strength. They use it during active training sessions and need to record their work with minimal interruption, little attention, and comfortable thumb-first interactions so they can stay focused on lifting.
 
 ## Product Purpose
 
-LiftLog is a native logbook. It opens to today's page, already filled with last time's sets, so repeating last time costs one tap per set and progressing costs one edit. It remembers everything (sets, rest durations, supersets, templates) and decides nothing. Progress reads like a logbook column: dense dated rows with one trend line for the shape over months.
+LiftLog makes workout logging fast and frictionless without requiring an account, an internet connection, or a cloud service. It helps lifters record workouts as they happen, track progressive overload, and review their training history while keeping their data on their device.
 
-Success means the lifter records a whole workout without thinking about the app, and every past workout is there when they want it.
+Success means a user can move through an active workout quickly and confidently while still benefiting from capable training tools and useful progress history.
 
 ## Positioning
 
-Not a coach, not a program, not an analytics dashboard. LiftLog keeps a paper logbook's directness and adds what paper cannot do: reuse its own data, time rest when asked and feel like a first-party native app. Local-first: no account, no network, the lifter's data stays theirs.
+LiftLog is a local-first, privacy-first workout tracker optimized for speed during real training sessions. It combines no-account, offline operation with capable features such as supersets, multiple exercise tracking types, timers, templates, and progress history, without allowing advanced features to obstruct the core logging flow.
 
 ## Operating Context
 
-- Used in the gym during active workouts, between sets, often one-handed and with the phone locked between uses.
-- The app opens to the logbook at today: a workout in progress, or a blank page to fill from a template or from scratch.
-- Rest timers and stopwatches run only when the lifter starts them; rest completion can notify in the background on Android.
-- All data lives in SQLite on the device; backups are portable JSON files.
+- Used primarily in the gym during active hypertrophy and strength workouts.
+- Interactions compete with rest periods and the physical demands of training, so they must require minimal attention and work comfortably one-handed.
+- Users can start, resume, and complete workouts; log exercise sets; organize supersets; use rest timers; save workout templates; and review calendar and exercise history.
+- Users can search a built-in exercise library, create custom exercises, and track progress across recorded workouts.
+- On Android, LiftLog can count live steps and sync step history through Health Connect.
+- User data is stored locally on the device through SQLite.
 
 ## Capabilities and Constraints
 
-- Target direction and MVP scope: [docs/product-spec.md](docs/product-spec.md). Decisions and rationale: [decision 0002](docs/decisions/0002-rebuild-liftlog-as-a-native-logbook.md). The current app predates both and is being rebuilt.
-- Fully usable offline; no account, cloud service or network for core operation.
-- Android first; the code stays cross-platform but iOS is not tested for the MVP.
-- Workout interactions must stay instant, including transitions and animations.
-- The app never acts on the lifter's behalf: it prepares data and provides tools.
+- One shared React Native and Expo codebase serves iOS and Android while adapting naturally to each platform's conventions.
+- The app must remain fully usable offline.
+- No account, cloud service, or network connection may be required for core operation.
+- Workout interactions must remain highly responsive, including screen transitions and animations.
+- Implementation must prioritize smooth motion, minimal unnecessary rendering, and high runtime performance.
+- Native-feeling behavior and focused execution take priority over adding more features.
+- Advanced capabilities must remain subordinate to the primary job of logging a workout quickly.
+- Current workout capabilities include sets with weight and repetitions, supersets, multiple exercise tracking types, rest timers, workout templates, progressive-overload feedback, exercise history, and custom exercises.
 
 ## Brand Commitments
 
 - Product name: LiftLog.
-- Product character: direct, private, quiet, capable and refined. It should feel like a first-party native app, never a website.
-- Own visual identity: not Material Design, not a copy of iOS. Apple's first-party apps and Human Interface Guidelines are the reference for visual style, motion and interaction rules; Android system behavior (back gesture, edge-to-edge, notifications, permissions) follows Android.
-- App icon and splash assets live in `assets/images/`.
+- Product character: direct, focused, private, capable, and native-feeling.
+- Existing app icon and splash assets live in `assets/images/`.
+- Simplicity must not come at the cost of capable workout tracking, and capability must not introduce unnecessary complexity.
 
 ## Evidence on Hand
 
-- The owner is the only user; decisions come from their training and the 2026-12-09 product rediscovery.
-- `src/` holds the current app, which predates the product spec.
-- `assets/sounds/` holds the current rest timer and stopwatch sounds.
-- No testimonials, adoption figures, benchmarks or pricing claims exist; do not fabricate them.
+- `README.md` documents the product promise, feature set, local-only architecture, and current screenshots.
+- `src/app/` and `src/features/` contain the implemented workout, exercise, history, progress, settings, and Android step-tracking flows.
+- `assets/images/` contains the current app icon, Android adaptive icon layers, and splash icon.
+- `assets/sounds/` contains shipped rest-timer and stopwatch feedback sounds.
+- No testimonials, customer claims, benchmarks, pricing claims, or public adoption evidence were established during initialization; future work must not fabricate them.
 
 ## Product Principles
 
-1. The user is in control: the app prepares data and provides tools; it never acts on its own.
-2. No hand-holding: no instruction, coaching or prescription.
-3. Same as last time costs almost nothing: copy forward; decisions carry, results don't.
-4. Native and refined: first-party feel, never web-like.
-5. Small rule sets: a model that needs growing special cases is the wrong model.
-6. Local-first: offline, no account, portable data.
+1. Keep the lifter focused on lifting, not operating the app.
+2. Make the common workout action immediate; keep advanced tools available but out of the way.
+3. Preserve user ownership through local, offline, no-account operation.
+4. Favor native behavior, responsiveness, and reliability over feature quantity.
+5. Adapt to iOS and Android conventions without splitting LiftLog into separate products.
