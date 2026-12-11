@@ -7,6 +7,7 @@ import { LoadingState } from '@/src/components/ui/loading-state';
 import { Screen } from '@/src/components/ui/screen';
 import { showSnackbar } from '@/src/components/ui/snackbar';
 import { Text } from '@/src/components/ui/text';
+import { getExerciseRowSubtitle } from '@/src/features/exercises/exercise-display.utils';
 import { ActiveWorkoutEditHeader } from '@/src/features/workouts/shared/components/active-workout-edit-header';
 import { ActiveWorkoutExercisePickerSheet } from '@/src/features/workouts/exercise-selection/components/active-workout-exercise-picker-sheet';
 import { CreateCustomExerciseSheet } from '@/src/features/workouts/exercise-selection/components/create-custom-exercise-sheet';
@@ -574,6 +575,9 @@ function WorkoutTemplateDetailLoaded({
                     const exercise = exerciseById.get(
                       templateExercise.exerciseId
                     );
+                    const exerciseSubtitle = exercise
+                      ? getExerciseRowSubtitle(exercise)
+                      : undefined;
                     const exerciseIndex =
                       templateExerciseIndexById.get(templateExercise.id) ?? 0;
 
@@ -603,13 +607,15 @@ function WorkoutTemplateDetailLoaded({
                               <Text variant="bodyMedium" numberOfLines={1}>
                                 {exercise?.name ?? 'Unknown exercise'}
                               </Text>
-                              <Text
-                                variant="caption"
-                                tone="muted"
-                                className="mt-1"
-                              >
-                                {exercise?.equipment ?? 'Exercise'}
-                              </Text>
+                              {exerciseSubtitle ? (
+                                <Text
+                                  variant="caption"
+                                  tone="muted"
+                                  className="mt-1"
+                                >
+                                  {exerciseSubtitle}
+                                </Text>
+                              ) : null}
                             </View>
                           </View>
                         )}

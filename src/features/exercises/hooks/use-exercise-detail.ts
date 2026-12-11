@@ -25,7 +25,6 @@ import {
 } from '@/src/features/progress/tracking.domain';
 import { useSettings } from '@/src/features/settings/hooks/use-settings';
 import { useLiveWithFallback } from '@/src/lib/db/use-live-with-fallback.hook';
-import { parseMuscleList } from '@/src/features/exercises/muscle.utils';
 import { useMemo } from 'react';
 
 function getBestSetId(sets: Set[], trackingType: TrackingType) {
@@ -262,16 +261,6 @@ export function useExerciseDetail(exerciseId: string | undefined) {
     [fullHistory, topSetPerformances]
   );
 
-  const primaryMuscles = useMemo(
-    () => parseMuscleList(exercise?.primaryMuscles ?? '[]'),
-    [exercise?.primaryMuscles]
-  );
-
-  const secondaryMuscles = useMemo(
-    () => parseMuscleList(exercise?.secondaryMuscles ?? '[]'),
-    [exercise?.secondaryMuscles]
-  );
-
   return {
     exercise,
     exerciseUsageCount: exerciseUsageResult.data[0]?.totalUsageCount ?? 0,
@@ -281,8 +270,6 @@ export function useExerciseDetail(exerciseId: string | undefined) {
     progressPoints,
     personalRecordsSummary,
     topSetPerformances,
-    primaryMuscles,
-    secondaryMuscles,
     weightUnit,
     trackingType,
     isLoading: Boolean(exerciseId) && !exercise && !exerciseResult.isLive,

@@ -22,11 +22,7 @@ import {
   type ExerciseListSectionHeaderItem
 } from '@/src/features/exercises/exercise-display.utils';
 import type { ExerciseListItem } from '@/src/features/exercises/exercise.repository';
-import { EquipmentPickerSheet } from '@/src/features/workouts/exercise-selection/components/equipment-picker-sheet';
-import type {
-  ExercisePickerEquipmentFilter,
-  ExercisePickerPrimaryFilter
-} from '@/src/features/workouts/exercise-selection/components/exercise-picker-filter.types';
+import type { ExercisePickerPrimaryFilter } from '@/src/features/workouts/exercise-selection/components/exercise-picker-filter.types';
 import { ExercisePickerFilters } from '@/src/features/workouts/exercise-selection/components/exercise-picker-filters';
 import { ExercisePickerRow } from '@/src/features/workouts/exercise-selection/components/exercise-picker-row';
 import { matchesExercisePickerFilters } from '@/src/features/workouts/exercise-selection/exercise-picker-filter.utils';
@@ -201,9 +197,6 @@ const ExercisePickerSheetContent = memo(function ExercisePickerSheetContent({
   const [committedQuery, setCommittedQuery] = useState('');
   const [selectedFilter, setSelectedFilter] =
     useState<ExercisePickerPrimaryFilter>('all');
-  const [selectedEquipment, setSelectedEquipment] =
-    useState<ExercisePickerEquipmentFilter>(null);
-  const [isEquipmentSheetOpen, setIsEquipmentSheetOpen] = useState(false);
   const [pendingExercises, setPendingExercises] = useState<ExerciseListItem[]>(
     []
   );
@@ -225,8 +218,6 @@ const ExercisePickerSheetContent = memo(function ExercisePickerSheetContent({
       latestQueryRef.current = '';
       setCommittedQuery('');
       setSelectedFilter('all');
-      setSelectedEquipment(null);
-      setIsEquipmentSheetOpen(false);
       setPendingExercises([]);
     }
   }, [isOpen]);
@@ -251,7 +242,6 @@ const ExercisePickerSheetContent = memo(function ExercisePickerSheetContent({
         matchesExercisePickerFilters(
           exercise,
           selectedFilter,
-          selectedEquipment,
           recentExerciseIdSet
         ) &&
         matchesExerciseSearch(exercise, normalizedQuery)
@@ -271,7 +261,6 @@ const ExercisePickerSheetContent = memo(function ExercisePickerSheetContent({
     committedQuery,
     exercises,
     recentExerciseIds,
-    selectedEquipment,
     selectedExerciseIds,
     selectedFilter
   ]);
@@ -287,7 +276,6 @@ const ExercisePickerSheetContent = memo(function ExercisePickerSheetContent({
         matchesExercisePickerFilters(
           exercise,
           selectedFilter,
-          selectedEquipment,
           recentExerciseIdSet
         ) &&
         matchesExerciseSearch(exercise, normalizedQuery)
@@ -296,7 +284,6 @@ const ExercisePickerSheetContent = memo(function ExercisePickerSheetContent({
     committedQuery,
     exercises,
     recentExerciseIds,
-    selectedEquipment,
     selectedExerciseIds,
     selectedFilter
   ]);
@@ -493,31 +480,11 @@ const ExercisePickerSheetContent = memo(function ExercisePickerSheetContent({
         <ExercisePickerFilters
           selectedFilter={selectedFilter}
           setSelectedFilter={filter => {
-            if (
-              filter !== 'all' &&
-              filter !== 'recent' &&
-              filter !== 'custom'
-            ) {
-              return;
-            }
-
             Keyboard.dismiss();
             setSelectedFilter(filter);
           }}
-          selectedEquipment={selectedEquipment}
-          onOpenEquipmentSheet={() => {
-            Keyboard.dismiss();
-            setIsEquipmentSheetOpen(true);
-          }}
         />
       </View>
-
-      <EquipmentPickerSheet
-        isOpen={isEquipmentSheetOpen}
-        selectedEquipment={selectedEquipment}
-        onClose={() => setIsEquipmentSheetOpen(false)}
-        onSelectEquipment={setSelectedEquipment}
-      />
 
       {isLoading ? (
         <View className="flex-1 px-4">

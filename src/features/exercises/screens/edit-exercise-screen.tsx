@@ -4,7 +4,6 @@ import { LoadingState } from '@/src/components/ui/loading-state';
 import { Screen } from '@/src/components/ui/screen';
 import { Text } from '@/src/components/ui/text';
 import { ExerciseMetadataForm } from '@/src/features/exercises/components/exercise-metadata-form';
-import type { ExerciseCategory } from '@/src/features/exercises/exercise.constants';
 import { useCustomExerciseEdit } from '@/src/features/exercises/hooks/use-custom-exercise-edit';
 import { useExerciseActions } from '@/src/features/exercises/hooks/use-exercise-actions';
 import {
@@ -18,18 +17,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, View, type ScrollView } from 'react-native';
 
 export function EditExerciseScreen({ exerciseId }: { exerciseId?: string }) {
-  const { exercise, primaryMuscles, secondaryMuscles, isLoading } =
-    useCustomExerciseEdit(exerciseId);
+  const { exercise, isLoading } = useCustomExerciseEdit(exerciseId);
   const { updateCustomExerciseDetails } = useExerciseActions();
   const scrollRef = useRef<ScrollView>(null);
-  const [equipment, setEquipment] = useState<ExerciseCategory | null>(null);
   const [trackingType, setTrackingType] = useState<TrackingType>('weight_reps');
-  const [selectedPrimaryMuscles, setSelectedPrimaryMuscles] = useState<
-    string[]
-  >([]);
-  const [selectedSecondaryMuscles, setSelectedSecondaryMuscles] = useState<
-    string[]
-  >([]);
   const [saveError, setSaveError] = useState<string | undefined>();
   const [isSaving, setIsSaving] = useState(false);
 
@@ -38,50 +29,12 @@ export function EditExerciseScreen({ exerciseId }: { exerciseId?: string }) {
       return;
     }
 
-    setEquipment((exercise.equipment ?? null) as ExerciseCategory | null);
     setTrackingType(resolveTrackingType(exercise.trackingType));
-    setSelectedPrimaryMuscles(primaryMuscles);
-    setSelectedSecondaryMuscles(secondaryMuscles);
     setSaveError(undefined);
-  }, [exercise, primaryMuscles, secondaryMuscles]);
-
-  const handleEquipmentChange = (nextEquipment: ExerciseCategory | null) => {
-    setEquipment(nextEquipment);
-    setSaveError(undefined);
-  };
+  }, [exercise]);
 
   const handleTrackingTypeChange = (nextTrackingType: TrackingType) => {
     setTrackingType(nextTrackingType);
-    setSaveError(undefined);
-  };
-
-  const togglePrimaryMuscle = (muscle: string) => {
-    setSelectedPrimaryMuscles(current => {
-      if (current.includes(muscle)) {
-        return current.filter(selectedMuscle => selectedMuscle !== muscle);
-      }
-
-      setSelectedSecondaryMuscles(existing =>
-        existing.filter(selectedMuscle => selectedMuscle !== muscle)
-      );
-
-      return [...current, muscle];
-    });
-    setSaveError(undefined);
-  };
-
-  const toggleSecondaryMuscle = (muscle: string) => {
-    setSelectedSecondaryMuscles(current => {
-      if (current.includes(muscle)) {
-        return current.filter(selectedMuscle => selectedMuscle !== muscle);
-      }
-
-      setSelectedPrimaryMuscles(existing =>
-        existing.filter(selectedMuscle => selectedMuscle !== muscle)
-      );
-
-      return [...current, muscle];
-    });
     setSaveError(undefined);
   };
 
@@ -96,10 +49,7 @@ export function EditExerciseScreen({ exerciseId }: { exerciseId?: string }) {
 
     try {
       const updatedExercise = updateCustomExerciseDetails(exercise.id, {
-        equipment,
-        trackingType,
-        primaryMuscles: selectedPrimaryMuscles,
-        secondaryMuscles: selectedSecondaryMuscles
+        trackingType
       });
 
       if (!updatedExercise) {
@@ -201,14 +151,8 @@ export function EditExerciseScreen({ exerciseId }: { exerciseId?: string }) {
 
         <View className="mt-6">
           <ExerciseMetadataForm
-            equipment={equipment}
             trackingType={trackingType}
-            selectedPrimaryMuscles={selectedPrimaryMuscles}
-            selectedSecondaryMuscles={selectedSecondaryMuscles}
-            setEquipment={handleEquipmentChange}
             setTrackingType={handleTrackingTypeChange}
-            togglePrimaryMuscle={togglePrimaryMuscle}
-            toggleSecondaryMuscle={toggleSecondaryMuscle}
           />
           {saveError ? (
             <Text variant="caption" tone="danger" className="mt-4">

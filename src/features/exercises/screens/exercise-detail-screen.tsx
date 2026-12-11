@@ -12,11 +12,9 @@ import { ExerciseProgressChart } from '@/src/features/exercises/components/exerc
 import { ExerciseNameConflictError } from '@/src/features/exercises/exercise.repository';
 import { useExerciseActions } from '@/src/features/exercises/hooks/use-exercise-actions';
 import { useExerciseDetail } from '@/src/features/exercises/hooks/use-exercise-detail';
-import { formatMuscleList } from '@/src/features/exercises/muscle.utils';
 import { formatScoreMetricLabel } from '@/src/features/progress/tracking.domain';
 import { formatWorkoutDate } from '@/src/lib/utils/date.utils';
 import { triggerHapticWarning } from '@/src/lib/haptics/haptics';
-import { toTitleCase } from '@/src/lib/utils/string.utils';
 import { Stack, router } from 'expo-router';
 import { EllipsisIcon } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
@@ -67,8 +65,6 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId?: string }) {
     progressPoints,
     personalRecordsSummary,
     topSetPerformances,
-    primaryMuscles,
-    secondaryMuscles,
     weightUnit,
     trackingType,
     isLoading,
@@ -248,9 +244,6 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId?: string }) {
 
       <View>
         <Text variant="h2">{exercise.name}</Text>
-        <Text variant="small" tone="muted" className="mt-1">
-          {toTitleCase(exercise.equipment ?? '')}
-        </Text>
       </View>
 
       <ExerciseProgressChart
@@ -396,34 +389,6 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId?: string }) {
             ))}
           </View>
         )}
-      </View>
-
-      <View className="mt-6 pt-6">
-        <View className="mb-3">
-          <Text variant="h3">Muscle groups</Text>
-        </View>
-
-        <View className="border-border border-t">
-          <View className="border-border min-h-[52px] flex-row items-center gap-3 border-b">
-            <Text variant="small" tone="muted" className="w-[88px]">
-              Primary
-            </Text>
-            <Text variant="body" className="min-w-0 flex-1 leading-5">
-              {formatMuscleList(primaryMuscles)}
-            </Text>
-          </View>
-
-          {secondaryMuscles.length > 0 ? (
-            <View className="border-border min-h-[52px] flex-row items-center gap-3 border-b">
-              <Text variant="small" tone="muted" className="w-[88px]">
-                Secondary
-              </Text>
-              <Text variant="body" className="min-w-0 flex-1 leading-5">
-                {formatMuscleList(secondaryMuscles)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
       </View>
 
       {isActionsOpen ? (

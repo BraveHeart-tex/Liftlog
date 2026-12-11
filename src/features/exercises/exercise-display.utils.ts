@@ -1,4 +1,3 @@
-import { CATEGORY_FILTERS } from '@/src/features/exercises/exercise.constants';
 import type { ExerciseListItem } from '@/src/features/exercises/exercise.repository';
 
 export interface ExerciseListSectionHeaderItem {
@@ -15,16 +14,6 @@ export interface ExerciseListRowItem {
 export type ExerciseListDataItem =
   | ExerciseListSectionHeaderItem
   | ExerciseListRowItem;
-
-const categoryLabelByValue = new Map<string, string>(
-  CATEGORY_FILTERS.map(category => [category.value, category.label])
-);
-
-function getExerciseCategoryLabel(equipment: ExerciseListItem['equipment']) {
-  return equipment === null
-    ? ''
-    : (categoryLabelByValue.get(equipment) ?? equipment);
-}
 
 export function buildAlphabetizedExerciseListItems(
   exercises: ExerciseListItem[]
@@ -58,14 +47,9 @@ export function matchesExerciseSearch(
     return true;
   }
 
-  const searchableValues = [
-    exercise.name,
-    exercise.equipment ?? '',
-    getExerciseCategoryLabel(exercise.equipment),
-    ...(exercise.isCustom === 1 ? ['custom'] : [])
-  ];
+  return exercise.name.toLocaleLowerCase().includes(normalizedQuery);
+}
 
-  return searchableValues.some(value =>
-    value.toLocaleLowerCase().includes(normalizedQuery)
-  );
+export function getExerciseRowSubtitle(exercise: ExerciseListItem) {
+  return exercise.isCustom === 1 ? 'Custom' : undefined;
 }

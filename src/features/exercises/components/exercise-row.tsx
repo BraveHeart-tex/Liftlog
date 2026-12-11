@@ -7,7 +7,7 @@ import { View, type AccessibilityState } from 'react-native';
 
 interface ExerciseRowProps {
   exercise: ExerciseListItem;
-  subtitle: string;
+  subtitle?: string;
   onPress: (exercise: ExerciseListItem) => void;
   disabled?: boolean;
   accessibilityState?: AccessibilityState;
@@ -40,9 +40,11 @@ export function ExerciseRow({
         <Text variant="bodyMedium" className={titleClassName}>
           {exercise.name}
         </Text>
-        <Text variant="small" tone="muted" className="mt-0.5">
-          {subtitle}
-        </Text>
+        {subtitle ? (
+          <Text variant="small" tone="muted" className="mt-0.5">
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
 
       {rightAccessory}

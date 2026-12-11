@@ -192,22 +192,17 @@ test('performance contract: custom exercise renames take one statement and detai
   nodeClient.resetPreparedStatementCount();
   assert.equal(
     updateCustomExerciseDetails(db, 'custom-exercise', {
-      equipment: 'arms',
-      trackingType: 'reps',
-      primaryMuscles: ['biceps'],
-      secondaryMuscles: []
+      trackingType: 'reps'
     })?.equipment,
-    'arms'
+    'other',
+    'editing details keeps existing equipment'
   );
   assert.equal(nodeClient.getPreparedStatementCount(), 2);
 
   nodeClient.resetPreparedStatementCount();
   assert.equal(
     updateCustomExerciseDetails(db, 'custom-exercise', {
-      equipment: 'cardio',
-      trackingType: 'duration',
-      primaryMuscles: [],
-      secondaryMuscles: []
+      trackingType: 'duration'
     })?.trackingType,
     'duration'
   );
@@ -419,10 +414,7 @@ test('tracking-type update rolls back when personal-record rebuild fails', async
   assert.throws(
     () =>
       updateCustomExerciseDetails(db, 'exercise-1', {
-        equipment: 'cardio',
-        trackingType: 'duration',
-        primaryMuscles: [],
-        secondaryMuscles: []
+        trackingType: 'duration'
       }),
     /unexpected personal record rebuild/
   );

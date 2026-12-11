@@ -2,17 +2,8 @@ import { StyledGestureScrollView } from '@/src/components/styled/scroll-view';
 import { ChoiceChip } from '@/src/components/ui/chip';
 import type { IconComponent } from '@/src/components/ui/icon';
 import { Icon } from '@/src/components/ui/icon';
-import { Text } from '@/src/components/ui/text';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
-import {
-  CATEGORY_FILTERS,
-  type ExerciseCategory
-} from '@/src/features/exercises/exercise.constants';
-import type {
-  ExercisePickerEquipmentFilter,
-  ExercisePickerPrimaryFilter
-} from '@/src/features/workouts/exercise-selection/components/exercise-picker-filter.types';
-import { ChevronDownIcon, ListFilterIcon } from 'lucide-react-native';
+import type { ExercisePickerPrimaryFilter } from '@/src/features/workouts/exercise-selection/components/exercise-picker-filter.types';
 import {
   useCallback,
   useEffect,
@@ -22,7 +13,7 @@ import {
 } from 'react';
 import { View } from 'react-native';
 
-type ExercisePickerFilter = ExercisePickerPrimaryFilter | ExerciseCategory;
+type ExercisePickerFilter = ExercisePickerPrimaryFilter;
 
 interface ExercisePickerFilterOption {
   label: string;
@@ -33,24 +24,11 @@ interface ExercisePickerFilterOption {
 interface ExercisePickerFiltersProps {
   selectedFilter: ExercisePickerFilter;
   setSelectedFilter: (filter: ExercisePickerFilter) => void;
-  selectedEquipment?: ExercisePickerEquipmentFilter;
-  onOpenEquipmentSheet?: () => void;
 }
-
-type CategoryOption = Extract<
-  (typeof CATEGORY_FILTERS)[number],
-  { readonly value: ExerciseCategory }
->;
-
-const CATEGORY_OPTIONS = CATEGORY_FILTERS.filter(
-  (category): category is CategoryOption => category.value !== 'all'
-);
 
 export function ExercisePickerFilters({
   selectedFilter,
-  setSelectedFilter,
-  selectedEquipment,
-  onOpenEquipmentSheet
+  setSelectedFilter
 }: ExercisePickerFiltersProps) {
   const reduceMotion = useReducedMotion();
   const filterScrollRef =
@@ -65,11 +43,6 @@ export function ExercisePickerFilters({
     { label: 'Recent', value: 'recent' },
     { label: 'Custom', value: 'custom' }
   ];
-  const isEquipmentSheetMode = onOpenEquipmentSheet !== undefined;
-  const hasSelectedEquipment = selectedEquipment != null;
-  const equipmentLabel =
-    CATEGORY_FILTERS.find(category => category.value === selectedEquipment)
-      ?.label ?? 'Equipment';
 
   const renderFilter = (filter: ExercisePickerFilterOption) => {
     const isSelected = filter.value === selectedFilter;
@@ -156,44 +129,6 @@ export function ExercisePickerFilters({
       }}
     >
       {leadingFilters.map(renderFilter)}
-      {isEquipmentSheetMode ? (
-        <ChoiceChip
-          selected={hasSelectedEquipment}
-          onPress={onOpenEquipmentSheet}
-          className={
-            hasSelectedEquipment
-              ? 'border-primary-subtle-border bg-primary-subtle'
-              : undefined
-          }
-          leftIcon={
-            <Icon
-              as={ListFilterIcon}
-              size="sm"
-              tone={hasSelectedEquipment ? 'primary' : 'mutedForeground'}
-            />
-          }
-        >
-          <Text
-            variant="small"
-            weight="medium"
-            tone="inherit"
-            className={
-              hasSelectedEquipment
-                ? 'text-primary-text'
-                : 'text-muted-foreground'
-            }
-          >
-            {equipmentLabel}
-          </Text>
-          <Icon
-            as={ChevronDownIcon}
-            size="sm"
-            tone={hasSelectedEquipment ? 'primary' : 'mutedForeground'}
-          />
-        </ChoiceChip>
-      ) : (
-        CATEGORY_OPTIONS.map(renderFilter)
-      )}
     </StyledGestureScrollView>
   );
 }

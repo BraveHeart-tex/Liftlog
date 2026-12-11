@@ -2,8 +2,8 @@ import { Button } from '@/src/components/ui/button';
 import { Icon } from '@/src/components/ui/icon';
 import { ReorderableHandle } from '@/src/components/ui/reorderable-list';
 import { Text } from '@/src/components/ui/text';
+import { getExerciseRowSubtitle } from '@/src/features/exercises/exercise-display.utils';
 import type { ExerciseListItem } from '@/src/features/exercises/exercise.repository';
-import { getCategoryLabel } from '@/src/features/workouts/shared/workout-components.utils';
 import { cn } from '@/src/lib/utils/cn.utils';
 import { iconSizes } from '@/src/theme/sizes';
 import { GripIcon, TrashIcon } from 'lucide-react-native';
@@ -24,12 +24,7 @@ export function NewTemplateExerciseRow({
   onDelete,
   shouldShowDragHandle = false
 }: NewTemplateExerciseRowProps) {
-  const subtitle =
-    exercise === undefined
-      ? 'Exercise'
-      : exercise.isCustom === 1
-        ? 'Custom'
-        : getCategoryLabel(exercise.equipment ?? '');
+  const subtitle = exercise ? getExerciseRowSubtitle(exercise) : undefined;
 
   return (
     <View
@@ -43,9 +38,11 @@ export function NewTemplateExerciseRow({
         <Text variant="bodyMedium" numberOfLines={1}>
           {exercise?.name ?? 'Unknown exercise'}
         </Text>
-        <Text variant="small" tone="muted" className="mt-0.5">
-          {subtitle}
-        </Text>
+        {subtitle ? (
+          <Text variant="small" tone="muted" className="mt-0.5">
+            {subtitle}
+          </Text>
+        ) : null}
       </View>
 
       <View className="shrink-0 flex-row items-center gap-1">

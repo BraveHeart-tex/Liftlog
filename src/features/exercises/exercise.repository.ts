@@ -27,10 +27,7 @@ const exerciseListFields = {
 export type ExerciseListItem = InferColumnsDataTypes<typeof exerciseListFields>;
 
 interface CustomExerciseDetailsUpdate {
-  equipment: Exercise['equipment'];
   trackingType: Exercise['trackingType'];
-  primaryMuscles: string[];
-  secondaryMuscles: string[];
 }
 
 export class ExerciseNameConflictError extends Error {
@@ -229,12 +226,7 @@ export function updateCustomExerciseDetails(
 
         const updatedExercise = tx
           .update(exercises)
-          .set({
-            equipment: details.equipment,
-            trackingType: details.trackingType,
-            primaryMuscles: JSON.stringify(details.primaryMuscles),
-            secondaryMuscles: JSON.stringify(details.secondaryMuscles)
-          })
+          .set({ trackingType: details.trackingType })
           .where(and(eq(exercises.id, id), eq(exercises.isCustom, 1)))
           .returning()
           .get();

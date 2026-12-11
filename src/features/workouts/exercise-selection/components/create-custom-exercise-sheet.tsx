@@ -89,16 +89,10 @@ const CreateCustomExerciseSheetContent = memo(
     const [errorScrollRequestId, setErrorScrollRequestId] = useState(0);
     const {
       name,
-      equipment,
       trackingType,
-      selectedPrimaryMuscles,
-      selectedSecondaryMuscles,
       nameError,
       setName,
-      setEquipment,
       setTrackingType,
-      togglePrimaryMuscle,
-      toggleSecondaryMuscle,
       submit,
       reset
     } = useCustomExerciseForm({ initialName, reservedNames });
@@ -144,20 +138,14 @@ const CreateCustomExerciseSheetContent = memo(
           <ExerciseMetadataForm
             inputVariant="bottom-sheet"
             name={name}
-            equipment={equipment}
             trackingType={trackingType}
-            selectedPrimaryMuscles={selectedPrimaryMuscles}
-            selectedSecondaryMuscles={selectedSecondaryMuscles}
             nameError={nameError}
             errorScrollRequestId={errorScrollRequestId}
             onScrollToError={y =>
               scrollRef.current?.scrollTo({ y, animated: !reduceMotion })
             }
             setName={setName}
-            setEquipment={setEquipment}
             setTrackingType={setTrackingType}
-            togglePrimaryMuscle={togglePrimaryMuscle}
-            toggleSecondaryMuscle={toggleSecondaryMuscle}
           />
         </StyledBottomSheetScrollView>
 

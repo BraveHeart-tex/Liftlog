@@ -24,16 +24,3 @@ export const MUSCLE_GROUP = {
   upperChest: 'upper chest',
   upperTraps: 'upper traps'
 } as const;
-
-export const CATEGORY_FILTERS = [
-  { label: 'All', value: 'all' },
-  { label: 'Barbell', value: 'barbell' },
-  { label: 'Dumbbell', value: 'dumbbell' },
-  { label: 'Machine', value: 'machine' },
-  { label: 'Cable', value: 'cable' },
-  { label: 'Bodyweight', value: 'bodyweight' }
-] as const;
-
-type BaseCategoryFilter = (typeof CATEGORY_FILTERS)[number]['value'];
-
-export type ExerciseCategory = Exclude<BaseCategoryFilter, 'all'>;

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { matchesExercisePickerFilters } from '@/src/features/workouts/exercise-selection/exercise-picker-filter.utils';
 import { exerciseListItem } from '@/tests/support/factories';
 
-test('combines primary and equipment filters', () => {
+test('matches only on the primary filter, ignoring equipment', () => {
   const barbell = exerciseListItem({ id: 'barbell', equipment: 'barbell' });
   const customDumbbell = exerciseListItem({
     id: 'custom-dumbbell',
@@ -11,43 +11,21 @@ test('combines primary and equipment filters', () => {
   });
   const recentIds = new Set(['barbell']);
 
+  assert.equal(matchesExercisePickerFilters(barbell, 'all', recentIds), true);
   assert.equal(
-    matchesExercisePickerFilters(barbell, 'recent', 'barbell', recentIds),
+    matchesExercisePickerFilters(barbell, 'recent', recentIds),
     true
   );
   assert.equal(
-    matchesExercisePickerFilters(barbell, 'recent', 'dumbbell', recentIds),
+    matchesExercisePickerFilters(barbell, 'custom', recentIds),
     false
   );
   assert.equal(
-    matchesExercisePickerFilters(
-      customDumbbell,
-      'custom',
-      'dumbbell',
-      recentIds
-    ),
-    true
-  );
-});
-
-test('null equipment leaves the primary filter unchanged', () => {
-  const exercise = exerciseListItem({ id: 'barbell', equipment: 'barbell' });
-
-  assert.equal(
-    matchesExercisePickerFilters(exercise, 'all', null, new Set()),
-    true
-  );
-  assert.equal(
-    matchesExercisePickerFilters(exercise, 'recent', null, new Set()),
+    matchesExercisePickerFilters(customDumbbell, 'recent', recentIds),
     false
   );
-});
-
-test('normalizes equipment values before matching', () => {
-  const exercise = exerciseListItem({ id: 'barbell', equipment: ' BarBell ' });
-
   assert.equal(
-    matchesExercisePickerFilters(exercise, 'all', 'barbell', new Set()),
+    matchesExercisePickerFilters(customDumbbell, 'custom', recentIds),
     true
   );
 });
