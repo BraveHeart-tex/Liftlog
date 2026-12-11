@@ -3,7 +3,6 @@ import {
   getThemePreference,
   setThemePreference
 } from '@/src/theme/theme-preference';
-import { captureException, startSpan } from '@sentry/react-native';
 import { getInfoAsync } from 'expo-file-system';
 import { getPermissionsAsync } from 'expo-notifications';
 
@@ -22,11 +21,6 @@ test('native modules load and answer one call each', async () => {
   await expect(getPermissionsAsync()).resolves.toEqual(
     expect.objectContaining({ status: expect.any(String) })
   );
-
-  expect(startSpan({ name: 'compat probe' }, () => 'span result')).toBe(
-    'span result'
-  );
-  expect(() => captureException(new Error('compat probe'))).not.toThrow();
 });
 
 // Catches Health Connect coming back into the Android config after its removal.

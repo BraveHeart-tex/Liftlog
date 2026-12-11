@@ -4,37 +4,11 @@ import { DrizzleStudio } from '@/src/providers/drizzle-studio';
 import { useAppTheme } from '@/src/theme/app-theme-provider';
 import { bootstrapThemeColorScheme } from '@/src/theme/bootstrap-theme';
 import { appFontAssets, appFonts } from '@/src/theme/fonts';
-import {
-  expoRouterIntegration,
-  init as initSentry,
-  reactNativeTracingIntegration,
-  wrap as wrapWithSentry
-} from '@sentry/react-native';
-
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { hideAsync, preventAutoHideAsync } from 'expo-splash-screen';
 import { useCallback, useEffect, useState } from 'react';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
-
-initSentry({
-  dsn: 'https://1bdaf14c00267e50ae9ecee83e794a69@o4507100890726400.ingest.de.sentry.io/4511688205467728',
-  environment: __DEV__ ? 'development' : 'production',
-  sendDefaultPii: false,
-  enableLogs: false,
-  tracesSampleRate: 1,
-  enableAppStartTracking: true,
-  enableNativeFramesTracking: true,
-  enableStallTracking: true,
-  enableUserInteractionTracing: true,
-  integrations: [
-    expoRouterIntegration({
-      enableTimeToInitialDisplay: true
-    }),
-    reactNativeTracingIntegration()
-  ],
-  spotlight: __DEV__
-});
 
 bootstrapThemeColorScheme();
 void preventAutoHideAsync();
@@ -207,4 +181,4 @@ function RootLayout() {
   );
 }
 
-export default wrapWithSentry(RootLayout);
+export default RootLayout;

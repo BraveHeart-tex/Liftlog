@@ -38,7 +38,7 @@ input_hashes=$(sha256sum app.json package.json pnpm-lock.yaml)
 
 time_phase install pnpm install --frozen-lockfile --store-dir "$STORES/pnpm"
 node -e '
-  for (const name of ["expo", "react-native", "@sentry/react-native"]) {
+  for (const name of ["expo", "react-native"]) {
     console.log(name, require(`${name}/package.json`).version);
   }
 ' > "$PROFILE_DIR/js-tools.txt"

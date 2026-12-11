@@ -5,10 +5,6 @@ import {
   createRestTimerCoordinator,
   type RestTimerAppState
 } from '@/src/features/rest-timer/rest-timer.coordinator';
-import {
-  createRestTimerDiagnostic,
-  type RestTimerDiagnosticEnvironment
-} from '@/src/features/rest-timer/rest-timer-diagnostics';
 import { getExactAlarmAccess } from '@/src/features/rest-timer/rest-timer-exact-alarm';
 import { createLatestRestTimerNotificationAccessReconciler } from '@/src/features/rest-timer/rest-timer-notification-access';
 import {
@@ -29,7 +25,6 @@ import {
 } from '@/src/lib/haptics/haptics';
 import { useAudioPlayer } from 'expo-audio';
 import { ImpactFeedbackStyle } from 'expo-haptics';
-import { captureException } from '@sentry/react-native';
 import {
   type PropsWithChildren,
   useCallback,
@@ -97,12 +92,6 @@ export function RestTimerHost({ children }: PropsWithChildren) {
   const completionSoundOperationGenerationRef = useRef(0);
   const isAudioHostMountedRef = useRef(false);
   const playerRef = useRef(player);
-  const diagnosticEnvironmentRef = useRef<RestTimerDiagnosticEnvironment>({
-    platform: Platform.OS === 'android' ? 'android' : 'ios',
-    appState: currentAppState(),
-    permission: 'unknown',
-    exactAlarm: 'unknown'
-  });
 
   const clearCompletionHapticTimeouts = useCallback(() => {
     completionHapticTimeoutsRef.current.forEach(clearTimeout);
@@ -277,18 +266,10 @@ export function RestTimerHost({ children }: PropsWithChildren) {
           }
         },
         onError: (error, operation) => {
-          const reason =
-            operation === 'persist' || operation === 'restore'
-              ? 'persistence_failure'
-              : 'native_failure';
-          captureException(error, {
-            level: 'error',
-            extra: createRestTimerDiagnostic(operation, reason, {
-              ...diagnosticEnvironmentRef.current,
-              appState: currentAppState()
-            })
-          });
-          console.error(`Failed to ${operation} rest timer side effects`);
+          console.error(
+            `Failed to ${operation} rest timer side effects`,
+            error
+          );
         }
       }),
     [
@@ -321,11 +302,6 @@ export function RestTimerHost({ children }: PropsWithChildren) {
           }
         },
         access => {
-          diagnosticEnvironmentRef.current = {
-            platform: 'android',
-            appState: currentAppState(),
-            ...access
-          };
           coordinator.reconcileNotificationAccess(access);
         }
       ),

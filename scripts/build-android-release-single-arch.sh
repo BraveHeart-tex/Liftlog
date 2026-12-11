@@ -50,11 +50,6 @@ if [[ ! -x "$EXPO_BIN" ]]; then
   exit 1
 fi
 
-if [[ -z "${SENTRY_AUTH_TOKEN:-}" ]]; then
-  echo "SENTRY_AUTH_TOKEN is not set" >&2
-  exit 1
-fi
-
 required_signing_variables=(
   LIFTLOG_ANDROID_KEYSTORE_PATH
   LIFTLOG_ANDROID_KEY_ALIAS

@@ -166,14 +166,13 @@ test('Android release profiling runs without production credentials or publicati
       '  contents: read'
     ]);
     assert.doesNotMatch(source, /^ +(?:environment|secrets):/m);
-    assert.doesNotMatch(source, /\bsecrets\.|gh release |SENTRY_AUTH_TOKEN/);
+    assert.doesNotMatch(source, /\bsecrets\.|gh release /);
   }
 
   assert.match(workflow, /^  workflow_dispatch:/m);
-  assert.match(buildWorkflow, /^  SENTRY_DISABLE_AUTO_UPLOAD: 'true'$/m);
   assert.match(buildWorkflow, /bash scripts\/android-profile\/build\.sh/);
   assert.match(buildScript, /keytool -genkeypair/);
-  assert.doesNotMatch(buildScript, /gh release |SENTRY_AUTH_TOKEN|sentry-cli/);
+  assert.doesNotMatch(buildScript, /gh release /);
 });
 
 test('only trusted main CI can save Gradle caches', () => {
@@ -210,8 +209,7 @@ test('only trusted main CI can save Gradle caches', () => {
   assert.match(probe, /^on:\n {2}workflow_dispatch:\n\n/m);
   assert.doesNotMatch(probe, /^ +[\w-]+: +write$/m);
   assert.doesNotMatch(probe, /^ +(?:environment|secrets):/m);
-  assert.doesNotMatch(probe, /\bsecrets\.|gh release |SENTRY_AUTH_TOKEN/);
-  assert.match(probe, /^ {2}SENTRY_DISABLE_AUTO_UPLOAD: 'true'$/m);
+  assert.doesNotMatch(probe, /\bsecrets\.|gh release /);
 });
 
 test('source config declares a positive Android version code', () => {
@@ -490,8 +488,6 @@ test('release command does not invoke desktop UI in CI', () => {
   );
   chmodSync(osascriptPath, 0o755);
 
-  delete environment.SENTRY_AUTH_TOKEN;
-
   for (const name of signingEnvironmentVariables) {
     delete environment[name];
   }
@@ -508,7 +504,7 @@ test('release command does not invoke desktop UI in CI', () => {
 
   try {
     assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /SENTRY_AUTH_TOKEN is not set/);
+    assert.match(result.stderr, /LIFTLOG_ANDROID_KEYSTORE_PATH is not set/);
     assert.throws(() => readFileSync(desktopUiMarker));
   } finally {
     rmSync(temporaryDirectory, { recursive: true, force: true });
@@ -516,10 +512,7 @@ test('release command does not invoke desktop UI in CI', () => {
 });
 
 test('release command fails before prebuild without signing credentials', () => {
-  const environment: NodeJS.ProcessEnv = {
-    ...process.env,
-    SENTRY_AUTH_TOKEN: 'configured-for-test'
-  };
+  const environment: NodeJS.ProcessEnv = { ...process.env };
 
   for (const name of signingEnvironmentVariables) {
     delete environment[name];
@@ -533,6 +526,63 @@ test('release command fails before prebuild without signing credentials', () => 
 
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /LIFTLOG_ANDROID_KEYSTORE_PATH is not set/);
+});
+
+// Catches the release build requiring a credential beyond release signing again,
+// such as a crash-reporting upload token.
+test('release command needs only signing credentials from the environment', () => {
+  const temporaryDirectory = mkdtempSync(
+    join(tmpdir(), 'liftlog-release-credentials-')
+  );
+  const keystorePath = join(temporaryDirectory, 'release.jks');
+
+  writeFileSync(keystorePath, '');
+
+  // The unsupported architecture stops the script after every credential check
+  // and before prebuild.
+  const result = spawnSync(buildScriptPath, ['x86_64'], {
+    cwd: projectRoot,
+    env: {
+      PATH: process.env.PATH ?? '',
+      HOME: process.env.HOME ?? '',
+      CI: 'true',
+      NODE_ENV: 'test',
+      LIFTLOG_ANDROID_KEYSTORE_PATH: keystorePath,
+      LIFTLOG_ANDROID_KEY_ALIAS: 'release',
+      LIFTLOG_ANDROID_STORE_PASSWORD: 'store-password',
+      LIFTLOG_ANDROID_KEY_PASSWORD: 'key-password'
+    },
+    encoding: 'utf8'
+  });
+
+  try {
+    assert.notEqual(result.status, 0);
+    assert.equal(
+      result.stderr.trim(),
+      'LiftLog release APKs support only arm64-v8a'
+    );
+  } finally {
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
+});
+
+// Catches the release workflow passing a secret beyond signing to the build step.
+test('release workflow passes the build only signing secrets', () => {
+  const workflow = readFileSync(
+    join(projectRoot, '.github/workflows/release-android.yml'),
+    'utf8'
+  );
+  const buildStep = workflow
+    .split(/^ *- (?=name:|uses:)/m)
+    .find(step => step.startsWith('name: Build, verify, stage, and publish'));
+
+  assert.ok(buildStep);
+  assert.deepEqual(buildStep.match(/^ {10}[A-Z_]+(?=:)/gm), [
+    '          GH_TOKEN',
+    '          LIFTLOG_ANDROID_KEY_ALIAS',
+    '          LIFTLOG_ANDROID_STORE_PASSWORD',
+    '          LIFTLOG_ANDROID_KEY_PASSWORD'
+  ]);
 });
 
 test('APK verifier accepts current and legacy apksigner certificate output', () => {

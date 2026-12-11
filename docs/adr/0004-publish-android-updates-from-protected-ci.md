@@ -27,9 +27,8 @@ that key or publish an update.
 - Run the build on a pinned Ubuntu image with JDK 17. Clean-prebuild Android and
   build only the ARM64 release artifact. Keep desktop notifications and macOS file
   opening outside the headless CI build path.
-- Store the encoded release JKS, passwords, alias, and least-privilege Sentry token
-  as environment secrets. Decode the JKS only into temporary runner storage,
-  restrict its permissions, never print secret-backed values, and delete it in an
+- Store the encoded release JKS, passwords and alias as environment secrets.
+  Decode the JKS only into temporary runner storage, restrict its permissions, never print secret-backed values, and delete it in an
   unconditional cleanup step.
 - Before publication, inspect the APK package, ARM64 architecture, version name,
   version code, and signing certificate; compare its version code with the maximum

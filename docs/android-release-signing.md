@@ -10,7 +10,6 @@ The build reads these secret environment variables:
 - `LIFTLOG_ANDROID_KEY_ALIAS`
 - `LIFTLOG_ANDROID_STORE_PASSWORD`
 - `LIFTLOG_ANDROID_KEY_PASSWORD`
-- `SENTRY_AUTH_TOKEN`
 
 Keep the JKS and real values outside the repository. `.gitignore` rejects JKS and keystore files as a secondary guard. A release task stops before compilation when credentials are missing or the keystore path is not a file. Debug tasks do not require these values.
 
@@ -53,7 +52,7 @@ The job summary reports end-to-end and Gradle timings, cache transfer costs,
 task dependency critical paths, and resource observations. Each sample
 artifact contains its input diff, Gradle and GC evidence where instrumented,
 and APK verifier output. The workflow verifies the APK using a disposable
-certificate and disables Sentry uploads. To compare one setting with stock
+certificate. To compare one setting with stock
 under the same instrumentation, choose `metaspace` for a 1 GiB Metaspace cap
 or `workers` for half the runner's logical processors.
 
@@ -74,7 +73,7 @@ on `main` to seed, then push a `gradle-cache-probe-<n>` tag at the same commit
 and dispatch it on that tag. The tag is outside the `v*.*.*` release trigger.
 The seed jobs save Actions caches only when `github.ref` is `refs/heads/main`.
 The probe restores them from the default-branch scope, using a disposable
-signing identity with Sentry uploads disabled. It compares cold, dependency-only
+signing identity. It compares cold, dependency-only
 and dependency-plus-output samples for identical, JS-only, version and
 native-dependency inputs, plus deliberate misses and the Kotlin preflight. Every
 sample uses a fresh pnpm store and Metro cache.
@@ -85,7 +84,7 @@ files:
 - dependencies: `wrapper/dists`, `caches/modules-2` and `caches/8.14.3/transforms`
 - task outputs: `caches/build-cache-1`
 
-The archives exclude signing, Sentry and credential state, `gradle.properties`,
+The archives exclude signing and credential state, `gradle.properties`,
 init scripts, daemon and journal state, final APKs, the generated Android
 project and its configuration cache. Keys combine runner OS and architecture,
 JDK, NDK, build-tools and a hash of `pnpm-lock.yaml`, `patches/`, `plugins/` and

@@ -2,13 +2,6 @@
   "name": "liftlog",
   "main": "expo-router/entry",
   "version": "1.0.24",
-  "expo": {
-    "install": {
-      "exclude": [
-        "@sentry/react-native"
-      ]
-    }
-  },
   "scripts": {
     "android:clean": "pnpm run prebuild:clean && pnpm run android:device",
     "android:release:single-arch": "dotenvx run -f .env.local -- scripts/build-android-release-single-arch.sh",
@@ -49,7 +42,6 @@
     "@gorhom/bottom-sheet": "5.2.8",
     "@react-navigation/bottom-tabs": "^7.4.0",
     "@react-navigation/native": "^7.1.8",
-    "@sentry/react-native": "^8.27.0",
     "@shopify/flash-list": "2.0.2",
     "@shopify/react-native-skia": "2.2.12",
     "class-variance-authority": "0.7.1",

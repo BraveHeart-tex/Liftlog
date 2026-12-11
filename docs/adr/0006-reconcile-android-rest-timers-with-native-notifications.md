@@ -51,6 +51,6 @@ project, so native rest timer notification delivery remains outside its scope.
   supported there until physical-device validation becomes available.
 - Permission refusal and exact-alarm refusal do not prevent timers or foreground
   feedback from working.
-- Notification and persistence failures require sanitized diagnostics and explicit
-  race-condition coverage, plus physical-device validation that JavaScript tests
-  cannot provide.
+- Notification and persistence failures are logged to the console and require
+  explicit race-condition coverage, plus physical-device validation that JavaScript
+  tests cannot provide.

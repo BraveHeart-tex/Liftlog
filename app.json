@@ -82,14 +82,6 @@
           }
         }
       ],
-      [
-        "@sentry/react-native/expo",
-        {
-          "url": "https://sentry.io/",
-          "project": "liftlog",
-          "organization": "krc-94"
-        }
-      ],
       "expo-asset",
       "./plugins/with-android-notifications-proguard",
       "./plugins/with-android-release-signing"

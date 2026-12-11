@@ -137,7 +137,6 @@ jobs:
           LIFTLOG_ANDROID_KEY_ALIAS: ${{ secrets.LIFTLOG_ANDROID_KEY_ALIAS }}
           LIFTLOG_ANDROID_STORE_PASSWORD: ${{ secrets.LIFTLOG_ANDROID_STORE_PASSWORD }}
           LIFTLOG_ANDROID_KEY_PASSWORD: ${{ secrets.LIFTLOG_ANDROID_KEY_PASSWORD }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           set -euo pipefail
           apk="android/app/build/outputs/apk/release/app-release.apk"

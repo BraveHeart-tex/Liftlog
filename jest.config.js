@@ -1,6 +1,5 @@
 // Shared mocks for native modules jest-expo does not mock by default.
 const moduleNameMapper = {
-  '^@sentry/react-native$': '<rootDir>/tests/mocks/sentry-react-native.ts',
   '^expo-notifications$': '<rootDir>/tests/mocks/expo-notifications.ts',
   '^react-native-nitro-modules$':
     '<rootDir>/tests/mocks/react-native-nitro-modules.ts'

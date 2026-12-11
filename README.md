@@ -33,7 +33,6 @@ LiftLog is a local-first workout tracker for iOS and Android. It is designed for
 - NativeWind 5 and Tailwind CSS 4
 - Expo SQLite and Drizzle ORM
 - Gorhom Bottom Sheet, Reanimated, Skia, and Victory Native
-- Sentry for production diagnostics
 
 ## Requirements
 
