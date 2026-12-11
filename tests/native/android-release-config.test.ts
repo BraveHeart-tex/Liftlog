@@ -71,9 +71,7 @@ const generatedPermissionAllowlist = [
   'android.permission.INTERNET',
   'android.permission.REQUEST_INSTALL_PACKAGES',
   'android.permission.SCHEDULE_EXACT_ALARM',
-  'android.permission.VIBRATE',
-  'android.permission.health.READ_HEALTH_DATA_HISTORY',
-  'android.permission.health.READ_STEPS'
+  'android.permission.VIBRATE'
 ];
 
 function requestedPermissions(manifest: string): string[] {

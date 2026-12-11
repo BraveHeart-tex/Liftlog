@@ -13,8 +13,8 @@ iOS and Android devices.
 The primary store is a live SQLite database configured with WAL journaling.
 Copying only the database file can miss WAL state, and restoring a physical
 database couples compatibility to SQLite and Drizzle migration history. Durable
-preferences also span SQLite and MMKV, while personal records and Health Connect
-step rows have different ownership from workout history.
+preferences also span SQLite and MMKV, while personal records have different
+ownership from workout history.
 
 ## Decision
 
@@ -48,9 +48,10 @@ migration index. A newer app migrates supported older backup versions in memory
 before validation. Version 1 backups remain importable and migrate with Android
 rest timer notifications disabled. Version 1 and 2 backups migrate with every
 workout unlinked from its workout template. Version 1 to 3 backups migrate with
-the effort rating dropped from every set and the muscles and equipment dropped
-from every exercise, and with every "Reps and time" exercise imported as
-"Reps". An older app rejects an unsupported newer version without changing local state.
+the effort rating dropped from every set, the muscles and equipment dropped
+from every exercise, every "Reps and time" exercise imported as "Reps", and the
+`healthConnectStepsEnabled` and `stepGoal` settings ignored. An older app rejects
+an unsupported newer version without changing local state.
 
 The `data` object contains:
 
@@ -65,8 +66,7 @@ The `data` object contains:
 
 The backup excludes:
 
-- Health Connect step cache and sync markers. Health Connect remains the
-  authority and eligible data is resynced after import.
+- Step settings an older app version stored. They stay in SQLite, unread.
 - Expired historical drafts already eligible for normal cleanup.
 - Personal records. They are derived from imported completed sets and rebuilt.
 - Seed markers, update check/dismissal metadata, and other operational metadata.
@@ -113,7 +113,7 @@ replaces the previous one after the candidate import has passed validation.
 
 User-owned SQLite state is replaced in one repository-owned transaction. The
 transaction preserves operational `app_meta` rows, replaces allowlisted user
-preferences, clears excluded caches, inserts data in dependency order, rebuilds
+preferences, inserts data in dependency order, rebuilds
 personal records, and checks foreign-key integrity. Inserts and personal-record
 rebuild statements stay within Android SQLite's 999-variable limit. Foreign-key
 checks are deferred within the transaction so a Workout can reference a source

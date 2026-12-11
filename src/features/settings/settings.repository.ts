@@ -1,11 +1,6 @@
 import type { DrizzleDb } from '@/src/db/client';
 import { appMeta } from '@/src/db/schema';
 import {
-  MAX_STEP_GOAL,
-  MIN_STEP_GOAL
-} from '@/src/features/steps/steps.constants';
-import { isValidStepGoal } from '@/src/features/steps/steps.validation';
-import {
   MAX_REST_TIMER_SECONDS,
   MIN_REST_TIMER_SECONDS
 } from '@/src/features/rest-timer/rest-timer.constants';
@@ -30,18 +25,13 @@ export const SETTINGS_KEYS = {
   weightUnit: 'settings.weight_unit',
   restTimerDuration: 'settings.rest_timer',
   restTimerPresets: 'settings.rest_timer_presets',
-  restTimerNotificationsEnabled: 'settings.rest_timer_notifications_enabled',
-  healthConnectStepsEnabled: 'settings.health_connect_steps_enabled',
-  stepGoal: 'settings.step_goal',
-  stepsLastSyncAt: 'settings.steps_last_sync_at'
+  restTimerNotificationsEnabled: 'settings.rest_timer_notifications_enabled'
 } as const;
 
 export const SETTINGS_DEFAULTS = {
   weightUnit: 'kg' as WeightUnit,
   restTimerDuration: 90,
-  restTimerNotificationsEnabled: false,
-  healthConnectStepsEnabled: false,
-  stepGoal: 10000
+  restTimerNotificationsEnabled: false
 };
 
 interface Settings {
@@ -49,8 +39,6 @@ interface Settings {
   restTimerDuration: number;
   restTimerPresets: RestTimerPreset[];
   restTimerNotificationsEnabled: boolean;
-  healthConnectStepsEnabled: boolean;
-  stepGoal: number;
 }
 
 type SettingsRow = Pick<typeof appMeta.$inferSelect, 'key' | 'value'>;
@@ -59,9 +47,7 @@ const SETTINGS_QUERY_KEYS = [
   SETTINGS_KEYS.weightUnit,
   SETTINGS_KEYS.restTimerDuration,
   SETTINGS_KEYS.restTimerPresets,
-  SETTINGS_KEYS.restTimerNotificationsEnabled,
-  SETTINGS_KEYS.healthConnectStepsEnabled,
-  SETTINGS_KEYS.stepGoal
+  SETTINGS_KEYS.restTimerNotificationsEnabled
 ];
 
 function readSetting(db: DrizzleDb, key: string): string | undefined {
@@ -276,16 +262,6 @@ function parseBooleanSetting(value: string | undefined): boolean {
   return value === 'true';
 }
 
-function parseStepGoal(value: string | undefined): number {
-  if (!value) {
-    return SETTINGS_DEFAULTS.stepGoal;
-  }
-
-  const parsed = parseInt(value, 10);
-
-  return isValidStepGoal(parsed) ? parsed : SETTINGS_DEFAULTS.stepGoal;
-}
-
 export function mapSettingsRows(rows: SettingsRow[]): Settings {
   const valuesByKey = new Map(rows.map(row => [row.key, row.value]));
 
@@ -302,11 +278,7 @@ export function mapSettingsRows(rows: SettingsRow[]): Settings {
     ),
     restTimerNotificationsEnabled: parseBooleanSetting(
       valuesByKey.get(SETTINGS_KEYS.restTimerNotificationsEnabled)
-    ),
-    healthConnectStepsEnabled: parseBooleanSetting(
-      valuesByKey.get(SETTINGS_KEYS.healthConnectStepsEnabled)
-    ),
-    stepGoal: parseStepGoal(valuesByKey.get(SETTINGS_KEYS.stepGoal))
+    )
   };
 }
 
@@ -318,21 +290,6 @@ export function getSettingsSnapshot(db: DrizzleDb): Settings {
       access: 'read'
     },
     () => mapSettingsRows(getSettingsQuery(db).all())
-  );
-}
-
-export function setHealthConnectStepsEnabled(
-  db: DrizzleDb,
-  isEnabled: boolean
-): void {
-  withDatabaseSpan(
-    {
-      operation: 'settings.setHealthConnectStepsEnabled',
-      feature: 'settings',
-      access: 'write'
-    },
-    () =>
-      setSetting(db, SETTINGS_KEYS.healthConnectStepsEnabled, String(isEnabled))
   );
 }
 
@@ -352,24 +309,5 @@ export function setRestTimerNotificationsEnabled(
         SETTINGS_KEYS.restTimerNotificationsEnabled,
         String(isEnabled)
       )
-  );
-}
-
-export function setStepGoal(db: DrizzleDb, goal: number): void {
-  withDatabaseSpan(
-    {
-      operation: 'settings.setStepGoal',
-      feature: 'settings',
-      access: 'write'
-    },
-    () => {
-      if (!isValidStepGoal(goal)) {
-        throw new RangeError(
-          `Step goal must be between ${MIN_STEP_GOAL} and ${MAX_STEP_GOAL}.`
-        );
-      }
-
-      setSetting(db, SETTINGS_KEYS.stepGoal, String(goal));
-    }
   );
 }

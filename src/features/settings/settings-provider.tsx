@@ -5,10 +5,8 @@ import {
   getSettingsQuery,
   getSettingsSnapshot,
   mapSettingsRows,
-  setHealthConnectStepsEnabled as setHealthConnectStepsEnabledRepo,
   setRestTimerDuration as setRestTimerDurationRepo,
   setRestTimerNotificationsEnabled as setRestTimerNotificationsEnabledRepo,
-  setStepGoal as setStepGoalRepo,
   setWeightUnit as setWeightUnitRepo,
   updateRestTimerPreset as updateRestTimerPresetRepo,
   type RestTimerPreset,
@@ -31,16 +29,12 @@ interface SettingsContextValue {
   restTimerPresets: RestTimerPreset[];
   restTimerNotificationsEnabled: boolean;
   formattedRestTimerDuration: string;
-  healthConnectStepsEnabled: boolean;
-  stepGoal: number;
   setWeightUnit: (unit: WeightUnit) => void;
   setRestTimerDuration: (seconds: number) => void;
   setRestTimerNotificationsEnabled: (isEnabled: boolean) => void;
   addRestTimerPreset: (preset: Omit<RestTimerPreset, 'id'>) => void;
   updateRestTimerPreset: (preset: RestTimerPreset) => void;
   deleteRestTimerPreset: (id: string) => boolean;
-  setHealthConnectStepsEnabled: (isEnabled: boolean) => void;
-  setStepGoal: (goal: number) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | null>(null);
@@ -100,20 +94,6 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     [db]
   );
 
-  const setHealthConnectStepsEnabled = useCallback(
-    (isEnabled: boolean) => {
-      setHealthConnectStepsEnabledRepo(db, isEnabled);
-    },
-    [db]
-  );
-
-  const setStepGoal = useCallback(
-    (goal: number) => {
-      setStepGoalRepo(db, goal);
-    },
-    [db]
-  );
-
   const formattedRestTimerDuration = useMemo(() => {
     if (!settings.restTimerDuration) {
       return '';
@@ -138,18 +118,14 @@ export function SettingsProvider({ children }: PropsWithChildren) {
       setRestTimerNotificationsEnabled,
       addRestTimerPreset,
       updateRestTimerPreset,
-      deleteRestTimerPreset,
-      setHealthConnectStepsEnabled,
-      setStepGoal
+      deleteRestTimerPreset
     }),
     [
       addRestTimerPreset,
       deleteRestTimerPreset,
       formattedRestTimerDuration,
-      setHealthConnectStepsEnabled,
       setRestTimerDuration,
       setRestTimerNotificationsEnabled,
-      setStepGoal,
       settings,
       setWeightUnit,
       updateRestTimerPreset

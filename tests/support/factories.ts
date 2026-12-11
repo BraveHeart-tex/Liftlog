@@ -1,7 +1,6 @@
 import type { DrizzleDb } from '@/src/db/client';
 import {
   exercises,
-  type NewHealthStepDay,
   type Set as WorkoutSet,
   type Workout,
   workoutExercises,
@@ -9,7 +8,7 @@ import {
 } from '@/src/db/schema';
 import type { ExerciseListItem } from '@/src/features/exercises/exercise.repository';
 import type {
-  BackupSettingsV2,
+  BackupSettingsV3,
   LiftLogBackupV4
 } from '@/src/features/backup/backup.types';
 import { createCompletedSet } from '@/src/features/workouts/set-entry/set-entry.repository';
@@ -61,21 +60,11 @@ export function createTrackedSet(
   });
 }
 
-export function createStepDay(index: number): NewHealthStepDay {
-  return {
-    dateKey: `day-${index.toString().padStart(3, '0')}`,
-    steps: index * 100,
-    startAt: index * 1_000,
-    endAt: index * 1_000 + 999,
-    syncedAt: 10_000 + index
-  };
-}
-
-/** An empty, valid v3 Backup envelope; overrides replace data tables and settings. */
+/** An empty, valid v4 Backup envelope; overrides replace data tables and settings. */
 export function createBackup(
   overrides: {
     data?: Partial<Omit<LiftLogBackupV4['data'], 'settings'>>;
-    settings?: Partial<BackupSettingsV2>;
+    settings?: Partial<BackupSettingsV3>;
   } = {}
 ): LiftLogBackupV4 {
   return {
@@ -97,8 +86,6 @@ export function createBackup(
         restTimerDuration: 90,
         restTimerPresets: [],
         restTimerNotificationsEnabled: false,
-        healthConnectStepsEnabled: false,
-        stepGoal: 10000,
         ...overrides.settings
       }
     }

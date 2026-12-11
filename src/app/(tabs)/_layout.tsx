@@ -219,8 +219,7 @@ export default function TabLayout() {
   const pathname = usePathname();
   const shouldHideTabBar =
     pathname.startsWith('/workout/active') ||
-    pathname.startsWith('/workout/exercise/') ||
-    pathname.startsWith('/log/steps');
+    pathname.startsWith('/workout/exercise/');
 
   return (
     <Tabs

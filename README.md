@@ -13,7 +13,7 @@ LiftLog is a local-first workout tracker for iOS and Android. It is designed for
 - Search the built-in exercise library and manage custom exercises
 - Export, import, preview, and undo JSON backup restores
 - Choose light, dark, or system theme and kilograms or pounds
-- On Android, sync daily steps from Health Connect and install signed updates from GitHub Releases
+- On Android, install signed updates from GitHub Releases
 
 ## Screenshots
 
@@ -65,7 +65,7 @@ To start Metro separately for an existing development build:
 pnpm start
 ```
 
-Health Connect, exact-alarm handling, and in-app updates are Android-specific. Core workout tracking and backup features work on both supported platforms.
+Exact-alarm handling and in-app updates are Android-specific. Core workout tracking and backup features work on both supported platforms.
 
 ## Quality checks
 
@@ -86,7 +86,7 @@ src/
   app/          Expo Router routes
   components/   Shared UI primitives and styled native wrappers
   db/           SQLite schema, startup migrations, and seed data
-  features/     Workouts, exercises, progress, rest timers, steps, backups, updates, and settings
+  features/     Workouts, exercises, progress, rest timers, backups, updates, and settings
   lib/          Cross-feature utilities and platform services
   providers/    App-level database, theme, error, and runtime providers
   theme/        Theme tokens, fonts, and preferences

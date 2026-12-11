@@ -93,7 +93,7 @@ test('rereads only when a change event names a table the query uses', async () =
   expect(result.current.data).toEqual([]);
 
   insertProbe('a');
-  await emitChange('health_step_days');
+  await emitChange('workouts');
 
   expect(result.current.data).toEqual([]);
 

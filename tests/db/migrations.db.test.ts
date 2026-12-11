@@ -344,3 +344,42 @@ test('reps-and-time exercises become reps without their personal records', async
     [{ id: 'record-2', trackingType: 'weight_reps' }]
   );
 });
+
+// Catches the step cache drop taking workouts or stored settings with it.
+test('upgrading drops cached step rows and keeps workouts', async () => {
+  const nodeClient = createTestDatabase();
+  const sqliteClient = nodeClient as unknown as SQLiteDatabase;
+  const db = createDrizzleDb(sqliteClient);
+
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(18))
+  );
+  nodeClient.execSync(`
+    INSERT INTO workouts (id, name, status, started_at, date_key)
+    VALUES ('workout-1', 'Push', 'completed', 1, '2026-09-05');
+    INSERT INTO health_step_days (date_key, steps, start_at, end_at, synced_at)
+    VALUES ('2026-09-05', 4000, 1, 2, 3);
+    INSERT INTO app_meta (key, value)
+    VALUES ('settings.step_goal', '15000');
+  `);
+
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations())
+  );
+
+  assert.deepEqual(
+    nodeClient.getAllSync(
+      "SELECT name FROM sqlite_master WHERE name LIKE 'health_step_days%'"
+    ),
+    []
+  );
+  assert.deepEqual(nodeClient.getAllSync('SELECT id, name FROM workouts'), [
+    { id: 'workout-1', name: 'Push' }
+  ]);
+  assert.deepEqual(
+    nodeClient.getAllSync(
+      "SELECT value FROM app_meta WHERE key = 'settings.step_goal'"
+    ),
+    [{ value: '15000' }]
+  );
+});

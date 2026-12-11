@@ -26,7 +26,6 @@ LiftLog is a local-first, privacy-first workout tracker optimized for speed duri
 - Interactions compete with rest periods and the physical demands of training, so they must require minimal attention and work comfortably one-handed.
 - Users can start, resume, and complete workouts; log exercise sets; organize supersets; use rest timers; save workout templates; and review calendar and exercise history.
 - Users can search a built-in exercise library, create custom exercises, and track progress across recorded workouts.
-- On Android, LiftLog can count live steps and sync step history through Health Connect.
 - User data is stored locally on the device through SQLite.
 
 ## Capabilities and Constraints

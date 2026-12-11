@@ -1,7 +1,6 @@
 import {
   appMeta,
   exercises,
-  healthStepDays,
   personalRecords,
   workoutTemplateExercises,
   workoutTemplates
@@ -19,7 +18,6 @@ import {
 } from '@/tests/support/db';
 import {
   createBackup,
-  createStepDay,
   createTrackedSet,
   exerciseListItem,
   seedTrackedExercise,
@@ -51,6 +49,13 @@ test('a Backup snapshot exports user-owned data and settings in v2 order', async
     })
     .onConflictDoUpdate({ target: appMeta.key, set: { value: 'true' } })
     .run();
+  // Step settings an older app stored stay in app_meta but leave the Backup.
+  db.insert(appMeta)
+    .values([
+      { key: 'settings.health_connect_steps_enabled', value: 'true' },
+      { key: 'settings.step_goal', value: '15000' }
+    ])
+    .run();
 
   const snapshot = createBackupSnapshot(db, '1.0.0', 'dark', createdAt);
 
@@ -74,7 +79,13 @@ test('a Backup snapshot exports user-owned data and settings in v2 order', async
   ]);
   expect(snapshot.data.sets.map(row => row.id)).toEqual(['set-1']);
   expect(snapshot.data.sets[0]).not.toHaveProperty('rpe');
-  expect(snapshot.data.settings.restTimerNotificationsEnabled).toBe(true);
+  expect(snapshot.schemaVersion).toBe(4);
+  expect(snapshot.data.settings).toEqual({
+    weightUnit: 'kg',
+    restTimerDuration: 90,
+    restTimerPresets: [],
+    restTimerNotificationsEnabled: true
+  });
   expect(snapshot.data.themePreference).toBe('dark');
 });
 
@@ -94,7 +105,6 @@ test('replace-all restores a Backup snapshot into another database', async () =>
       trackingType: 'reps'
     })
     .run();
-  target.db.insert(healthStepDays).values(createStepDay(1)).run();
 
   replaceBackupData(target.db, {
     ...backup,
@@ -117,7 +127,6 @@ test('replace-all restores a Backup snapshot into another database', async () =>
     ...backup.data,
     settings: { ...backup.data.settings, restTimerNotificationsEnabled: true }
   });
-  expect(target.db.select().from(healthStepDays).all()).toEqual([]);
 });
 
 test('an invalid v2 preference is rejected before any data is replaced', async () => {
@@ -250,7 +259,7 @@ test('replace-all rebuilds personal records across the SQLite bind limit', async
   ]);
 });
 
-test('replace-all rolls back user-owned rows, settings, personal records and cached step days on a late failure', async () => {
+test('replace-all rolls back user-owned rows, settings and personal records on a late failure', async () => {
   const { db, nodeClient } = await createMigratedTestDatabase();
   seedTrackedExercise(db);
   createTrackedSet(db, 'set-1', 10, 0);
@@ -275,14 +284,11 @@ test('replace-all rolls back user-owned rows, settings, personal records and cac
     .values({ key: SETTINGS_KEYS.weightUnit, value: 'lb' })
     .onConflictDoUpdate({ target: appMeta.key, set: { value: 'lb' } })
     .run();
-  db.insert(healthStepDays).values(createStepDay(1)).run();
 
   const before = createBackupSnapshot(db, '1.0.0', 'system', createdAt);
   const metadataBefore = db.select().from(appMeta).orderBy(appMeta.key).all();
   const recordsBefore = db.select().from(personalRecords).all();
-  const stepDaysBefore = db.select().from(healthStepDays).all();
   expect(recordsBefore).toHaveLength(1);
-  expect(stepDaysBefore).toHaveLength(1);
 
   nodeClient.execSync(`
     CREATE TRIGGER reject_backup_settings
@@ -308,5 +314,4 @@ test('replace-all rolls back user-owned rows, settings, personal records and cac
     metadataBefore
   );
   expect(db.select().from(personalRecords).all()).toEqual(recordsBefore);
-  expect(db.select().from(healthStepDays).all()).toEqual(stepDaysBefore);
 });

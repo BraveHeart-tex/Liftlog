@@ -53,6 +53,40 @@ test('exports exercises without muscles or equipment', () => {
   ]);
 });
 
+// Catches a new Backup carrying step settings or the previous version number.
+test('writes version 4 backups without step settings', () => {
+  const written = JSON.parse(serializeBackup(backup));
+
+  assert.equal(written.schemaVersion, 4);
+  assert.deepEqual(Object.keys(written.data.settings).sort(), [
+    'restTimerDuration',
+    'restTimerNotificationsEnabled',
+    'restTimerPresets',
+    'weightUnit'
+  ]);
+});
+
+// Catches older backups failing to import, or their step settings surviving it.
+test('imports a version 3 backup carrying step settings', () => {
+  const versionThree = {
+    ...linkedBackup,
+    schemaVersion: 3,
+    data: {
+      ...linkedBackup.data,
+      settings: {
+        ...linkedBackup.data.settings,
+        healthConnectStepsEnabled: true,
+        stepGoal: 15000
+      }
+    }
+  };
+
+  const migrated = parseBackupJson(JSON.stringify(versionThree));
+
+  assert.equal(migrated.schemaVersion, 4);
+  assert.deepEqual(migrated.data, linkedBackup.data);
+});
+
 test('rejects unrelated and future envelopes', () => {
   assert.throws(
     () => parseBackupEnvelope({ ...backup, format: 'other' }),

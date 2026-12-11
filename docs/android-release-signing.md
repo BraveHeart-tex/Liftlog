@@ -57,10 +57,10 @@ certificate and disables Sentry uploads. To compare one setting with stock
 under the same instrumentation, choose `metaspace` for a 1 GiB Metaspace cap
 or `workers` for half the runner's logical processors.
 
-If the React Native Health Connect pin or its lockfile context changes, refresh the profiling
-fixture in `scripts/android-profile/native-input.patch` against a version with
-different Android source. The native sample verifies that
-`:react-native-health-connect:compileReleaseKotlin` executes.
+The native sample applies `scripts/android-profile/native-input.patch`, a Kotlin
+source edit in the `liftlog-exact-alarm` module, and verifies that
+`:liftlog-exact-alarm:compileReleaseKotlin` executes. Refresh the patch if that
+file changes.
 
 ## Gradle cache reuse
 

@@ -70,8 +70,8 @@ paths are excluded from the tooling tests workflow filter.
 Conventions for the levels above; read this and the nearest example before writing one.
 
 - **Path and suffix:** a test mirrors its source path under `tests/`
-  (`src/features/steps/steps.repository.ts` →
-  `tests/features/steps/steps.repository.db.test.ts`). Unit tests end in `.test.ts`,
+  (`src/features/backup/backup.repository.ts` →
+  `tests/features/backup/backup.repository.db.test.ts`). Unit tests end in `.test.ts`,
   component tests in `.test.tsx`, database integration tests in `.db.test.ts`; native
   and tooling tests are `tests/native/*.test.ts` and `tests/tooling/*.test.ts`.
   `tests/compat/<project>` holds library contract tests that no real test covers; each
@@ -113,7 +113,7 @@ Conventions for the levels above; read this and the nearest example before writi
 - **Examples:** unit
   [`superset.utils.test.ts`](../tests/features/workouts/shared/superset.utils.test.ts),
   real-SQLite
-  [`steps.repository.db.test.ts`](../tests/features/steps/steps.repository.db.test.ts),
+  [`backup.repository.db.test.ts`](../tests/features/backup/backup.repository.db.test.ts),
   harness
   [`rest-timer-coordinator.test.ts`](../tests/features/rest-timer/rest-timer-coordinator.test.ts),
   component
@@ -431,7 +431,6 @@ lease's app database with `pnpm run -s device:stack sql "<query>"`, for example
 | `workout/exercise/<workoutExerciseId>`           | Active workout exercise        | exercise of the active workout                           |
 | `workout/exercise/<workoutExerciseId>/history`   | Exercise history               | exercise of the active workout                           |
 | `log`                                            | Log calendar                   | -                                                        |
-| `log/steps`                                      | Steps                          | -                                                        |
 | `exercises`                                      | Exercises                      | -                                                        |
 | `exercises/new`                                  | New exercise                   | -                                                        |
 | `exercises/<exerciseId>`                         | Exercise details               | seeded exercise                                          |

@@ -155,6 +155,13 @@
       "when": 1796981747659,
       "tag": "0021_convert-reps-time-to-reps",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796982131376,
+      "tag": "0022_drop_health_step_days",
+      "breakpoints": true
     }
   ]
 }

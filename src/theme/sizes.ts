@@ -12,10 +12,6 @@ export type IconSize = keyof typeof iconSizes;
 export const nativeFontSizes = {
   tabLabel: 10,
   chartAxis: 10,
-  stepRadialValue: 50,
-  stepRadialValueCompact: 42,
-  stepRadialMeta: 14,
-  stepGoalInput: 48,
   restTimerInput: 20,
   restTimerPicker: 44,
   restTimerDisplay: 72

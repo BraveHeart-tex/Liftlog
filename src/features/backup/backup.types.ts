@@ -74,15 +74,10 @@ export type BackupWorkoutTemplateExerciseV1 = Pick<
   'id' | 'templateId' | 'exerciseId' | 'order' | 'supersetId'
 >;
 
-export interface BackupSettingsV1 {
+export interface BackupSettingsV3 {
   weightUnit: WeightUnit;
   restTimerDuration: number;
   restTimerPresets: RestTimerPreset[];
-  healthConnectStepsEnabled: boolean;
-  stepGoal: number;
-}
-
-export interface BackupSettingsV2 extends BackupSettingsV1 {
   restTimerNotificationsEnabled: boolean;
 }
 
@@ -98,7 +93,7 @@ export interface LiftLogBackupV4 {
     sets: BackupSetV4[];
     workoutTemplates: BackupWorkoutTemplateV1[];
     workoutTemplateExercises: BackupWorkoutTemplateExerciseV1[];
-    settings: BackupSettingsV2;
+    settings: BackupSettingsV3;
     themePreference: ThemePreference;
   };
 }

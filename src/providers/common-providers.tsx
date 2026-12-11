@@ -6,7 +6,6 @@ import { SnackbarHost } from '@/src/components/ui/snackbar';
 import { SettingsProvider } from '@/src/features/settings/settings-provider';
 import { UpdateProvider } from '@/src/features/app-updates/update-provider';
 import { UpdateAnnouncementHost } from '@/src/features/app-updates/update-announcement-host';
-import { StepsSyncHost } from '@/src/features/steps/components/steps-sync-host';
 import { RestTimerHost } from '@/src/features/rest-timer/components/rest-timer-host';
 import { AppThemeProvider } from '@/src/theme/app-theme-provider';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
@@ -47,7 +46,6 @@ export function CommonProviders({
                       {children}
                     </BottomSheetAccessibilityBoundary>
                     <UpdateAnnouncementHost />
-                    <StepsSyncHost />
                     <SnackbarHost />
                     <AlertDialogHost />
                   </BottomSheetModalProvider>

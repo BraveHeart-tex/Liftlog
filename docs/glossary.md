@@ -114,12 +114,8 @@ reporter. It does not guarantee delivery to the remote observability service.
 **User-owned data**:
 Portable state created or intentionally configured by the user, including
 training history, exercises, templates, active work, notes, and allowlisted
-preferences. Caches, derived rows, operational metadata, OS permissions, and
-runtime state are not user-owned backup data.
-
-**Cache data**:
-Locally stored data copied or derived from another authority and safe to rebuild
-or resync. Health Connect step rows are cache data and are excluded from backups.
+preferences. Derived rows, operational metadata, OS permissions, and runtime
+state are not user-owned backup data.
 
 **Derived data**:
 Data that can be deterministically rebuilt from authoritative user-owned data.

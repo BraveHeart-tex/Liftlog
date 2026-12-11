@@ -38,7 +38,7 @@ input_hashes=$(sha256sum app.json package.json pnpm-lock.yaml)
 
 time_phase install pnpm install --frozen-lockfile --store-dir "$STORES/pnpm"
 node -e '
-  for (const name of ["expo", "react-native", "react-native-health-connect", "@sentry/react-native"]) {
+  for (const name of ["expo", "react-native", "@sentry/react-native"]) {
     console.log(name, require(`${name}/package.json`).version);
   }
 ' > "$PROFILE_DIR/js-tools.txt"
@@ -136,7 +136,7 @@ done
 test "$gradle_status" -eq 0
 echo "dependency_downloads $(( $(dependency_files) - dependencies_before ))" >> "$timings"
 if [[ "$SCENARIO" == native ]]; then
-  grep -x '> Task :react-native-health-connect:compileReleaseKotlin' "$PROFILE_DIR/gradle.log"
+  grep -x '> Task :liftlog-exact-alarm:compileReleaseKotlin' "$PROFILE_DIR/gradle.log"
 fi
 apk="$PWD/app/build/outputs/apk/release/app-release.apk"
 time_phase verify bash "$identity/scripts/verify-android-release.sh" "$apk" |

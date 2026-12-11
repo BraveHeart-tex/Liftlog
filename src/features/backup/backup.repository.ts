@@ -3,7 +3,6 @@ import { parseBackupEnvelope } from '@/src/features/backup/backup.codec';
 import {
   appMeta,
   exercises,
-  healthStepDays,
   personalRecords,
   sets,
   workoutExercises,
@@ -131,7 +130,6 @@ export function replaceBackupData(
     tx.delete(workoutTemplates).run();
     tx.delete(workouts).run();
     tx.delete(exercises).run();
-    tx.delete(healthStepDays).run();
 
     // A source Workout can be in a later batch. SQLite checks deferred
     // references at commit and resets this setting when the transaction ends.
@@ -157,11 +155,6 @@ export function replaceBackupData(
         SETTINGS_KEYS.restTimerPresets,
         JSON.stringify(settings.restTimerPresets)
       ],
-      [
-        SETTINGS_KEYS.healthConnectStepsEnabled,
-        String(settings.healthConnectStepsEnabled)
-      ],
-      [SETTINGS_KEYS.stepGoal, String(settings.stepGoal)],
       [
         SETTINGS_KEYS.restTimerNotificationsEnabled,
         String(settings.restTimerNotificationsEnabled)

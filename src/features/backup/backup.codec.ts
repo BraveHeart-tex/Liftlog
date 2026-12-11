@@ -384,12 +384,8 @@ function validateBackupEnvelope(
     settings.restTimerDuration > 3600 ||
     !Array.isArray(settings.restTimerPresets) ||
     settings.restTimerPresets.length > MAX_REST_TIMER_PRESETS ||
-    typeof settings.healthConnectStepsEnabled !== 'boolean' ||
     (value.schemaVersion !== LEGACY_BACKUP_SCHEMA_VERSION &&
-      typeof settings.restTimerNotificationsEnabled !== 'boolean') ||
-    !Number.isInteger(settings.stepGoal) ||
-    (settings.stepGoal as number) < 1000 ||
-    (settings.stepGoal as number) > 50000
+      typeof settings.restTimerNotificationsEnabled !== 'boolean')
   ) {
     fail('invalid-backup');
   }
@@ -422,11 +418,15 @@ function migrateValidatedBackup(
   }
 
   const data = value.data as Record<string, unknown>;
-  const settings = data.settings as Record<string, unknown>;
+  const {
+    healthConnectStepsEnabled: _healthConnectStepsEnabled,
+    stepGoal: _stepGoal,
+    ...settings
+  } = data.settings as Record<string, unknown>;
 
-  // Older backups carry the dropped exercise muscles, equipment, effort rating
-  // and reps-and-time tracking type; backups before the template link keep
-  // their workouts unlinked.
+  // Older backups carry the dropped exercise muscles, equipment, effort rating,
+  // reps-and-time tracking type and step settings; backups before the template
+  // link keep their workouts unlinked.
   return {
     ...value,
     schemaVersion: BACKUP_SCHEMA_VERSION,

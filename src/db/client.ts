@@ -6,7 +6,6 @@ import type { SQLiteDatabase, SQLiteOpenOptions } from 'expo-sqlite';
 import {
   appMeta,
   exercises,
-  healthStepDays,
   personalRecords,
   sets,
   workoutExercises,
@@ -18,7 +17,6 @@ import {
 const schema = {
   appMeta,
   exercises,
-  healthStepDays,
   personalRecords,
   sets,
   workoutExercises,
