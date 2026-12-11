@@ -21,12 +21,13 @@ capabilities.
 - Keep `update.json` compatible with v1 clients while any may remain installed. A
   future breaking contract uses a separately named manifest and retains a valid v1
   manifest through the transition.
-- Capture unexpected updater failures with a stable error code, lifecycle stage,
-  Android API level, manifest schema, and HTTP status class.
-- Do not report expected Later, Cancel, permission refusal, or ordinary foreground
+- Log unexpected update attempt and reconciliation failures locally with
+  `console.error`, using a stable error code, operation and lifecycle stage. Manual
+  check failures show only the update error state.
+- Do not log expected Later, Cancel, permission refusal, or ordinary foreground
   interruption as errors.
-- Never attach release notes, local paths, GitHub redirect URLs, signing material,
-  workout data, or user-entered values to updater diagnostics.
+- Never log release notes, local paths, GitHub redirect URLs, signing material,
+  workout data, or user-entered values; log the stable code, not the raw error.
 
 ## Consequences
 

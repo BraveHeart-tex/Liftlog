@@ -31,28 +31,17 @@ export interface UpdateAttemptState {
   errorCode?: string;
 }
 
-export type UpdateAttemptOperation =
+type UpdateAttemptOperation =
   | 'start'
   | 'resume_permission'
   | 'foreground_commit';
 
-export type UpdateAttemptFailureStage =
+type UpdateAttemptFailureStage =
   | 'begin'
   | 'permission'
   | 'download'
   | 'verification'
   | 'commit';
-
-export interface UpdateAttemptFailure {
-  error: unknown;
-  operation: UpdateAttemptOperation;
-  stage: UpdateAttemptFailureStage;
-  errorCode: string;
-  attemptId: string;
-  targetVersionName: string;
-  targetVersionCode: number;
-  candidateSignerMatchesInstalled: boolean | null;
-}
 
 interface DownloadTask {
   promise: Promise<void>;
@@ -88,7 +77,6 @@ export interface UpdateAttemptDependencies {
   interrupt(attemptId: string): Promise<NativeUpdateState>;
   getState(): Promise<NativeUpdateState>;
   reconcile(): Promise<NativeUpdateState>;
-  reportUnexpected(failure: UpdateAttemptFailure): void;
 }
 
 interface FailureContext {
@@ -135,7 +123,7 @@ const KNOWN_UPDATER_ERROR_CODES = new Set([
   'UPDATER_VERSION_NOT_NEWER'
 ]);
 
-function updaterErrorCode(error: unknown): string {
+export function updaterErrorCode(error: unknown): string {
   if (
     typeof error === 'object' &&
     error &&
@@ -326,8 +314,8 @@ export function createUpdateAttemptCoordinator(
       await operation();
     } catch (error) {
       const code = updaterErrorCode(error);
-      dependencies.reportUnexpected({
-        error,
+      // The raw error stays out: native messages can carry local paths.
+      console.error('Application update attempt failed', {
         operation: failureContext.operation,
         stage: failureContext.stage,
         errorCode: code,

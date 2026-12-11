@@ -1,31 +1,37 @@
 import { createUpdateLifecycle } from '@/src/features/app-updates/update-lifecycle';
 import assert from 'node:assert/strict';
 
-test('startup reconciles once then drains diagnostics', async () => {
+let consoleError: jest.SpyInstance;
+
+beforeEach(() => {
+  consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  consoleError.mockRestore();
+});
+
+test('startup cancels the completion notification then reconciles once', async () => {
   const calls: string[] = [];
   const lifecycle = createUpdateLifecycle({
     coordinator: {
       reconcile: async () => calls.push('reconcile'),
       foregrounded: async () => calls.push('foreground')
     },
-    drainDiagnostics: async () => calls.push('drain'),
     cancelCompletionNotification: async () => calls.push('cancel-notification'),
     getCompletion: async () => null,
     acknowledgeCompletion: async () => false,
     showCompletion: () => calls.push('show-completion'),
-    reportCompletion: () => calls.push('report-completion'),
-    reportReconciliationFailure: () => calls.push('report'),
     keepExclusion: () => calls.push('exclude')
   });
 
   await lifecycle.started();
 
-  assert.deepEqual(calls, ['cancel-notification', 'reconcile', 'drain']);
+  assert.deepEqual(calls, ['cancel-notification', 'reconcile']);
 });
 
 test('startup shows then acknowledges a proven completion exactly once', async () => {
   const shown: unknown[] = [];
-  const reported: unknown[] = [];
   let pending = {
     attemptId: 'attempt-1',
     installedVersionName: '1.1.0',
@@ -36,7 +42,6 @@ test('startup shows then acknowledges a proven completion exactly once', async (
       reconcile: async () => undefined,
       foregrounded: async () => undefined
     },
-    drainDiagnostics: async () => undefined,
     cancelCompletionNotification: async () => undefined,
     getCompletion: async () => pending,
     acknowledgeCompletion: async attemptId => {
@@ -50,8 +55,6 @@ test('startup shows then acknowledges a proven completion exactly once', async (
       return Boolean(completion);
     },
     showCompletion: completion => shown.push(completion),
-    reportCompletion: completion => reported.push(completion),
-    reportReconciliationFailure: () => undefined,
     keepExclusion: () => undefined
   });
 
@@ -65,7 +68,6 @@ test('startup shows then acknowledges a proven completion exactly once', async (
       installedVersionCode: 11
     }
   ]);
-  assert.deepEqual(reported, shown);
 });
 
 test('startup retains completion when snackbar queuing fails', async () => {
@@ -75,7 +77,6 @@ test('startup retains completion when snackbar queuing fails', async () => {
       reconcile: async () => undefined,
       foregrounded: async () => undefined
     },
-    drainDiagnostics: async () => undefined,
     cancelCompletionNotification: async () => undefined,
     getCompletion: async () => ({
       attemptId: 'attempt-1',
@@ -90,8 +91,6 @@ test('startup retains completion when snackbar queuing fails', async () => {
     showCompletion: () => {
       throw new Error('snackbar unavailable');
     },
-    reportCompletion: () => undefined,
-    reportReconciliationFailure: () => undefined,
     keepExclusion: () => undefined
   });
 
@@ -109,7 +108,6 @@ test('concurrent startup calls present one completion once', async () => {
       reconcile: async () => undefined,
       foregrounded: async () => undefined
     },
-    drainDiagnostics: async () => undefined,
     cancelCompletionNotification: async () => undefined,
     getCompletion: async () => {
       completionReads += 1;
@@ -127,8 +125,6 @@ test('concurrent startup calls present one completion once', async () => {
     showCompletion: () => {
       shows += 1;
     },
-    reportCompletion: () => undefined,
-    reportReconciliationFailure: () => undefined,
     keepExclusion: () => undefined
   });
 
@@ -142,14 +138,13 @@ test('concurrent startup calls present one completion once', async () => {
   assert.equal(shows, 1);
 });
 
-test('startup notification cleanup and completion reporting stay fail-open', async () => {
+test('startup notification cleanup failure does not block completion', async () => {
   const calls: string[] = [];
   const lifecycle = createUpdateLifecycle({
     coordinator: {
       reconcile: async () => calls.push('reconcile'),
       foregrounded: async () => undefined
     },
-    drainDiagnostics: async () => calls.push('drain'),
     cancelCompletionNotification: async () => {
       throw new Error('notification unavailable');
     },
@@ -158,61 +153,79 @@ test('startup notification cleanup and completion reporting stay fail-open', asy
       installedVersionName: '1.1.0',
       installedVersionCode: 11
     }),
-    acknowledgeCompletion: async () => true,
-    showCompletion: () => calls.push('show'),
-    reportCompletion: () => {
-      calls.push('report-completion');
+    acknowledgeCompletion: async () => {
+      calls.push('acknowledge');
 
-      throw new Error('Sentry unavailable');
+      return true;
     },
-    reportReconciliationFailure: () => undefined,
+    showCompletion: () => calls.push('show'),
     keepExclusion: () => undefined
   });
 
   await lifecycle.started();
 
-  assert.deepEqual(calls, ['reconcile', 'show', 'report-completion', 'drain']);
+  assert.deepEqual(calls, ['reconcile', 'show', 'acknowledge']);
 });
 
-test('startup and foreground report original reconciliation errors and remain fail-open', async () => {
-  const source = new Error('native state unavailable');
-  const reports: { error: unknown; operation: string }[] = [];
-  let drains = 0;
+test('a rejected startup reconcile is logged locally, keeps exclusion and skips completion', async () => {
+  const calls: string[] = [];
   const lifecycle = createUpdateLifecycle({
     coordinator: {
       reconcile: async () => {
-        throw source;
+        throw Object.assign(new Error('/data/user/0/app/cache/candidate.apk'), {
+          code: 'UPDATER_STATE_WRITE_FAILED'
+        });
       },
-      foregrounded: async () => {
-        throw source;
-      }
+      foregrounded: async () => undefined
     },
-    drainDiagnostics: async () => {
-      drains += 1;
+    cancelCompletionNotification: async () => undefined,
+    getCompletion: async () => {
+      calls.push('completion');
 
-      throw new Error('reporting unavailable');
+      return null;
+    },
+    acknowledgeCompletion: async () => false,
+    showCompletion: () => undefined,
+    keepExclusion: () => calls.push('exclude')
+  });
+
+  await lifecycle.started();
+
+  assert.deepEqual(calls, ['exclude']);
+  expect(consoleError.mock.calls).toEqual([
+    [
+      'Application update reconciliation failed',
+      {
+        operation: 'startup_reconcile',
+        errorCode: 'UPDATER_STATE_WRITE_FAILED'
+      }
+    ]
+  ]);
+});
+
+test('a rejected foreground reconcile is logged locally without the raw error', async () => {
+  const lifecycle = createUpdateLifecycle({
+    coordinator: {
+      reconcile: async () => undefined,
+      foregrounded: async () => {
+        throw new Error('native state unavailable');
+      }
     },
     cancelCompletionNotification: async () => undefined,
     getCompletion: async () => null,
     acknowledgeCompletion: async () => false,
     showCompletion: () => undefined,
-    reportCompletion: () => undefined,
-    reportReconciliationFailure: (error, operation) => {
-      reports.push({ error, operation });
-
-      throw new Error('Sentry unavailable');
-    },
     keepExclusion: () => undefined
   });
 
-  await lifecycle.started();
   await lifecycle.foregrounded();
 
-  assert.deepEqual(reports, [
-    { error: source, operation: 'startup_reconcile' },
-    { error: source, operation: 'foreground_reconcile' }
+  expect(consoleError.mock.calls).toEqual([
+    [
+      'Application update reconciliation failed',
+      { operation: 'foreground_reconcile', errorCode: 'UPDATE_UNEXPECTED' }
+    ]
   ]);
-  assert.equal(drains, 2);
 });
 
 test('unknown native ownership keeps exclusion active when reconciliation fails', async () => {
@@ -224,13 +237,10 @@ test('unknown native ownership keeps exclusion active when reconciliation fails'
         throw new Error('unknown ownership');
       }
     },
-    drainDiagnostics: async () => undefined,
     cancelCompletionNotification: async () => undefined,
     getCompletion: async () => null,
     acknowledgeCompletion: async () => false,
     showCompletion: () => undefined,
-    reportCompletion: () => undefined,
-    reportReconciliationFailure: () => undefined,
     keepExclusion: () => {
       excluded = true;
     }
@@ -248,17 +258,14 @@ test('foreground uses coordinator foreground orchestration instead of startup re
       reconcile: async () => calls.push('startup'),
       foregrounded: async () => calls.push('foreground')
     },
-    drainDiagnostics: async () => calls.push('drain'),
     cancelCompletionNotification: async () => calls.push('cancel'),
     getCompletion: async () => null,
     acknowledgeCompletion: async () => false,
     showCompletion: () => undefined,
-    reportCompletion: () => undefined,
-    reportReconciliationFailure: () => undefined,
     keepExclusion: () => undefined
   });
 
   await lifecycle.foregrounded();
 
-  assert.deepEqual(calls, ['foreground', 'drain']);
+  assert.deepEqual(calls, ['foreground']);
 });

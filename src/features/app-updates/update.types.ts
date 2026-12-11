@@ -54,11 +54,3 @@ export interface UpdateState {
   dismissedVersionCode?: number;
   error?: { code: UpdateErrorCode };
 }
-
-export interface UpdateDiagnostic {
-  code: 'UPDATE_CHECK_FAILED' | 'UPDATE_MANIFEST_INVALID';
-  stage: 'release_discovery' | 'manifest_validation';
-  androidApiLevel: number | string;
-  manifestSchema?: number;
-  httpStatusClass?: string;
-}

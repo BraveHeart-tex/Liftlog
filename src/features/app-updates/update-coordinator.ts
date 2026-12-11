@@ -3,7 +3,6 @@ import type {
   GitHubRelease,
   InstalledBuild,
   UpdateCache,
-  UpdateDiagnostic,
   UpdateErrorCode,
   UpdateState
 } from './update.types';
@@ -32,8 +31,6 @@ interface UpdateCoordinatorDependencies {
   persistence: UpdatePersistence;
   installedBuild(): InstalledBuild;
   now(): number;
-  androidApiLevel?: number | string;
-  reportDiagnostic?(diagnostic: UpdateDiagnostic): void;
 }
 
 function errorState(
@@ -135,15 +132,6 @@ export function createUpdateCoordinator(
           ('rateLimited' in response && response.rateLimited) ||
           response.status === 429;
 
-        if (!isRateLimited && kind === 'manual') {
-          dependencies.reportDiagnostic?.({
-            code: 'UPDATE_CHECK_FAILED',
-            stage: 'release_discovery',
-            androidApiLevel: dependencies.androidApiLevel ?? 'unknown',
-            httpStatusClass: `${Math.floor(response.status / 100)}xx`
-          });
-        }
-
         return kind === 'automatic'
           ? quietState(installed, cache)
           : errorState(
@@ -172,15 +160,6 @@ export function createUpdateCoordinator(
       }
 
       const malformed = error instanceof UpdateManifestError;
-
-      if (kind === 'manual') {
-        dependencies.reportDiagnostic?.({
-          code: malformed ? 'UPDATE_MANIFEST_INVALID' : 'UPDATE_CHECK_FAILED',
-          stage: malformed ? 'manifest_validation' : 'release_discovery',
-          androidApiLevel: dependencies.androidApiLevel ?? 'unknown',
-          manifestSchema: malformed ? 1 : undefined
-        });
-      }
 
       return kind === 'automatic'
         ? quietState(installed, cache)

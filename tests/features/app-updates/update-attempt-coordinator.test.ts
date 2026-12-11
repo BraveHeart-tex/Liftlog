@@ -4,8 +4,17 @@ import {
 } from '@/src/features/app-updates/update-attempt-coordinator';
 import type { AvailableUpdate } from '@/src/features/app-updates/update.types';
 import type { NativeUpdateState } from '@/modules/liftlog-updater/src/types';
-import { createAppUpdateReporter } from '@/src/features/app-updates/update-reporter';
 import assert from 'node:assert/strict';
+
+let consoleError: jest.SpyInstance;
+
+beforeEach(() => {
+  consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  consoleError.mockRestore();
+});
 
 const release: AvailableUpdate = {
   releaseId: 68,
@@ -39,9 +48,7 @@ function nativeState(
 function harness(overrides: Partial<UpdateAttemptDependencies> = {}) {
   const calls: string[] = [];
   const beginRequests: Parameters<UpdateAttemptDependencies['begin']>[0][] = [];
-  const reports: Parameters<
-    UpdateAttemptDependencies['reportUnexpected']
-  >[0][] = [];
+  const reports: unknown[] = [];
   let progress: ((written: number, expected: number) => void) | undefined;
   let resolveDownload: (() => void) | undefined;
   const dependencies: UpdateAttemptDependencies = {
@@ -99,12 +106,12 @@ function harness(overrides: Partial<UpdateAttemptDependencies> = {}) {
     },
     getState: async () => nativeState('idle'),
     reconcile: async () => nativeState('idle'),
-    reportUnexpected: failure => {
-      calls.push('report');
-      reports.push(failure);
-    },
     ...overrides
   };
+  consoleError.mockImplementation((_message, failure) => {
+    calls.push('report');
+    reports.push(failure);
+  });
   const coordinator = createUpdateAttemptCoordinator(dependencies);
 
   return {
@@ -117,7 +124,7 @@ function harness(overrides: Partial<UpdateAttemptDependencies> = {}) {
   };
 }
 
-test('reports a verification rejection with its original exception and safe attempt context', async () => {
+test('logs a verification rejection locally with its safe attempt context', async () => {
   const source = Object.assign(new Error('APK signer does not match'), {
     code: 'UPDATER_CERTIFICATE_MISMATCH'
   });
@@ -135,7 +142,6 @@ test('reports a verification rejection with its original exception and safe atte
   assert.equal(app.coordinator.getState().status, 'failed');
   assert.deepEqual(app.reports, [
     {
-      error: source,
       operation: 'start',
       stage: 'verification',
       errorCode: 'UPDATER_CERTIFICATE_MISMATCH',
@@ -147,233 +153,37 @@ test('reports a verification rejection with its original exception and safe atte
   ]);
 });
 
-test('captures the original exception with stable tags and safe native build extras', async () => {
-  const source = Object.assign(
-    new Error('staging failed', { cause: new Error('native cause') }),
-    { code: 'UPDATER_STORAGE_FAILURE' }
-  );
-  const captures: { error: unknown; context: unknown }[] = [];
-  const reporter = createAppUpdateReporter({
-    captureException: (error, context) => {
-      captures.push({ error, context });
-
-      return 'event-1';
-    },
-    captureMessage: () => 'event-1',
-    getInstalledBuildInfo: async () => ({
-      packageName: 'com.liftlog',
-      versionName: '1.0.4',
-      versionCode: 5,
-      certificateSha256: 'secret-certificate-hash',
-      isDebuggable: true
-    }),
-    androidApiLevel: 35,
-    consoleError: () => undefined
-  });
-  const app = harness({
-    verify: async () => {
-      throw source;
-    },
-    reportUnexpected: reporter.reportUnexpected
-  });
-
-  const running = app.coordinator.start(release);
-  await new Promise(resolve => setImmediate(resolve));
-  app.finishDownload();
-  await running;
-  await new Promise(resolve => setImmediate(resolve));
-
-  assert.equal(captures[0]?.error, source);
-  assert.deepEqual(captures[0]?.context, {
-    level: 'error',
-    tags: {
-      feature: 'app_updates',
-      operation: 'start',
-      stage: 'verification',
-      updater_error_code: 'UPDATER_STORAGE_FAILURE'
-    },
-    extra: {
-      attemptId: 'attempt-1',
-      installedVersionName: '1.0.4',
-      installedVersionCode: 5,
-      targetVersionName: '1.1.0',
-      targetVersionCode: 11,
-      androidApiLevel: 35,
-      isDebuggable: true,
-      candidateSignerMatchesInstalled: null
-    }
-  });
-  assert.doesNotMatch(
-    JSON.stringify(captures),
-    /packageName|certificate|secret/i
-  );
-});
-
-test('captures startup and foreground reconciliation exceptions with safe native context', async () => {
-  const source = new Error('reconciliation failed');
-  const captures: { error: unknown; context: unknown }[] = [];
-  const reporter = createAppUpdateReporter({
-    captureException: (error, context) => {
-      captures.push({ error, context });
-
-      return 'event-1';
-    },
-    captureMessage: () => 'event-1',
-    getInstalledBuildInfo: async () => ({
-      packageName: 'com.liftlog',
-      versionName: '1.0.4',
-      versionCode: 5,
-      certificateSha256: 'secret-certificate-hash',
-      isDebuggable: false
-    }),
-    getNativeState: async () =>
-      nativeState('committed', {
-        attemptId: 'attempt-legacy',
-        targetVersionName: '1.1.0',
-        targetVersionCode: 11
-      }),
-    androidApiLevel: 35,
-    consoleError: () => undefined
-  });
-
-  reporter.reportReconciliationFailure(source, 'startup_reconcile');
-  reporter.reportReconciliationFailure(source, 'foreground_reconcile');
-  await new Promise(resolve => setImmediate(resolve));
-
-  assert.equal(captures.length, 2);
-  assert.equal(
-    captures.every(capture => capture.error === source),
-    true
-  );
-  assert.deepEqual(
-    captures.map(capture => capture.context),
-    ['startup_reconcile', 'foreground_reconcile'].map(operation => ({
-      level: 'error',
-      tags: {
-        feature: 'app_updates',
-        operation,
-        stage: 'reconcile',
-        updater_error_code: 'UPDATE_RECONCILIATION_FAILED'
-      },
-      extra: {
-        attemptId: 'attempt-legacy',
-        installedVersionName: '1.0.4',
-        installedVersionCode: 5,
-        targetVersionName: '1.1.0',
-        targetVersionCode: 11,
-        nativeStage: 'committed',
-        androidApiLevel: 35,
-        isDebuggable: false
-      }
-    }))
-  );
-  assert.doesNotMatch(
-    JSON.stringify(captures),
-    /packageName|certificate|secret/i
-  );
-});
-
-test('captures successful startup completion with installed version only', () => {
-  const captures: { message: string; context: unknown }[] = [];
-  const reporter = createAppUpdateReporter({
-    captureException: () => 'event-1',
-    captureMessage: (message, context) => {
-      captures.push({ message, context });
-
-      return 'event-1';
-    },
-    getInstalledBuildInfo: async () => ({
-      packageName: 'com.liftlog',
-      versionName: '1.1.0',
-      versionCode: 11,
-      certificateSha256: 'must-not-be-sent',
-      isDebuggable: false
-    }),
-    androidApiLevel: 35,
-    consoleError: () => undefined
-  });
-
-  reporter.reportCompletion({
-    attemptId: 'attempt-1',
-    installedVersionName: '1.1.0',
-    installedVersionCode: 11
-  });
-
-  assert.deepEqual(captures, [
-    {
-      message: 'UPDATE_INSTALL_COMPLETED',
-      context: {
-        level: 'info',
-        tags: {
-          feature: 'app_updates',
-          operation: 'successful_startup',
-          stage: 'completed',
-          updater_error_code: 'UPDATER_COMPLETION_CONSUMED'
-        },
-        extra: {
-          attemptId: 'attempt-1',
-          installedVersionName: '1.1.0',
-          installedVersionCode: 11,
-          androidApiLevel: 35
-        }
-      }
-    }
-  ]);
-  assert.doesNotMatch(JSON.stringify(captures), /packageName|certificate/i);
-});
-
-test('uses a safe message fallback when enrichment and a non-Error rejection fail', async () => {
-  const messages: { message: string; context: unknown }[] = [];
-  const consoleErrors: unknown[] = [];
-  const reporter = createAppUpdateReporter({
-    captureException: () => {
-      throw new Error('captureException should not be used');
-    },
-    captureMessage: (message, context) => {
-      messages.push({ message, context });
-
-      return 'event-1';
-    },
-    getInstalledBuildInfo: async () => {
-      throw new Error('native metadata unavailable');
-    },
-    androidApiLevel: 31,
-    consoleError: (_message, error) => consoleErrors.push(error)
-  });
+test('logs a non-Error rejection without its unsafe content', async () => {
   const app = harness({
     begin: async () => {
-      throw { code: 'UPDATER_TOKEN_SECRET' };
-    },
-    reportUnexpected: reporter.reportUnexpected
+      throw {
+        code: 'UPDATER_TOKEN_SECRET',
+        path: 'file:///private/candidate.apk'
+      };
+    }
   });
 
   await app.coordinator.start(release);
-  await new Promise(resolve => setImmediate(resolve));
 
   assert.equal(app.coordinator.getState().errorCode, 'UPDATE_UNEXPECTED');
-  assert.deepEqual(messages, [
-    {
-      message: 'UPDATE_ATTEMPT_FAILED',
-      context: {
-        level: 'error',
-        tags: {
-          feature: 'app_updates',
-          operation: 'start',
-          stage: 'begin',
-          updater_error_code: 'UPDATE_UNEXPECTED'
-        },
-        extra: {
-          attemptId: 'attempt-1',
-          targetVersionName: '1.1.0',
-          targetVersionCode: 11,
-          androidApiLevel: 31,
-          candidateSignerMatchesInstalled: null
-        }
+  expect(consoleError.mock.calls).toEqual([
+    [
+      'Application update attempt failed',
+      {
+        operation: 'start',
+        stage: 'begin',
+        errorCode: 'UPDATE_UNEXPECTED',
+        attemptId: 'attempt-1',
+        targetVersionName: '1.1.0',
+        targetVersionCode: 11,
+        candidateSignerMatchesInstalled: null
       }
-    }
+    ]
   ]);
-  assert.equal(consoleErrors.length, 1);
-  assert.doesNotMatch(JSON.stringify(messages), /unsafe|token|secret/i);
+  assert.doesNotMatch(
+    JSON.stringify(consoleError.mock.calls),
+    /token|secret|private|releaseNotes|Safer updates/i
+  );
 });
 
 test('reports commit rejection after successful signer comparison', async () => {
@@ -393,7 +203,6 @@ test('reports commit rejection after successful signer comparison', async () => 
 
   assert.deepEqual(app.reports, [
     {
-      error: source,
       operation: 'start',
       stage: 'commit',
       errorCode: 'UPDATER_INSTALL_FAILED',
@@ -405,26 +214,8 @@ test('reports commit rejection after successful signer comparison', async () => 
   ]);
 });
 
-test('capture failure stays fail-open and does not prevent another attempt', async () => {
+test('a failed attempt is logged once and does not prevent another attempt', async () => {
   let verificationCount = 0;
-  const consoleErrors: unknown[] = [];
-  const reporter = createAppUpdateReporter({
-    captureException: () => {
-      throw new Error('Sentry unavailable');
-    },
-    captureMessage: () => {
-      throw new Error('Sentry unavailable');
-    },
-    getInstalledBuildInfo: async () => ({
-      packageName: 'com.liftlog',
-      versionName: '1.0.4',
-      versionCode: 5,
-      certificateSha256: 'certificate',
-      isDebuggable: false
-    }),
-    androidApiLevel: 35,
-    consoleError: (_message, error) => consoleErrors.push(error)
-  });
   const app = harness({
     verify: async () => {
       verificationCount += 1;
@@ -432,84 +223,21 @@ test('capture failure stays fail-open and does not prevent another attempt', asy
       if (verificationCount === 1) {
         throw new Error('first attempt failed');
       }
-    },
-    reportUnexpected: reporter.reportUnexpected
+    }
   });
 
   const first = app.coordinator.start(release);
   await new Promise(resolve => setImmediate(resolve));
   app.finishDownload();
   await first;
-  await new Promise(resolve => setImmediate(resolve));
   const retry = app.coordinator.start(release);
   await new Promise(resolve => setImmediate(resolve));
   app.finishDownload();
   await retry;
 
   assert.equal(app.coordinator.getState().status, 'installer');
-  assert.equal(consoleErrors.length, 1);
+  assert.equal(app.reports.length, 1);
   assert.equal(app.calls.filter(call => call === 'begin').length, 2);
-});
-
-test('keeps exception grouping stack-based and non-Error fallback grouping stable', async () => {
-  const exceptions: { error: unknown; context: object }[] = [];
-  const messages: { message: string; context: object }[] = [];
-  const failures: unknown[] = [
-    new Error('first real failure'),
-    new Error('second real failure'),
-    'file:///private/candidate.apk',
-    { token: 'secret' }
-  ];
-  const reporter = createAppUpdateReporter({
-    captureException: (error, context) => {
-      exceptions.push({ error, context });
-
-      return 'event';
-    },
-    captureMessage: (message, context) => {
-      messages.push({ message, context });
-
-      return 'event';
-    },
-    getInstalledBuildInfo: async () => ({
-      packageName: 'com.liftlog',
-      versionName: '1.0.4',
-      versionCode: 5,
-      certificateSha256: 'certificate',
-      isDebuggable: false
-    }),
-    androidApiLevel: 35,
-    consoleError: () => undefined
-  });
-  const app = harness({
-    verify: async () => {
-      throw failures.shift();
-    },
-    reportUnexpected: reporter.reportUnexpected
-  });
-
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const running = app.coordinator.start(release);
-    await new Promise(resolve => setImmediate(resolve));
-    app.finishDownload();
-    await running;
-  }
-
-  await new Promise(resolve => setImmediate(resolve));
-
-  assert.equal(exceptions.length, 2);
-  assert.equal(
-    exceptions.every(capture => !('fingerprint' in capture.context)),
-    true
-  );
-  assert.deepEqual(
-    messages.map(capture => capture.message),
-    ['UPDATE_ATTEMPT_FAILED', 'UPDATE_ATTEMPT_FAILED']
-  );
-  assert.equal(
-    messages.every(capture => !('fingerprint' in capture.context)),
-    true
-  );
 });
 
 test('runs permission, exact download, verification and commit after exclusion', async () => {
@@ -573,7 +301,6 @@ test('reports native permission-resume preflight rejection', async () => {
 
   assert.deepEqual(app.reports, [
     {
-      error: source,
       operation: 'resume_permission',
       stage: 'permission',
       errorCode: 'UPDATER_CONTEXT_UNAVAILABLE',

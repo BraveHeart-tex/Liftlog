@@ -17,7 +17,6 @@ import android.os.Build
 import android.util.Log
 import java.io.File
 import java.nio.file.Files
-import java.util.UUID
 
 class InstallationResultReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
@@ -36,7 +35,6 @@ class InstallationResultReceiver : BroadcastReceiver() {
         context = context,
         callback = intent,
         store = store,
-        attemptId = callbackAttemptId,
         sessionId = callbackSessionId,
         launchConfirmation = { continuation -> launchWhileForeground(context, continuation) }
       )
@@ -106,13 +104,7 @@ internal object UpdateReplacementCompletion {
 
         override fun postNotification(): CompletionNotificationOutcome =
           UpdateCompletionNotification.post(context)
-
-        override fun appendDiagnostic(diagnostic: UpdateDiagnostic) {
-          store.appendDiagnostic(diagnostic)
-        }
       },
-      createDiagnosticId = { UUID.randomUUID().toString() },
-      now = System::currentTimeMillis,
       onFailure = { error ->
         Log.e("LiftlogUpdater", "Update completion fallback failed", error)
       }

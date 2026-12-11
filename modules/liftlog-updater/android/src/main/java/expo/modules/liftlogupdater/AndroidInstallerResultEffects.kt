@@ -3,16 +3,12 @@ package expo.modules.liftlogupdater
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInstaller
 import android.os.Build
-import android.util.Log
-import java.util.UUID
 
 internal class AndroidInstallerResultEffects(
   private val context: Context,
   private val callback: Intent,
   private val store: DurableUpdateStore,
-  private val attemptId: String?,
   private val sessionId: Int,
   private val launchConfirmation: (Intent) -> Boolean
 ) : InstallerResultEffects {
@@ -35,7 +31,6 @@ internal class AndroidInstallerResultEffects(
   }
 
   override fun failMissingConfirmation() {
-    appendFailure("UPDATER_CONFIRMATION_MISSING")
     store.finish(UpdateStage.FAILED, "UPDATER_CONFIRMATION_MISSING")
   }
 
@@ -46,7 +41,6 @@ internal class AndroidInstallerResultEffects(
 
   override fun finish(status: Int) {
     val terminal = InstallerStatusMapping.terminal(status)
-    if (terminal.stage == UpdateStage.FAILED) appendFailure(terminal.code)
     store.finish(terminal.stage, terminal.code)
   }
 
@@ -56,34 +50,6 @@ internal class AndroidInstallerResultEffects(
 
   override fun cleanupTerminal() {
     OwnedUpdateArtifact.delete(context, store)
-  }
-
-  private fun appendFailure(resultCode: String) {
-    val validAttemptId = attemptId ?: return
-    runCatching {
-      InstallerDiagnosticFactory.create(
-        attemptId = validAttemptId,
-        nativeStage = store.stage(),
-        targetVersionName = store.targetVersionName(),
-        targetVersionCode = store.targetVersionCode(),
-        status = callback.getIntExtra(
-          PackageInstaller.EXTRA_STATUS,
-          PackageInstaller.STATUS_FAILURE
-        ),
-        statusMessage = callback.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE),
-        blockingPackage = callback.getStringExtra(PackageInstaller.EXTRA_OTHER_PACKAGE_NAME),
-        storagePath = callback.getStringExtra(PackageInstaller.EXTRA_STORAGE_PATH),
-        diagnosticId = UUID.randomUUID().toString(),
-        occurredAtMillis = System.currentTimeMillis(),
-        resultCode = resultCode
-      )?.let(store::appendDiagnostic)
-    }.onFailure { error ->
-      Log.e(TAG, "Failed to persist sanitized update diagnostic", error)
-    }
-  }
-
-  private companion object {
-    const val TAG = "LiftlogUpdater"
   }
 }
 

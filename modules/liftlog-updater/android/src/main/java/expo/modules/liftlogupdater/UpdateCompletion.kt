@@ -91,13 +91,10 @@ internal interface UpdateCompletionEffects {
   fun persist(completion: UpdateCompletionAcknowledgement)
   fun cleanup()
   fun postNotification(): CompletionNotificationOutcome
-  fun appendDiagnostic(diagnostic: UpdateDiagnostic)
 }
 
 internal class UpdateCompletionHandler(
   private val effects: UpdateCompletionEffects,
-  private val createDiagnosticId: () -> String,
-  private val now: () -> Long,
   private val onFailure: (Throwable) -> Unit = {}
 ) {
   fun complete(result: PackageReplacementResult): Boolean {
@@ -106,19 +103,7 @@ internal class UpdateCompletionHandler(
 
     effects.persist(completion)
     runCatching(effects::cleanup).onFailure(onFailure)
-    val notificationOutcome = runCatching(effects::postNotification)
-      .onFailure(onFailure)
-      .getOrDefault(CompletionNotificationOutcome.POST_FAILED)
-    runCatching {
-      effects.appendDiagnostic(
-        CompletionDiagnosticFactory.create(
-          completion,
-          notificationOutcome,
-          createDiagnosticId(),
-          now()
-        )
-      )
-    }.onFailure(onFailure)
+    runCatching(effects::postNotification).onFailure(onFailure)
     return true
   }
 }

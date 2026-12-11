@@ -2,11 +2,16 @@ package expo.modules.liftlogupdater
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 
 internal class DurableUpdateStore(context: Context) {
   private val preferences: SharedPreferences =
     context.getSharedPreferences(UpdaterContract.PREFERENCES, Context.MODE_PRIVATE)
-  private val diagnostics = UpdateDiagnosticBacklog(SharedPreferencesDiagnosticPersistence(preferences))
+
+  init {
+    runCatching { LegacyUpdateDiagnostics.clear(preferences) }
+      .onFailure { error -> Log.e("LiftlogUpdater", "Failed to clear legacy update diagnostics", error) }
+  }
 
   fun attemptId(): String? = preferences.getString(UpdaterContract.ATTEMPT_ID, null)
   fun stage(): UpdateStage = UpdateStage.fromWire(preferences.getString(UpdaterContract.STAGE, null))
@@ -39,24 +44,6 @@ internal class DurableUpdateStore(context: Context) {
       .putString(UpdaterContract.FILE_PATH, filePath)
       .putBoolean(UpdaterContract.UPDATE_EXCLUDED, true))
   }
-
-  fun appendDiagnostic(diagnostic: UpdateDiagnostic) = diagnostics.append(diagnostic)
-
-  fun pendingDiagnostics(): PendingUpdateDiagnostics = diagnostics.snapshotPendingForSubmission()
-
-  fun acknowledgeDiagnostic(attemptId: String, diagnosticId: String): Boolean =
-    diagnostics.acknowledge(attemptId, diagnosticId)
-
-  fun materializeLegacyFailure(occurredAtMillis: Long): Boolean = diagnostics.materializeLegacy(
-    LegacyFailureDiagnosticFactory.create(
-      stage = stage(),
-      attemptId = attemptId(),
-      resultCode = preferences.getString(UpdaterContract.RESULT_CODE, null),
-      targetVersionName = targetVersionName(),
-      targetVersionCode = targetVersionCode(),
-      occurredAtMillis = occurredAtMillis
-    )
-  )
 
   fun markVerifying() = setStage(UpdateStage.VERIFYING)
 

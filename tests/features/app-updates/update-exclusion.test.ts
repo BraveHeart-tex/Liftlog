@@ -55,12 +55,6 @@ function nativeFake(initial = state('idle')) {
 
       return current;
     },
-    async getPendingDiagnosticsAsync() {
-      return { diagnostics: [], droppedDiagnosticCount: 0 };
-    },
-    async acknowledgeDiagnosticAsync() {
-      return false;
-    },
     async cancelCompletionNotificationAsync() {},
     async getCompletionAsync() {
       return null;

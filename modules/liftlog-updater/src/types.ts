@@ -61,27 +61,6 @@ export type InstallPermissionStatus = {
   settingsSupported: boolean;
 };
 
-export type UpdateDiagnostic = {
-  kind: 'failure' | 'outcome';
-  diagnosticId: string;
-  attemptId: string;
-  occurredAt: number;
-  source: 'android_installer_callback' | 'android_package_replaced';
-  nativeStage: UpdateStage;
-  resultCode: string;
-  targetVersionName: string | null;
-  targetVersionCode: number | null;
-  rawStatus: number | null;
-  statusMessage: string | null;
-  blockingPackage: string | null;
-  storageLocation: 'internal' | 'external' | 'other' | null;
-};
-
-export type PendingUpdateDiagnostics = {
-  diagnostics: UpdateDiagnostic[];
-  droppedDiagnosticCount: number;
-};
-
 export type UpdateCompletionAcknowledgement = {
   attemptId: string;
   installedVersionName: string;
@@ -91,11 +70,6 @@ export type UpdateCompletionAcknowledgement = {
 export interface LiftlogUpdaterApi {
   getInstalledBuildInfoAsync(): Promise<InstalledBuildInfo>;
   getStateAsync(): Promise<NativeUpdateState>;
-  getPendingDiagnosticsAsync(): Promise<PendingUpdateDiagnostics>;
-  acknowledgeDiagnosticAsync(request: {
-    attemptId: string;
-    diagnosticId: string;
-  }): Promise<boolean>;
   cancelCompletionNotificationAsync(): Promise<void>;
   getCompletionAsync(): Promise<UpdateCompletionAcknowledgement | null>;
   acknowledgeCompletionAsync(attemptId: string): Promise<boolean>;

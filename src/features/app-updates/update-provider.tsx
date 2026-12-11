@@ -1,5 +1,4 @@
 import { useDrizzle } from '@/src/providers/database-provider';
-import { captureException, captureMessage } from '@sentry/react-native';
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
 import Constants from 'expo-constants';
 import {
@@ -31,8 +30,6 @@ import {
 import { generateUuid } from '@/src/lib/utils/uuid.utils';
 import { scheduleIdleTask } from '@/src/lib/utils/schedule-idle-task.utils';
 import { createAutomaticUpdateScheduler } from './update-announcement';
-import { createAppUpdateReporter } from './update-reporter';
-import { createUpdateDiagnosticReporter } from './update-diagnostic-reporter';
 import { createUpdateLifecycle } from './update-lifecycle';
 import { showSnackbar } from '@/src/components/ui/snackbar';
 
@@ -85,54 +82,13 @@ export function UpdateProvider({ children }: PropsWithChildren) {
               0
           )
         }),
-        now: Date.now,
-        androidApiLevel: Platform.Version,
-        reportDiagnostic: diagnostic => {
-          captureMessage(diagnostic.code, {
-            level: 'error',
-            extra: { ...diagnostic }
-          });
-        }
+        now: Date.now
       }),
     [repository]
   );
-  const diagnosticReporter = useMemo(() => {
-    const updater = LiftlogUpdater;
-
-    if (Platform.OS !== 'android' || !updater) {
-      return undefined;
-    }
-
-    return createUpdateDiagnosticReporter({
-      getPendingDiagnostics: () => updater.getPendingDiagnosticsAsync(),
-      acknowledge: (attemptId, diagnosticId) =>
-        updater.acknowledgeDiagnosticAsync({ attemptId, diagnosticId }),
-      captureMessage,
-      getInstalledBuildInfo: () => updater.getInstalledBuildInfoAsync(),
-      androidApiLevel: Platform.Version,
-      now: Date.now,
-      consoleError: (message, error) => console.error(message, error)
-    });
-  }, []);
   const [state, setState] = useState<UpdateState>(() =>
     coordinator.currentState()
   );
-  const appUpdateReporter = useMemo(() => {
-    const updater = LiftlogUpdater;
-
-    if (Platform.OS !== 'android' || !updater) {
-      return undefined;
-    }
-
-    return createAppUpdateReporter({
-      captureException,
-      captureMessage,
-      getInstalledBuildInfo: () => updater.getInstalledBuildInfoAsync(),
-      getNativeState: () => updater.getStateAsync(),
-      androidApiLevel: Platform.Version,
-      consoleError: (message, error) => console.error(message, error)
-    });
-  }, []);
   const attemptCoordinator = useMemo(() => {
     const updater = LiftlogUpdater;
 
@@ -179,10 +135,9 @@ export function UpdateProvider({ children }: PropsWithChildren) {
         return native;
       },
       getState: () => updater.getStateAsync(),
-      reconcile: () => exclusionCoordinator.hydrate(),
-      reportUnexpected: appUpdateReporter!.reportUnexpected
+      reconcile: () => exclusionCoordinator.hydrate()
     });
-  }, [appUpdateReporter, exclusionCoordinator]);
+  }, [exclusionCoordinator]);
   const [attempt, setAttempt] = useState<UpdateAttemptState>({
     status: 'idle'
   });
@@ -203,7 +158,7 @@ export function UpdateProvider({ children }: PropsWithChildren) {
   const updateLifecycle = useMemo(() => {
     const updater = LiftlogUpdater;
 
-    if (!attemptCoordinator || !appUpdateReporter || !updater) {
+    if (!attemptCoordinator || !updater) {
       return undefined;
     }
 
@@ -221,15 +176,9 @@ export function UpdateProvider({ children }: PropsWithChildren) {
           variant: 'success'
         });
       },
-      reportCompletion: completion =>
-        appUpdateReporter.reportCompletion(completion),
-      drainDiagnostics: () =>
-        diagnosticReporter?.drainOne() ?? Promise.resolve(),
-      reportReconciliationFailure:
-        appUpdateReporter.reportReconciliationFailure,
       keepExclusion: () => applicationUpdateExclusion.hydrate(true)
     });
-  }, [appUpdateReporter, attemptCoordinator, diagnosticReporter]);
+  }, [attemptCoordinator]);
 
   useEffect(() => {
     if (Platform.OS !== 'android') {

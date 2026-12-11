@@ -268,15 +268,11 @@ test('a throttled automatic check does not announce a release already installed'
 test('automatic failures are quiet and throttle later automatic checks for 24 hours', async () => {
   let now = 10_000;
   let calls = 0;
-  let reports = 0;
   const cache = persistence();
   const coordinator = createUpdateCoordinator({
     persistence: cache,
     installedBuild: () => ({ versionName: '1.0.3', versionCode: 4 }),
     now: () => now,
-    reportDiagnostic: () => {
-      reports += 1;
-    },
     github: {
       getLatestRelease: async () => {
         calls += 1;
@@ -299,7 +295,6 @@ test('automatic failures are quiet and throttle later automatic checks for 24 ho
   now += 2 * 60 * 60 * 1_000;
   await coordinator.check('automatic');
   assert.equal(calls, 2);
-  assert.equal(reports, 0);
 });
 
 test('Later only suppresses the matching banner and keeps Settings availability', async () => {
@@ -433,21 +428,21 @@ test('cached freshness and available metadata survive a failed check', async () 
   assert.equal(failed.release?.versionCode, 5);
 });
 
-test('automatic failures stay out of diagnostics while manual unexpected failures report', async () => {
-  const diagnostics: unknown[] = [];
+test('automatic failures stay quiet while manual failures show the error state', async () => {
   const coordinator = createUpdateCoordinator({
     persistence: persistence(),
     installedBuild: () => ({ versionName: '1.0.3', versionCode: 4 }),
     now: () => 2_000,
-    reportDiagnostic: diagnostic => diagnostics.push(diagnostic),
     github: {
       getLatestRelease: async () => ({ status: 500 }),
       getManifest: async () => MANIFEST
     }
   });
 
-  await coordinator.check('automatic');
-  assert.equal(diagnostics.length, 0);
-  await coordinator.check('manual');
-  assert.equal(diagnostics.length, 1);
+  const automatic = await coordinator.check('automatic');
+  assert.equal(automatic.status, 'idle');
+  assert.equal(automatic.error, undefined);
+  const manual = await coordinator.check('manual');
+  assert.equal(manual.status, 'error');
+  assert.deepEqual(manual.error, { code: 'check_failed' });
 });

@@ -1,53 +1,35 @@
 import type { UpdateCompletionAcknowledgement } from '@/modules/liftlog-updater/src/types';
+import { updaterErrorCode } from './update-attempt-coordinator';
 
-export type ReconciliationOperation =
-  | 'startup_reconcile'
-  | 'foreground_reconcile';
+type ReconciliationOperation = 'startup_reconcile' | 'foreground_reconcile';
 
 interface UpdateLifecycleDependencies {
   coordinator: {
     reconcile(): Promise<unknown>;
     foregrounded(): Promise<unknown>;
   };
-  drainDiagnostics(): Promise<unknown>;
   cancelCompletionNotification(): Promise<unknown>;
   getCompletion(): Promise<UpdateCompletionAcknowledgement | null>;
   acknowledgeCompletion(attemptId: string): Promise<boolean>;
   showCompletion(completion: UpdateCompletionAcknowledgement): void;
-  reportCompletion(completion: UpdateCompletionAcknowledgement): void;
-  reportReconciliationFailure(
-    error: unknown,
-    operation: ReconciliationOperation
-  ): void;
   keepExclusion(): void;
+}
+
+function logReconciliationFailure(
+  error: unknown,
+  operation: ReconciliationOperation
+) {
+  // The raw error stays out: native messages can carry local paths.
+  console.error('Application update reconciliation failed', {
+    operation,
+    errorCode: updaterErrorCode(error)
+  });
 }
 
 export function createUpdateLifecycle(
   dependencies: UpdateLifecycleDependencies
 ) {
   let startupInFlight: Promise<void> | undefined;
-  const run = async (
-    operation: ReconciliationOperation,
-    reconcile: () => Promise<unknown>
-  ) => {
-    try {
-      await reconcile();
-    } catch (error) {
-      dependencies.keepExclusion();
-
-      try {
-        dependencies.reportReconciliationFailure(error, operation);
-      } catch {
-        // Reporting must not alter native ownership or lifecycle behavior.
-      }
-    } finally {
-      try {
-        await dependencies.drainDiagnostics();
-      } catch {
-        // The durable backlog owns retry on the next lifecycle transition.
-      }
-    }
-  };
 
   const runStartup = async () => {
     try {
@@ -56,44 +38,24 @@ export function createUpdateLifecycle(
       // Notification cleanup must not block reconciliation or startup.
     }
 
-    let reconciled = false;
-
     try {
       await dependencies.coordinator.reconcile();
-      reconciled = true;
     } catch (error) {
       dependencies.keepExclusion();
+      logReconciliationFailure(error, 'startup_reconcile');
 
-      try {
-        dependencies.reportReconciliationFailure(error, 'startup_reconcile');
-      } catch {
-        // Reporting must not alter native ownership or lifecycle behavior.
-      }
-    }
-
-    if (reconciled) {
-      try {
-        const completion = await dependencies.getCompletion();
-
-        if (completion) {
-          dependencies.showCompletion(completion);
-          await dependencies.acknowledgeCompletion(completion.attemptId);
-
-          try {
-            dependencies.reportCompletion(completion);
-          } catch {
-            // Reporting must not alter completion presentation or startup.
-          }
-        }
-      } catch {
-        // Durable native state can retry completion on a later startup.
-      }
+      return;
     }
 
     try {
-      await dependencies.drainDiagnostics();
+      const completion = await dependencies.getCompletion();
+
+      if (completion) {
+        dependencies.showCompletion(completion);
+        await dependencies.acknowledgeCompletion(completion.attemptId);
+      }
     } catch {
-      // The durable backlog owns retry on the next lifecycle transition.
+      // Durable native state can retry completion on a later startup.
     }
   };
 
@@ -109,7 +71,13 @@ export function createUpdateLifecycle(
 
   return {
     started,
-    foregrounded: () =>
-      run('foreground_reconcile', () => dependencies.coordinator.foregrounded())
+    foregrounded: async () => {
+      try {
+        await dependencies.coordinator.foregrounded();
+      } catch (error) {
+        dependencies.keepExclusion();
+        logReconciliationFailure(error, 'foreground_reconcile');
+      }
+    }
   };
 }

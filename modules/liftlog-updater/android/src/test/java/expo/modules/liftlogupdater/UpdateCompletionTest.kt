@@ -80,53 +80,51 @@ class UpdateCompletionTest {
   }
 
   @Test
-  fun `proven completion persists cleans posts and records the fallback outcome`() {
+  fun `proven completion persists cleans and posts the notification`() {
     val effects = RecordingCompletionEffects()
-    val handler = UpdateCompletionHandler(effects, { "diagnostic-1" }, { 123L })
+    val handler = UpdateCompletionHandler(effects)
     val completion = UpdateCompletionAcknowledgement("attempt-1", "1.1.0", 11)
 
     assertEquals(true, handler.complete(PackageReplacementResult.Succeeded(completion)))
     assertEquals(completion, effects.persisted)
     assertEquals(1, effects.cleanupCalls)
-    assertEquals(1, effects.notificationCalls)
-    assertEquals("UPDATER_COMPLETION_NOTIFICATION_POSTED", effects.diagnostic?.resultCode)
-    assertEquals(DiagnosticKind.OUTCOME, effects.diagnostic?.kind)
-    assertEquals(DiagnosticSource.ANDROID_PACKAGE_REPLACED, effects.diagnostic?.source)
+    assertEquals(listOf(CompletionNotificationOutcome.POSTED), effects.notificationOutcomes)
   }
 
   @Test
-  fun `ignored replacement has no effects and reporting failure cannot change success`() {
+  fun `ignored replacement has no effects and notification failure cannot change success`() {
     val ignoredEffects = RecordingCompletionEffects()
     assertEquals(
       false,
-      UpdateCompletionHandler(ignoredEffects, { "diagnostic-1" }, { 123L })
-        .complete(PackageReplacementResult.Ignored)
+      UpdateCompletionHandler(ignoredEffects).complete(PackageReplacementResult.Ignored)
     )
     assertNull(ignoredEffects.persisted)
     assertEquals(0, ignoredEffects.cleanupCalls)
+    assertEquals(emptyList<CompletionNotificationOutcome>(), ignoredEffects.notificationOutcomes)
 
-    val reportingFailure = RecordingCompletionEffects(failDiagnostic = true)
+    val failures = mutableListOf<Throwable>()
+    val notificationFailure = RecordingCompletionEffects(failNotification = true)
     assertEquals(
       true,
-      UpdateCompletionHandler(reportingFailure, { "diagnostic-1" }, { 123L })
+      UpdateCompletionHandler(notificationFailure, onFailure = { failures += it })
         .complete(
           PackageReplacementResult.Succeeded(
             UpdateCompletionAcknowledgement("attempt-1", "1.1.0", 11)
           )
         )
     )
-    assertEquals(UpdateStage.SUCCEEDED, reportingFailure.stage)
+    assertEquals(UpdateStage.SUCCEEDED, notificationFailure.stage)
+    assertEquals(1, failures.size)
   }
 }
 
 private class RecordingCompletionEffects(
-  private val failDiagnostic: Boolean = false
+  private val failNotification: Boolean = false
 ) : UpdateCompletionEffects {
   var stage = UpdateStage.COMMITTED
   var persisted: UpdateCompletionAcknowledgement? = null
   var cleanupCalls = 0
-  var notificationCalls = 0
-  var diagnostic: UpdateDiagnostic? = null
+  val notificationOutcomes = mutableListOf<CompletionNotificationOutcome>()
 
   override fun persist(completion: UpdateCompletionAcknowledgement) {
     persisted = completion
@@ -138,12 +136,7 @@ private class RecordingCompletionEffects(
   }
 
   override fun postNotification(): CompletionNotificationOutcome {
-    notificationCalls += 1
-    return CompletionNotificationOutcome.POSTED
-  }
-
-  override fun appendDiagnostic(diagnostic: UpdateDiagnostic) {
-    if (failDiagnostic) throw IllegalStateException("reporting unavailable")
-    this.diagnostic = diagnostic
+    if (failNotification) throw IllegalStateException("notification unavailable")
+    return CompletionNotificationOutcome.POSTED.also { notificationOutcomes += it }
   }
 }

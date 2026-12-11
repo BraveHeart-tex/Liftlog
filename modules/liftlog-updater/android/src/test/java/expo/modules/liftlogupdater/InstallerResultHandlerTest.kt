@@ -80,13 +80,6 @@ class InstallerResultHandlerTest {
     assertTrue(effects.calls.isEmpty())
   }
 
-  @Test fun `diagnostic failure cannot block state transitions`() {
-    val effects = RecordingEffects(diagnosticFailure = true)
-    handle(effects, PackageInstaller.STATUS_FAILURE_BLOCKED)
-    assertEquals(UpdateStage.FAILED, effects.stage)
-    assertEquals(1, effects.cleanupCalls)
-  }
-
   private fun handle(effects: RecordingEffects, status: Int) {
     InstallerResultHandler(effects).handle(true, status)
   }
@@ -95,8 +88,7 @@ class InstallerResultHandlerTest {
 private class RecordingEffects(
   private val confirmationAvailable: Boolean = false,
   private val confirmationLaunched: Boolean = false,
-  private val completionProven: Boolean = false,
-  private val diagnosticFailure: Boolean = false
+  private val completionProven: Boolean = false
 ) : InstallerResultEffects {
   var stage = UpdateStage.COMMITTED
   var fallbackCalls = 0
@@ -116,7 +108,6 @@ private class RecordingEffects(
   }
   override fun markCommitted() { stage = UpdateStage.COMMITTED }
   override fun finish(status: Int) {
-    runCatching { if (diagnosticFailure) error("diagnostics unavailable") }
     stage = InstallerStatusMapping.terminal(status).stage
   }
   override fun cancelConfirmation() { cancelCalls += 1 }
