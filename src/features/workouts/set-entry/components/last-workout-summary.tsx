@@ -1,49 +1,47 @@
 import { Icon } from '@/src/components/ui/icon';
 import { Skeleton } from '@/src/components/ui/skeleton';
 import { Text } from '@/src/components/ui/text';
-import { useSettings } from '@/src/features/settings/hooks/use-settings';
 import type { WorkoutExerciseWithSets } from '@/src/features/workouts/shared/workout-components.types';
 import { useExerciseTrackTab } from '@/src/features/workouts/set-entry/hooks/use-exercise-track-tab';
-import { formatWeightForUnit } from '@/src/lib/utils/weight.utils';
 import { iconSizes } from '@/src/theme/sizes';
 import { Link } from 'expo-router';
-import { ChevronRightIcon, TrendingUpIcon } from 'lucide-react-native';
+import { ChevronRightIcon, HistoryIcon } from 'lucide-react-native';
 import { createContext, useContext, type ReactNode } from 'react';
 import { View } from 'react-native';
 
-interface ProgressionSuggestionProps {
+interface LastWorkoutSummaryProps {
   workoutExerciseId: string;
 }
 
-interface ProgressionSuggestionContainerProps {
+interface ExerciseTrackProviderProps {
   item: WorkoutExerciseWithSets;
   historyBeforeStartedAt?: number;
   children: ReactNode;
 }
 
-type ProgressionSuggestionContextValue = ReturnType<typeof useExerciseTrackTab>;
+type ExerciseTrackContextValue = ReturnType<typeof useExerciseTrackTab>;
 
-const ProgressionSuggestionContext = createContext<
-  ProgressionSuggestionContextValue | undefined
+const ExerciseTrackContext = createContext<
+  ExerciseTrackContextValue | undefined
 >(undefined);
 
-export function useProgressionSuggestionContext() {
-  const context = useContext(ProgressionSuggestionContext);
+export function useExerciseTrackContext() {
+  const context = useContext(ExerciseTrackContext);
 
   if (!context) {
     throw new Error(
-      'useProgressionSuggestionContext must be used within ProgressionSuggestionContainer'
+      'useExerciseTrackContext must be used within ExerciseTrackProvider'
     );
   }
 
   return context;
 }
 
-function ProgressionSuggestionSkeleton() {
+function LastWorkoutSummarySkeleton() {
   return (
     <View
       accessible
-      accessibilityLabel="Loading progression suggestion"
+      accessibilityLabel="Loading last workout"
       accessibilityRole="progressbar"
       accessibilityState={{ busy: true }}
       className="border-border bg-card mb-5 rounded-lg border p-3"
@@ -53,7 +51,6 @@ function ProgressionSuggestionSkeleton() {
 
         <View className="min-w-0 flex-1 gap-1">
           <Skeleton className="h-4 w-32 rounded-sm" />
-          <Skeleton className="h-3 w-24 rounded-sm" />
         </View>
 
         <Skeleton className="h-4 w-16 rounded-sm" />
@@ -62,39 +59,24 @@ function ProgressionSuggestionSkeleton() {
   );
 }
 
-function ProgressionSuggestion({
-  workoutExerciseId
-}: ProgressionSuggestionProps) {
-  const { historyPreview, progressionSuggestion: suggestion } =
-    useProgressionSuggestionContext();
-  const { weightUnit } = useSettings();
+function LastWorkoutSummary({ workoutExerciseId }: LastWorkoutSummaryProps) {
+  const { historyPreview } = useExerciseTrackContext();
 
   if (!historyPreview) {
     return null;
   }
 
-  const suggestedLabel = suggestion
-    ? `${formatWeightForUnit(suggestion.suggestedWeightKg, weightUnit)} ${weightUnit} x ${
-        suggestion.suggestedReps
-      }`
-    : null;
-
   return (
     <View className="border-border bg-card mb-5 rounded-lg border p-3">
       <View className="flex-row items-center gap-3">
         <View className="bg-primary/10 h-8 w-8 items-center justify-center rounded-lg">
-          <Icon as={TrendingUpIcon} tone="primary" size="sm" />
+          <Icon as={HistoryIcon} tone="primary" size="sm" />
         </View>
 
         <View className="min-w-0 flex-1">
           <Text variant="small" numberOfLines={1} weight="medium">
             {historyPreview.completedSetSummary}
           </Text>
-          {suggestedLabel ? (
-            <Text variant="caption" tone="muted" numberOfLines={1}>
-              Suggested: {suggestedLabel}
-            </Text>
-          ) : null}
         </View>
 
         <Link
@@ -116,23 +98,23 @@ function ProgressionSuggestion({
   );
 }
 
-export function ProgressionSuggestionContainer({
+export function ExerciseTrackProvider({
   item,
   historyBeforeStartedAt,
   children
-}: ProgressionSuggestionContainerProps) {
-  const progressionState = useExerciseTrackTab(item, historyBeforeStartedAt);
+}: ExerciseTrackProviderProps) {
+  const exerciseTrackState = useExerciseTrackTab(item, historyBeforeStartedAt);
 
   return (
-    <ProgressionSuggestionContext.Provider value={progressionState}>
+    <ExerciseTrackContext.Provider value={exerciseTrackState}>
       <View className="w-full flex-1">
-        {progressionState.isHistoryLoading ? (
-          <ProgressionSuggestionSkeleton />
+        {exerciseTrackState.isHistoryLoading ? (
+          <LastWorkoutSummarySkeleton />
         ) : (
-          <ProgressionSuggestion workoutExerciseId={item.workoutExercise.id} />
+          <LastWorkoutSummary workoutExerciseId={item.workoutExercise.id} />
         )}
         {children}
       </View>
-    </ProgressionSuggestionContext.Provider>
+    </ExerciseTrackContext.Provider>
   );
 }

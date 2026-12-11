@@ -9,9 +9,9 @@ import {
   type LayoutRectangle
 } from 'react-native';
 import {
-  ProgressionSuggestionContainer,
-  useProgressionSuggestionContext
-} from '@/src/features/workouts/set-entry/components/progression-suggestion';
+  ExerciseTrackProvider,
+  useExerciseTrackContext
+} from '@/src/features/workouts/set-entry/components/last-workout-summary';
 import { SetForm } from '@/src/features/workouts/set-entry/components/set-form/set-form';
 import { scheduleIdleTask } from '@/src/lib/utils/schedule-idle-task.utils';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
@@ -28,12 +28,12 @@ interface ExerciseTrackTabProps {
 
 export function ExerciseTrackSection(props: ExerciseTrackTabProps) {
   return (
-    <ProgressionSuggestionContainer
+    <ExerciseTrackProvider
       item={props.item}
       historyBeforeStartedAt={props.historyBeforeStartedAt}
     >
       <ExerciseTrackContent {...props} />
-    </ProgressionSuggestionContainer>
+    </ExerciseTrackProvider>
   );
 }
 
@@ -47,7 +47,7 @@ function ExerciseTrackContent({
 }: ExerciseTrackTabProps) {
   const reduceMotion = useReducedMotion();
   const { trackingType, latestHistorySets, refreshHistory } =
-    useProgressionSuggestionContext();
+    useExerciseTrackContext();
 
   const scrollViewRef = useRef<ScrollView>(null);
   const focusedRowKeyRef = useRef<string | null>(null);

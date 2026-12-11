@@ -7,7 +7,7 @@ LiftLog is a local-first workout tracker for iOS and Android. It is designed for
 - Start, resume, and complete workouts, or add and edit workouts from history
 - Track sets by weight, reps, distance, or duration across six tracking modes
 - Reorder exercises, group supersets, and review exercise history while training
-- Use reusable workout templates and progression suggestions
+- Use reusable workout templates
 - Run rest timers with presets, haptics, audio, and optional Android notifications
 - Review workout history, personal records, and exercise progress charts
 - Search the built-in exercise library and manage custom exercises
