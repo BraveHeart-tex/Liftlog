@@ -19,8 +19,7 @@ export function useWorkoutHistoryDetail(workoutId: string | undefined) {
     [db, resolvedWorkoutId],
     {
       deferInitialRead: true,
-      waitForInteractions: true,
-      operation: 'workout.getHistoryDetail'
+      waitForInteractions: true
     }
   );
   const {
@@ -40,8 +39,7 @@ export function useWorkoutHistoryDetail(workoutId: string | undefined) {
     [db],
     {
       deferInitialRead: true,
-      waitForInteractions: true,
-      operation: 'workout.getActiveWorkout'
+      waitForInteractions: true
     }
   );
   const activeWorkout = activeWorkoutResult.data[0];
@@ -51,8 +49,7 @@ export function useWorkoutHistoryDetail(workoutId: string | undefined) {
     [db, resolvedWorkoutId],
     {
       deferInitialRead: true,
-      waitForInteractions: true,
-      operation: 'workoutTemplate.getBySourceWorkoutId'
+      waitForInteractions: true
     }
   );
   const hasSavedTemplate = savedTemplateResult.data.length > 0;

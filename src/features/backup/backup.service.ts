@@ -23,7 +23,6 @@ import {
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
 import { cancelRestTimerNotification } from '@/src/features/rest-timer/rest-timer-notifications.service';
 import { useRestTimerStore } from '@/src/features/rest-timer/rest-timer.store';
-import { withDomainFlowSpan } from '@/src/lib/observability/observability-span';
 import { refreshLiveQueries as refreshLiveQueryConsumers } from '@/src/lib/db/live-query-refresh';
 import type { LiftLogBackupV4 } from '@/src/features/backup/backup.types';
 import {
@@ -170,39 +169,29 @@ export async function undoLastImport(
   db: DrizzleDb,
   options: ReplaceBackupOptions = {}
 ): Promise<void> {
-  return withDomainFlowSpan(
-    { operation: 'backup.undoImport', feature: 'backup' },
-    async () => {
-      const now = options.now ?? new Date();
-      const port = options.filePort ?? nativeBackupFilePort;
-      const { uri } = safetyBackupUris(now);
-      const backup = parseBackupJson(await port.read(uri));
-      const rollbackBackup = createBackupSnapshot(
-        db,
-        Constants.expoConfig?.version ?? 'unknown',
-        options.themePreference ?? getThemePreference(),
-        now.toISOString()
-      );
-
-      await applyBackupWithRollback(db, backup, rollbackBackup, options);
-      await port.remove(uri);
-    }
+  const now = options.now ?? new Date();
+  const port = options.filePort ?? nativeBackupFilePort;
+  const { uri } = safetyBackupUris(now);
+  const backup = parseBackupJson(await port.read(uri));
+  const rollbackBackup = createBackupSnapshot(
+    db,
+    Constants.expoConfig?.version ?? 'unknown',
+    options.themePreference ?? getThemePreference(),
+    now.toISOString()
   );
+
+  await applyBackupWithRollback(db, backup, rollbackBackup, options);
+  await port.remove(uri);
 }
 
-export function replaceAllWithBackup(
+export async function replaceAllWithBackup(
   db: DrizzleDb,
   backup: LiftLogBackupV4,
   options: ReplaceBackupOptions = {}
 ): Promise<void> {
-  return withDomainFlowSpan(
-    { operation: 'backup.replaceAll', feature: 'backup' },
-    async () => {
-      const validatedBackup = parseBackupEnvelope(backup);
+  const validatedBackup = parseBackupEnvelope(backup);
 
-      await replaceAllWithBackupUnsafe(db, validatedBackup, options);
-    }
-  );
+  await replaceAllWithBackupUnsafe(db, validatedBackup, options);
 }
 
 export function backupFilename(date = new Date()): string {

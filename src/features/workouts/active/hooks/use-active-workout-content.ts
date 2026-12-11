@@ -26,8 +26,7 @@ export function useActiveWorkoutContent({
     [db, activeWorkout.id, hasPreloadedExerciseRows],
     {
       deferInitialRead: true,
-      enabled: hasPreloadedExerciseRows,
-      operation: 'workout.getWorkoutExercises'
+      enabled: hasPreloadedExerciseRows
     }
   );
   const joinedWorkoutExerciseResult = useLiveWithFallback(
@@ -36,16 +35,14 @@ export function useActiveWorkoutContent({
     {
       deferInitialRead: true,
       enabled: !hasPreloadedExerciseRows,
-      fallbackData: [],
-      operation: 'workout.getWorkoutExercisesWithExercises'
+      fallbackData: []
     }
   );
   const setResult = useLiveWithFallback(
     getSetsForWorkoutQuery(db, activeWorkout.id),
     [db, activeWorkout.id],
     {
-      deferInitialRead: true,
-      operation: 'workout.getSetsForWorkout'
+      deferInitialRead: true
     }
   );
   const workoutExerciseRows = useMemo(

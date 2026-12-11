@@ -17,13 +17,11 @@ export function useHistoricalWorkoutEditScreen({
   const resolvedSourceWorkoutId = sourceWorkoutId ?? '';
   const draftWorkoutResult = useLiveWithFallback(
     getHistoricalWorkoutEditDraftQuery(db, resolvedDraftWorkoutId),
-    [db, resolvedDraftWorkoutId],
-    { operation: 'workout.getHistoricalWorkoutEditDraft' }
+    [db, resolvedDraftWorkoutId]
   );
   const sourceWorkoutResult = useLiveWithFallback(
     getWorkoutByIdQuery(db, resolvedSourceWorkoutId),
-    [db, resolvedSourceWorkoutId],
-    { operation: 'workout.getById' }
+    [db, resolvedSourceWorkoutId]
   );
 
   return {

@@ -4,7 +4,6 @@ import {
   deleteWorkout,
   saveHistoricalWorkoutEditDraft
 } from '@/src/features/workouts/history/history.repository';
-import { withDomainFlowSpan } from '@/src/lib/observability/observability-span';
 import { triggerHapticSuccess } from '@/src/lib/haptics/haptics';
 import { useCallback } from 'react';
 
@@ -19,23 +18,18 @@ export function useHistoricalWorkoutEditActions() {
       sourceWorkoutId: Workout['id'];
       draftWorkoutId: Workout['id'];
     }) => {
-      return withDomainFlowSpan(
-        { operation: 'workout.save', feature: 'workout' },
-        () => {
-          const savedDraft = saveHistoricalWorkoutEditDraft(db, {
-            sourceWorkoutId,
-            draftWorkoutId
-          });
+      const savedDraft = saveHistoricalWorkoutEditDraft(db, {
+        sourceWorkoutId,
+        draftWorkoutId
+      });
 
-          if (!savedDraft) {
-            return undefined;
-          }
+      if (!savedDraft) {
+        return undefined;
+      }
 
-          triggerHapticSuccess('historical workout edit save');
+      triggerHapticSuccess('historical workout edit save');
 
-          return savedDraft.workout;
-        }
-      );
+      return savedDraft.workout;
     },
     [db]
   );

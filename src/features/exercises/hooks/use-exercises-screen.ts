@@ -20,8 +20,7 @@ export function useExercisesScreen() {
   const exercisesResult = useLiveWithFallback(getExercisesQuery(db), [db], {
     initialData: [],
     deferInitialRead: true,
-    waitForInteractions: true,
-    operation: 'exercise.getExercises'
+    waitForInteractions: true
   });
   const exercises = exercisesResult.data;
   const shouldLoadRecentExercises = selectedFilter === 'recent';
@@ -32,8 +31,7 @@ export function useExercisesScreen() {
       enabled: shouldLoadRecentExercises,
       fallbackData: [],
       deferInitialRead: true,
-      waitForInteractions: true,
-      operation: 'workout.getRecentExerciseIds'
+      waitForInteractions: true
     }
   );
   const recentExerciseIdSet = useMemo(

@@ -13,7 +13,6 @@ import {
 import { useRestTimerStore } from '@/src/features/rest-timer/rest-timer.store';
 import { useLiveWithFallback } from '@/src/lib/db/use-live-with-fallback.hook';
 import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
-import { withDomainFlowSpan } from '@/src/lib/observability/observability-span';
 import { formatWorkoutName } from '@/src/features/workouts/shared/workout-display.utils';
 import { router, type Href } from 'expo-router';
 import { useCallback, useEffect } from 'react';
@@ -24,8 +23,7 @@ export function useWorkoutStart() {
   const db = useDrizzle();
   const activeWorkoutResult = useLiveWithFallback(
     getActiveWorkoutSummaryQuery(db),
-    [db],
-    { operation: 'workout.getActiveWorkoutSummary' }
+    [db]
   );
 
   const activeWorkoutSummary = activeWorkoutResult.data[0];
@@ -44,18 +42,13 @@ export function useWorkoutStart() {
 
   const startWorkout = useCallback(() => {
     try {
-      withDomainFlowSpan(
-        { operation: 'workout.start', feature: 'workout' },
-        () => {
-          createWorkout(db, {
-            name: formatWorkoutName(new Date()),
-            status: 'in_progress'
-          });
-          triggerHapticMedium('workout creation');
+      createWorkout(db, {
+        name: formatWorkoutName(new Date()),
+        status: 'in_progress'
+      });
+      triggerHapticMedium('workout creation');
 
-          router.navigate(activeWorkoutRoute);
-        }
-      );
+      router.navigate(activeWorkoutRoute);
 
       return true;
     } catch (error) {
@@ -76,30 +69,23 @@ export function useWorkoutStart() {
   const startWorkoutFromTemplate = useCallback(
     (templateId: WorkoutTemplate['id']) => {
       try {
-        const createdWorkoutStarted = withDomainFlowSpan(
-          { operation: 'workout.start', feature: 'workout' },
-          () => {
-            const createdWorkout = createWorkoutFromTemplate(db, {
-              templateId
-            });
+        const createdWorkout = createWorkoutFromTemplate(db, {
+          templateId
+        });
 
-            if (!createdWorkout) {
-              showSnackbar({
-                message: 'This template is no longer available.',
-                variant: 'warning'
-              });
+        if (!createdWorkout) {
+          showSnackbar({
+            message: 'This template is no longer available.',
+            variant: 'warning'
+          });
 
-              return false;
-            }
+          return false;
+        }
 
-            triggerHapticMedium('workout creation');
-            router.navigate(activeWorkoutRoute);
+        triggerHapticMedium('workout creation');
+        router.navigate(activeWorkoutRoute);
 
-            return true;
-          }
-        );
-
-        return createdWorkoutStarted;
+        return true;
       } catch (error) {
         console.error('Failed to start workout from template', error);
         showSnackbar({
@@ -116,36 +102,31 @@ export function useWorkoutStart() {
   const discardActiveWorkoutAndStartTemplate = useCallback(
     (templateId: WorkoutTemplate['id']) => {
       try {
-        withDomainFlowSpan(
-          { operation: 'workout.start', feature: 'workout' },
-          () => {
-            const createdWorkout = createWorkoutFromTemplate(db, {
-              templateId,
-              discardWorkoutId: activeWorkoutId
-            });
+        const createdWorkout = createWorkoutFromTemplate(db, {
+          templateId,
+          discardWorkoutId: activeWorkoutId
+        });
 
-            if (!createdWorkout) {
-              showSnackbar({
-                message: 'Could not replace workout. Please try again.',
-                variant: 'warning'
-              });
+        if (!createdWorkout) {
+          showSnackbar({
+            message: 'Could not replace workout. Please try again.',
+            variant: 'warning'
+          });
 
-              return;
-            }
+          return;
+        }
 
-            triggerHapticMedium('workout replacement');
+        triggerHapticMedium('workout replacement');
 
-            if (activeWorkoutId) {
-              useRestTimerStore.getState().cancelForWorkout(activeWorkoutId);
-            }
+        if (activeWorkoutId) {
+          useRestTimerStore.getState().cancelForWorkout(activeWorkoutId);
+        }
 
-            showSnackbar({
-              message: 'Previous workout discarded. New workout started.',
-              variant: 'success'
-            });
-            router.navigate(activeWorkoutRoute);
-          }
-        );
+        showSnackbar({
+          message: 'Previous workout discarded. New workout started.',
+          variant: 'success'
+        });
+        router.navigate(activeWorkoutRoute);
       } catch (error) {
         console.error('Failed to replace active workout', error);
         showSnackbar({

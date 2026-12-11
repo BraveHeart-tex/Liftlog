@@ -9,6 +9,7 @@ import {
   ActiveWorkoutExerciseDraftConflictError,
   createHistoricalWorkoutDraft,
   createWorkout,
+  deleteWorkout,
   repeatWorkout,
   saveActiveWorkoutExerciseDraft,
   type ActiveWorkoutExerciseDraftRow,
@@ -31,6 +32,24 @@ import {
 } from '@/tests/support/factories';
 
 afterEach(closeTestDatabases);
+
+test('a failing SQLite call surfaces the original error object', async () => {
+  const { db, nodeClient } = await createMigratedTestDatabase();
+  const sqliteError = new Error('disk I/O error');
+  jest.spyOn(nodeClient, 'prepareSync').mockImplementation(() => {
+    throw sqliteError;
+  });
+
+  let thrown: unknown;
+
+  try {
+    deleteWorkout(db, 'workout-1');
+  } catch (error) {
+    thrown = error;
+  }
+
+  expect(thrown).toBe(sqliteError);
+});
 
 test('active workout creation paths honor update exclusion', async () => {
   const { db } = await createMigratedTestDatabase();

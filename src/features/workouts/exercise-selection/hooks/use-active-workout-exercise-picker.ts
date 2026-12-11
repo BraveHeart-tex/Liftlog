@@ -29,8 +29,7 @@ export function useActiveWorkoutExercisePicker({
     {
       enabled: shouldLoadExercises,
       fallbackData: [],
-      deferInitialRead: true,
-      operation: 'exercise.getExercises'
+      deferInitialRead: true
     }
   );
   const recentExerciseRowResult = useLiveWithFallback(
@@ -39,8 +38,7 @@ export function useActiveWorkoutExercisePicker({
     {
       enabled,
       fallbackData: [],
-      deferInitialRead: true,
-      operation: 'workout.getRecentExerciseIds'
+      deferInitialRead: true
     }
   );
   const recentExerciseIds = useMemo(

@@ -25,8 +25,7 @@ export function useWorkoutTemplateDetail(templateId: string | undefined) {
     [db, resolvedTemplateId],
     {
       deferInitialRead: true,
-      waitForInteractions: true,
-      operation: 'workoutTemplate.getDetail'
+      waitForInteractions: true
     }
   );
   const { template, templateExerciseRows, exerciseById } = useMemo(
@@ -39,8 +38,7 @@ export function useWorkoutTemplateDetail(templateId: string | undefined) {
     [db],
     {
       deferInitialRead: true,
-      waitForInteractions: true,
-      operation: 'workout.getActiveWorkout'
+      waitForInteractions: true
     }
   );
   const activeWorkout = activeWorkoutResult.data[0];

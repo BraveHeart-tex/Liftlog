@@ -44,8 +44,7 @@ export function useWorkoutCalendarMarks(pastMonthRange: number) {
     [db, dateRange],
     {
       deferInitialRead: true,
-      waitForInteractions: true,
-      operation: 'workoutLog.getCompletedWorkoutCount'
+      waitForInteractions: true
     }
   );
 
@@ -72,8 +71,7 @@ export function useWorkoutRowsForDate(selectedDateKey: string) {
     [db, selectedDateKey],
     {
       deferInitialRead: true,
-      waitForInteractions: true,
-      operation: 'workoutLog.getCompletedWorkoutsForDate'
+      waitForInteractions: true
     }
   );
 

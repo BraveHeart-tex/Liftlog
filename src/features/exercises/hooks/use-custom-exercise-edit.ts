@@ -7,8 +7,7 @@ export function useCustomExerciseEdit(exerciseId: string | undefined) {
   const resolvedExerciseId = exerciseId ?? '';
   const exerciseResult = useLiveWithFallback(
     getExerciseByIdQuery(db, resolvedExerciseId),
-    [db, resolvedExerciseId],
-    { operation: 'exercise.getById' }
+    [db, resolvedExerciseId]
   );
   const exercise = exerciseResult.data[0];
 

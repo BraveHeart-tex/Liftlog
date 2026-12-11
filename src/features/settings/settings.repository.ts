@@ -5,7 +5,6 @@ import {
   MIN_REST_TIMER_SECONDS
 } from '@/src/features/rest-timer/rest-timer.constants';
 import { generateUuid } from '@/src/lib/utils/uuid.utils';
-import { withDatabaseSpan } from '@/src/lib/db/database-observability';
 import type { WeightUnit } from '@/src/lib/utils/weight.utils';
 import { eq, inArray } from 'drizzle-orm';
 
@@ -69,14 +68,7 @@ function setSetting(db: DrizzleDb, key: string, value: string): void {
 }
 
 export function setWeightUnit(db: DrizzleDb, unit: WeightUnit): void {
-  withDatabaseSpan(
-    {
-      operation: 'settings.setWeightUnit',
-      feature: 'settings',
-      access: 'write'
-    },
-    () => setSetting(db, SETTINGS_KEYS.weightUnit, unit)
-  );
+  setSetting(db, SETTINGS_KEYS.weightUnit, unit);
 }
 
 function parseRestTimerDuration(value: string | undefined): number {
@@ -92,14 +84,7 @@ function parseRestTimerDuration(value: string | undefined): number {
 }
 
 export function setRestTimerDuration(db: DrizzleDb, seconds: number): void {
-  withDatabaseSpan(
-    {
-      operation: 'settings.setRestTimerDuration',
-      feature: 'settings',
-      access: 'write'
-    },
-    () => setSetting(db, SETTINGS_KEYS.restTimerDuration, String(seconds))
-  );
+  setSetting(db, SETTINGS_KEYS.restTimerDuration, String(seconds));
 }
 
 function createRestTimerPreset(
@@ -192,70 +177,43 @@ export function addRestTimerPreset(
   db: DrizzleDb,
   preset: Omit<RestTimerPreset, 'id'>
 ): void {
-  withDatabaseSpan(
-    {
-      operation: 'settings.addRestTimerPreset',
-      feature: 'settings',
-      access: 'write'
-    },
-    () => {
-      const presets = getRestTimerPresets(db);
+  const presets = getRestTimerPresets(db);
 
-      if (presets.length >= MAX_REST_TIMER_PRESETS) {
-        throw new RangeError('Only 8 rest timer presets are allowed.');
-      }
+  if (presets.length >= MAX_REST_TIMER_PRESETS) {
+    throw new RangeError('Only 8 rest timer presets are allowed.');
+  }
 
-      setRestTimerPresets(db, [
-        ...presets,
-        createRestTimerPreset(preset.name, preset.durationSeconds)
-      ]);
-    }
-  );
+  setRestTimerPresets(db, [
+    ...presets,
+    createRestTimerPreset(preset.name, preset.durationSeconds)
+  ]);
 }
 
 export function updateRestTimerPreset(
   db: DrizzleDb,
   preset: RestTimerPreset
 ): void {
-  withDatabaseSpan(
-    {
-      operation: 'settings.updateRestTimerPreset',
-      feature: 'settings',
-      access: 'write'
-    },
-    () => {
-      const presets = getRestTimerPresets(db);
+  const presets = getRestTimerPresets(db);
 
-      setRestTimerPresets(
-        db,
-        presets.map(currentPreset =>
-          currentPreset.id === preset.id ? preset : currentPreset
-        )
-      );
-    }
+  setRestTimerPresets(
+    db,
+    presets.map(currentPreset =>
+      currentPreset.id === preset.id ? preset : currentPreset
+    )
   );
 }
 
 export function deleteRestTimerPreset(db: DrizzleDb, id: string): boolean {
-  return withDatabaseSpan(
-    {
-      operation: 'settings.deleteRestTimerPreset',
-      feature: 'settings',
-      access: 'write'
-    },
-    () => {
-      const presets = getRestTimerPresets(db);
-      const nextPresets = presets.filter(preset => preset.id !== id);
+  const presets = getRestTimerPresets(db);
+  const nextPresets = presets.filter(preset => preset.id !== id);
 
-      if (nextPresets.length === presets.length) {
-        return false;
-      }
+  if (nextPresets.length === presets.length) {
+    return false;
+  }
 
-      setRestTimerPresets(db, nextPresets);
+  setRestTimerPresets(db, nextPresets);
 
-      return true;
-    }
-  );
+  return true;
 }
 
 function parseBooleanSetting(value: string | undefined): boolean {
@@ -283,31 +241,16 @@ export function mapSettingsRows(rows: SettingsRow[]): Settings {
 }
 
 export function getSettingsSnapshot(db: DrizzleDb): Settings {
-  return withDatabaseSpan(
-    {
-      operation: 'settings.getSnapshot',
-      feature: 'settings',
-      access: 'read'
-    },
-    () => mapSettingsRows(getSettingsQuery(db).all())
-  );
+  return mapSettingsRows(getSettingsQuery(db).all());
 }
 
 export function setRestTimerNotificationsEnabled(
   db: DrizzleDb,
   isEnabled: boolean
 ): void {
-  withDatabaseSpan(
-    {
-      operation: 'settings.setRestTimerNotificationsEnabled',
-      feature: 'settings',
-      access: 'write'
-    },
-    () =>
-      setSetting(
-        db,
-        SETTINGS_KEYS.restTimerNotificationsEnabled,
-        String(isEnabled)
-      )
+  setSetting(
+    db,
+    SETTINGS_KEYS.restTimerNotificationsEnabled,
+    String(isEnabled)
   );
 }

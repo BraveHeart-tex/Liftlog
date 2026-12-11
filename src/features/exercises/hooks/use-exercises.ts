@@ -12,8 +12,7 @@ export const useExercises = (options?: UseExercisesOptions) => {
   const result = useLiveWithFallback(getExercisesQuery(db), [db, enabled], {
     enabled,
     fallbackData: [],
-    deferInitialRead: true,
-    operation: 'exercise.getExercises'
+    deferInitialRead: true
   });
 
   return {

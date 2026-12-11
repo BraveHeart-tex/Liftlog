@@ -8,7 +8,6 @@ import {
   type DependencyList
 } from 'react';
 
-import { withDatabaseSpan } from '@/src/lib/db/database-observability';
 import {
   getLiveQueryRefreshVersion,
   subscribeToLiveQueryRefresh
@@ -37,7 +36,6 @@ type UseLiveWithFallbackResult<Rows extends unknown[]> = {
 };
 
 interface UseLiveWithFallbackOptions<Rows extends unknown[]> {
-  operation?: string;
   enabled?: boolean;
   fallbackData?: Rows;
   initialData?: Rows;
@@ -61,7 +59,6 @@ export function useLiveWithFallback<Query extends LiveRowsQuery>(
   );
   const {
     enabled = true,
-    operation,
     fallbackData,
     initialData,
     deferInitialRead = false,
@@ -75,20 +72,7 @@ export function useLiveWithFallback<Query extends LiveRowsQuery>(
       return fallbackRows;
     }
 
-    if (!operation) {
-      return query.all() as QueryRows<Query>;
-    }
-
-    return withDatabaseSpan(
-      {
-        operation,
-        feature: operation.split('.')[0],
-        access: 'read',
-        phase: 'initial_read',
-        liveRefresh: false
-      },
-      () => query.all() as QueryRows<Query>
-    );
+    return query.all() as QueryRows<Query>;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, refreshVersion]);
   const [liveRows, setLiveRows] = useState<QueryRows<Query>>(initialRows);
@@ -154,21 +138,7 @@ export function useLiveWithFallback<Query extends LiveRowsQuery>(
         }
       }
 
-      const liveQuery = operation
-        ? withDatabaseSpan(
-            {
-              operation,
-              feature: operation.split('.')[0],
-              access: 'read',
-              phase: 'live_refresh',
-              liveRefresh: true
-            },
-            () =>
-              new Promise<QueryRows<Query>>((resolve, reject) => {
-                query.then(rows => resolve(rows as QueryRows<Query>), reject);
-              })
-          )
-        : query.then(rows => rows as QueryRows<Query>);
+      const liveQuery = query.then(rows => rows as QueryRows<Query>);
 
       liveQuery.then(
         rows => {

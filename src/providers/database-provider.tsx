@@ -16,7 +16,6 @@ import migrations from '@/src/db/migrations/migrations';
 import { runSeedIfNeeded } from '@/src/db/seed';
 import { cleanupLegacyHistoricalWorkoutEditDrafts } from '@/src/features/workouts/shared/workout.repository';
 import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
-import { withDatabaseSpan } from '@/src/lib/db/database-observability';
 import {
   type SQLiteDatabase,
   SQLiteProvider,
@@ -69,22 +68,6 @@ const migrationsThroughExistingEquipmentColumnBackfill = {
   }
 };
 
-function withStartupDatabaseSpan<T>(
-  operation: string,
-  phase: string,
-  callback: () => T
-): T {
-  return withDatabaseSpan(
-    {
-      operation,
-      feature: 'database',
-      access: 'write',
-      phase
-    },
-    callback
-  );
-}
-
 export function useDrizzle() {
   const context = useContext(DrizzleContext);
 
@@ -122,56 +105,24 @@ async function migrateAsync(sqliteDb: SQLiteDatabase) {
       ? migrationsAfterEquipmentColumnBackfill
       : migrations;
 
-    await withStartupDatabaseSpan(
-      'database.migration.validateExerciseNames',
-      'migration',
-      () => assertNoExerciseNameMigrationConflicts(sqliteDb)
+    await assertNoExerciseNameMigrationConflicts(sqliteDb);
+    await runDatabaseMigrations(sqliteDb, () =>
+      migrate(drizzleDb, migrationsThroughExerciseNameBackfill)
     );
-    await withStartupDatabaseSpan(
-      'database.migration.beforeExerciseNameBackfill',
-      'migration',
-      () =>
-        runDatabaseMigrations(sqliteDb, () =>
-          migrate(drizzleDb, migrationsThroughExerciseNameBackfill)
-        )
+    backfillNormalizedExerciseNames(drizzleDb);
+    await runDatabaseMigrations(sqliteDb, () =>
+      migrate(
+        drizzleDb,
+        equipmentColumnExists
+          ? migrationsThroughExistingEquipmentColumnBackfill
+          : migrationsThroughEquipmentColumnBackfill
+      )
     );
-    withStartupDatabaseSpan(
-      'database.backfill.normalizedExerciseNames',
-      'backfill',
-      () => backfillNormalizedExerciseNames(drizzleDb)
+    await backfillExerciseEquipment(sqliteDb);
+    await runDatabaseMigrations(sqliteDb, () =>
+      migrate(drizzleDb, equipmentMigrations)
     );
-    await withStartupDatabaseSpan(
-      'database.migration.beforeEquipmentColumnBackfill',
-      'migration',
-      async () => {
-        return runDatabaseMigrations(sqliteDb, () =>
-          migrate(
-            drizzleDb,
-            equipmentColumnExists
-              ? migrationsThroughExistingEquipmentColumnBackfill
-              : migrationsThroughEquipmentColumnBackfill
-          )
-        );
-      }
-    );
-    await withStartupDatabaseSpan(
-      'database.backfill.exerciseEquipment',
-      'backfill',
-      () => backfillExerciseEquipment(sqliteDb)
-    );
-    await withStartupDatabaseSpan(
-      'database.migration.afterExerciseNameBackfill',
-      'migration',
-      () =>
-        runDatabaseMigrations(sqliteDb, () =>
-          migrate(drizzleDb, equipmentMigrations)
-        )
-    );
-    withStartupDatabaseSpan(
-      'database.backfill.legacyHistoricalEditDrafts',
-      'backfill',
-      () => cleanupLegacyHistoricalWorkoutEditDrafts(drizzleDb)
-    );
+    cleanupLegacyHistoricalWorkoutEditDrafts(drizzleDb);
   } catch (error) {
     console.error('Database migration failed', error);
 
@@ -179,16 +130,12 @@ async function migrateAsync(sqliteDb: SQLiteDatabase) {
   }
 
   try {
-    withStartupDatabaseSpan('database.seed.production', 'seed', () =>
-      runSeedIfNeeded(drizzleDb)
-    );
+    runSeedIfNeeded(drizzleDb);
 
     if (__DEV__) {
       const { runDevSeedIfNeeded } = await import('@/src/db/dev-seed');
 
-      withStartupDatabaseSpan('database.seed.development', 'dev_seed', () =>
-        runDevSeedIfNeeded(drizzleDb)
-      );
+      runDevSeedIfNeeded(drizzleDb);
     }
   } catch (error) {
     console.error('Database seed failed', error);

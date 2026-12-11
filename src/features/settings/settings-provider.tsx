@@ -47,8 +47,7 @@ export function SettingsProvider({ children }: PropsWithChildren) {
     [db],
     {
       deferInitialRead: true,
-      debugLabel: 'settings',
-      operation: 'settings.getSettings'
+      debugLabel: 'settings'
     }
   );
   const liveSettings = useMemo(() => mapSettingsRows(rows), [rows]);

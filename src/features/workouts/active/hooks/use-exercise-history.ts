@@ -59,8 +59,7 @@ export function useExerciseHistory(exerciseId: Exercise['id']) {
 
   const exerciseResult = useLiveWithFallback(
     getExerciseByIdQuery(db, exerciseId),
-    [db, exerciseId],
-    { operation: 'exercise.getById' }
+    [db, exerciseId]
   );
   const trackingType = resolveTrackingType(
     exerciseResult.data[0]?.trackingType
@@ -68,8 +67,7 @@ export function useExerciseHistory(exerciseId: Exercise['id']) {
   const hasExercise = Boolean(exerciseResult.data[0]);
   const prResult = useLiveWithFallback(
     getPersonalRecordsByExerciseQuery(db, exerciseId),
-    [db, exerciseId],
-    { operation: 'progress.getPersonalRecordsByExercise' }
+    [db, exerciseId]
   );
   const prSetIds = useMemo(
     () => new Set(prResult.data.map(personalRecord => personalRecord.setId)),
@@ -80,8 +78,7 @@ export function useExerciseHistory(exerciseId: Exercise['id']) {
       includeLimitProbe: true,
       includeProgression: true
     }),
-    [db, exerciseId, paginationRetryKey, visibleWorkoutLimit],
-    { operation: 'progress.getExerciseHistory' }
+    [db, exerciseId, paginationRetryKey, visibleWorkoutLimit]
   );
   const fullHistoryResult = useLiveWithFallback(
     getExerciseHistoryQuery(db, exerciseId, undefined, {
@@ -91,16 +88,14 @@ export function useExerciseHistory(exerciseId: Exercise['id']) {
     {
       deferInitialRead: true,
       enabled: hasExercise,
-      waitForInteractions: true,
-      operation: 'progress.getExerciseHistoryForProgression'
+      waitForInteractions: true
     }
   );
   const historyCountResult = useLiveWithFallback(
     getExerciseHistoryCountQuery(db, exerciseId),
     [db, exerciseId, hasExercise],
     {
-      enabled: hasExercise,
-      operation: 'progress.getExerciseHistoryCount'
+      enabled: hasExercise
     }
   );
   const historyRows = useMemo(

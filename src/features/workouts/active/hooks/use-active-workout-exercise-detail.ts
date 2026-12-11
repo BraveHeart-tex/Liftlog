@@ -14,13 +14,11 @@ export function useActiveWorkoutExerciseDetail(
   const resolvedWorkoutExerciseId = workoutExerciseId ?? '';
   const detailResult = useLiveWithFallback(
     getActiveWorkoutExerciseDetailQuery(db, resolvedWorkoutExerciseId),
-    [db, resolvedWorkoutExerciseId],
-    { operation: 'workout.getActiveWorkoutExerciseDetail' }
+    [db, resolvedWorkoutExerciseId]
   );
   const setResult = useLiveWithFallback(
     getSetsByWorkoutExerciseIdQuery(db, resolvedWorkoutExerciseId),
-    [db, resolvedWorkoutExerciseId],
-    { operation: 'workout.getSetsByWorkoutExercise' }
+    [db, resolvedWorkoutExerciseId]
   );
   const detail = detailResult.data[0];
   const workoutExercise = detail?.workoutExercise;

@@ -8,8 +8,7 @@ export function useActiveWorkoutScreen() {
     getActiveWorkoutQuery(db),
     [db],
     {
-      deferInitialRead: true,
-      operation: 'workout.getActiveWorkout'
+      deferInitialRead: true
     }
   );
 

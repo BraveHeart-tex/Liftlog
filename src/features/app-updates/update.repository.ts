@@ -1,6 +1,5 @@
 import type { DrizzleDb } from '@/src/db/client';
 import { appMeta } from '@/src/db/schema';
-import { withDatabaseSpan } from '@/src/lib/db/database-observability';
 import { eq } from 'drizzle-orm';
 import type { UpdatePersistence } from './update-coordinator';
 import type { UpdateCache } from './update.types';
@@ -33,39 +32,19 @@ function parseCache(value: string | undefined): UpdateCache | undefined {
 export function createUpdateRepository(db: DrizzleDb): UpdatePersistence {
   return {
     read() {
-      return withDatabaseSpan(
-        {
-          operation: 'appUpdates.readDiscoveryCache',
-          feature: 'app_updates',
-          access: 'read'
-        },
-        () =>
-          parseCache(
-            db
-              .select()
-              .from(appMeta)
-              .where(eq(appMeta.key, UPDATE_CACHE_KEY))
-              .get()?.value
-          )
+      return parseCache(
+        db.select().from(appMeta).where(eq(appMeta.key, UPDATE_CACHE_KEY)).get()
+          ?.value
       );
     },
     write(cache) {
-      withDatabaseSpan(
-        {
-          operation: 'appUpdates.writeDiscoveryCache',
-          feature: 'app_updates',
-          access: 'write'
-        },
-        () =>
-          db
-            .insert(appMeta)
-            .values({ key: UPDATE_CACHE_KEY, value: JSON.stringify(cache) })
-            .onConflictDoUpdate({
-              target: appMeta.key,
-              set: { value: JSON.stringify(cache) }
-            })
-            .run()
-      );
+      db.insert(appMeta)
+        .values({ key: UPDATE_CACHE_KEY, value: JSON.stringify(cache) })
+        .onConflictDoUpdate({
+          target: appMeta.key,
+          set: { value: JSON.stringify(cache) }
+        })
+        .run();
     }
   };
 }
