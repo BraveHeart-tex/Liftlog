@@ -9,7 +9,6 @@ import {
   Repeat2Icon,
   RouteIcon,
   TimerIcon,
-  TimerResetIcon,
   WeightIcon,
   type LucideIcon
 } from 'lucide-react-native';
@@ -18,7 +17,6 @@ export const TRACKING_TYPES = [
   'weight_reps',
   'distance_time',
   'reps',
-  'reps_time',
   'weight_time',
   'duration'
 ] as const;
@@ -121,32 +119,6 @@ export const TRACKING_TYPE_DEFINITIONS: Record<
     ],
     description: 'e.g. 15 reps',
     icon: Repeat2Icon
-  },
-  reps_time: {
-    label: 'Reps and time',
-    scoreLabel: 'Reps/min',
-    fields: [
-      {
-        key: 'reps',
-        label: 'Reps',
-        unitLabel: 'reps',
-        keyboardType: 'number-pad',
-        step: () => 1,
-        minimum: 1,
-        integer: true
-      },
-      {
-        key: 'durationMs',
-        label: 'Time',
-        unitLabel: 'time',
-        keyboardType: 'number-pad',
-        step: () => 1000,
-        minimum: 10,
-        integer: true
-      }
-    ],
-    description: 'e.g. 12 reps - 40s',
-    icon: TimerResetIcon
   },
   weight_time: {
     label: 'Weight and time',
@@ -293,17 +265,6 @@ export function getSetScore(
       return reps;
     }
 
-    case 'reps_time': {
-      const reps = assertPositiveNumber(set.reps);
-      const durationMs = getDurationMs(set);
-
-      if (reps === null || durationMs === null) {
-        return null;
-      }
-
-      return roundScore(reps / (durationMs / 1000));
-    }
-
     case 'weight_time': {
       const weightKg = assertPositiveNumber(set.weightKg);
       const durationMs = getDurationMs(set);
@@ -354,8 +315,6 @@ export function formatTrackingValue(
       return `${distance ?? '0 m'} in ${duration ?? '0:00.00'}`;
     case 'reps':
       return reps ?? '0 reps';
-    case 'reps_time':
-      return `${reps ?? '0 reps'} in ${duration ?? '0:00.00'}`;
     case 'weight_time':
       return `${weight ?? '0 ' + weightUnit} for ${duration ?? '0:00.00'}`;
     case 'duration':
@@ -401,8 +360,6 @@ export function formatScore(
       return `${formatNumber(score, 2)} m/s`;
     case 'reps':
       return `${formatNumber(score, 0)} reps`;
-    case 'reps_time':
-      return `${formatNumber(score * 60, 1)} reps/min`;
     case 'weight_time':
       return `${formatWeightForUnit(score * 60, weightUnit)} ${weightUnit}/min`;
     case 'duration':

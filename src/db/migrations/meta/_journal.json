@@ -148,6 +148,13 @@
       "when": 1796981181111,
       "tag": "0020_drop_exercise_muscles_and_equipment",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1796981747659,
+      "tag": "0021_convert-reps-time-to-reps",
+      "breakpoints": true
     }
   ]
 }

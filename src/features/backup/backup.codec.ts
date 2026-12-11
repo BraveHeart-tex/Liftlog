@@ -13,6 +13,7 @@ const BACKUP_SCHEMA_VERSION = 4;
 const LEGACY_BACKUP_SCHEMA_VERSION = 1;
 const REST_NOTIFICATIONS_BACKUP_SCHEMA_VERSION = 2;
 const TEMPLATE_LINK_BACKUP_SCHEMA_VERSION = 3;
+const LEGACY_TRACKING_TYPES = [...TRACKING_TYPES, 'reps_time'] as const;
 type SupportedBackupSchemaVersion =
   | typeof LEGACY_BACKUP_SCHEMA_VERSION
   | typeof REST_NOTIFICATIONS_BACKUP_SCHEMA_VERSION
@@ -105,6 +106,10 @@ function validateRows(
   const hasTemplateLinks = schemaVersion >= TEMPLATE_LINK_BACKUP_SCHEMA_VERSION;
   const hasEffortRatings = schemaVersion < BACKUP_SCHEMA_VERSION;
   const hasExerciseMusclesAndEquipment = schemaVersion < BACKUP_SCHEMA_VERSION;
+  const trackingTypes =
+    schemaVersion < BACKUP_SCHEMA_VERSION
+      ? LEGACY_TRACKING_TYPES
+      : TRACKING_TYPES;
   const collections = [
     'exercises',
     'workouts',
@@ -168,7 +173,7 @@ function validateRows(
       !requiredString(row.name) ||
       !requiredString(row.normalizedName) ||
       row.normalizedName !== normalizeExerciseName(row.name) ||
-      !validEnum(row.trackingType, TRACKING_TYPES) ||
+      !validEnum(row.trackingType, trackingTypes) ||
       (hasExerciseMusclesAndEquipment &&
         (!validNullableString(row.equipment) ||
           !validNullableString(row.primaryMuscles) ||
@@ -419,8 +424,9 @@ function migrateValidatedBackup(
   const data = value.data as Record<string, unknown>;
   const settings = data.settings as Record<string, unknown>;
 
-  // Older backups carry the dropped exercise muscles, equipment and effort
-  // rating; backups before the template link keep their workouts unlinked.
+  // Older backups carry the dropped exercise muscles, equipment, effort rating
+  // and reps-and-time tracking type; backups before the template link keep
+  // their workouts unlinked.
   return {
     ...value,
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -432,7 +438,10 @@ function migrateValidatedBackup(
           primaryMuscles: _primaryMuscles,
           secondaryMuscles: _secondaryMuscles,
           ...exercise
-        }) => exercise
+        }) =>
+          exercise.trackingType === 'reps_time'
+            ? { ...exercise, trackingType: 'reps' }
+            : exercise
       ),
       workouts:
         schemaVersion === TEMPLATE_LINK_BACKUP_SCHEMA_VERSION

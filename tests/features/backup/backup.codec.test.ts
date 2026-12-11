@@ -208,6 +208,49 @@ test('imports a version 3 backup with its effort ratings, muscles and equipment 
   assert.equal('rpe' in migrated.data.sets[0]!, false);
 });
 
+test('imports a version 3 reps-and-time exercise as reps with its sets kept', () => {
+  const migrated = parseBackupJson(
+    JSON.stringify({
+      ...versionThreeBackup,
+      data: {
+        ...versionThreeBackup.data,
+        exercises: [
+          { ...versionThreeBackup.data.exercises[0], trackingType: 'reps_time' }
+        ],
+        sets: [
+          {
+            ...versionThreeBackup.data.sets[0],
+            weightKg: null,
+            reps: 12,
+            durationMs: 40_000
+          }
+        ]
+      }
+    })
+  );
+
+  assert.equal(migrated.data.exercises[0]?.trackingType, 'reps');
+  assert.equal(migrated.data.sets[0]?.reps, 12);
+});
+
+test('rejects a version 4 reps-and-time exercise', () => {
+  assert.throws(
+    () =>
+      parseBackupEnvelope({
+        ...backup,
+        data: {
+          ...backup.data,
+          exercises: [
+            { ...backup.data.exercises[0], trackingType: 'reps_time' }
+          ]
+        }
+      }),
+    (error: unknown) =>
+      error instanceof BackupValidationError &&
+      error.category === 'invalid-backup'
+  );
+});
+
 test('rejects a version 3 backup with an invalid effort rating or equipment', () => {
   const invalidBackups = [
     {

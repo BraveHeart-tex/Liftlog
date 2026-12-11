@@ -7,6 +7,7 @@ import {
   getPersonalRecordSnapshot,
   getSetScore,
   resolveTrackingType,
+  TRACKING_TYPES,
   type SetValues,
   type TrackingType
 } from '@/src/features/progress/tracking.domain';
@@ -96,25 +97,6 @@ describe('getSetScore', () => {
     ['reps scores the rep count', 'reps', { reps: 12 }, 12],
     ['reps rejects zero reps', 'reps', { reps: 0 }, null],
     ['reps rejects missing reps', 'reps', {}, null],
-    // reps_time: reps per second
-    [
-      'reps_time scores reps per second',
-      'reps_time',
-      { reps: 30, durationMs: 60_000 },
-      0.5
-    ],
-    [
-      'reps_time rejects zero time',
-      'reps_time',
-      { reps: 30, durationMs: 0 },
-      null
-    ],
-    [
-      'reps_time rejects missing reps',
-      'reps_time',
-      { durationMs: 60_000 },
-      null
-    ],
     // weight_time: kilograms per second
     [
       'weight_time scores kilograms per second',
@@ -191,13 +173,6 @@ describe('formatTrackingValue', () => {
     ['reps', 'reps', { reps: 15 }, 'kg', '15 reps'],
     ['reps fills missing reps', 'reps', {}, 'kg', '0 reps'],
     [
-      'reps_time',
-      'reps_time',
-      { reps: 12, durationMs: 40_000 },
-      'kg',
-      '12 reps in 0:40.00'
-    ],
-    [
       'weight_time',
       'weight_time',
       { weightKg: 80, durationMs: 40_000 },
@@ -235,13 +210,6 @@ describe('formatScore', () => {
       '3.46 m/s'
     ],
     ['reps shows whole reps', 'reps', 12, 'kg', '12 reps'],
-    [
-      'reps_time converts reps per second to per minute',
-      'reps_time',
-      0.5,
-      'kg',
-      '30 reps/min'
-    ],
     [
       'weight_time converts kilograms per second to per minute',
       'weight_time',
@@ -313,6 +281,16 @@ describe('tracking values', () => {
     ['falls back to weight_reps for an unknown value', 'unknown']
   ])('%s', (_name, value) => {
     expect(resolveTrackingType(value)).toBe('weight_reps');
+  });
+
+  test('offers no reps-and-time tracking type', () => {
+    expect(TRACKING_TYPES).toEqual([
+      'weight_reps',
+      'distance_time',
+      'reps',
+      'weight_time',
+      'duration'
+    ]);
   });
 
   test('keeps a known tracking type', () => {

@@ -1,4 +1,4 @@
-import { exercises, sets } from '@/src/db/schema';
+import { exercises, personalRecords, sets } from '@/src/db/schema';
 import {
   assertNoExerciseNameMigrationConflicts,
   backfillExerciseEquipment,
@@ -267,5 +267,80 @@ test('dropping exercise muscles and equipment keeps every exercise', async () =>
         ['equipment', 'primary_muscles', 'secondary_muscles'].includes(name)
       ),
     []
+  );
+});
+
+test('reps-and-time exercises become reps without their personal records', async () => {
+  const nodeClient = createTestDatabase();
+  const sqliteClient = nodeClient as unknown as SQLiteDatabase;
+  const db = createDrizzleDb(sqliteClient);
+
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(11))
+  );
+  backfillNormalizedExerciseNames(db);
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(14))
+  );
+  await backfillExerciseEquipment(sqliteClient);
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations(20))
+  );
+  nodeClient.execSync(`
+    INSERT INTO exercises (id, name, normalized_name, tracking_type, created_at)
+    VALUES
+      ('exercise-1', 'Burpee', 'burpee', 'reps_time', 1),
+      ('exercise-2', 'Squat', 'squat', 'weight_reps', 2);
+    INSERT INTO workouts (id, name, status, started_at, date_key)
+    VALUES ('workout-1', 'Conditioning', 'completed', 1, '2026-12-11');
+    INSERT INTO workout_exercises (id, workout_id, exercise_id, "order")
+    VALUES
+      ('workout-exercise-1', 'workout-1', 'exercise-1', 0),
+      ('workout-exercise-2', 'workout-1', 'exercise-2', 1);
+    INSERT INTO sets (id, workout_exercise_id, "order", weight_kg, reps, duration_ms, status)
+    VALUES
+      ('set-1', 'workout-exercise-1', 0, NULL, 12, 40000, 'completed'),
+      ('set-2', 'workout-exercise-2', 0, 100, 5, NULL, 'completed');
+    INSERT INTO personal_records (
+      id, exercise_id, set_id, tracking_type, score, reps, duration_ms,
+      estimated_1rm, achieved_at
+    ) VALUES
+      ('record-1', 'exercise-1', 'set-1', 'reps_time', 0.3, 12, 40000, 0, 1),
+      ('record-2', 'exercise-2', 'set-2', 'weight_reps', 116.67, 5, NULL, 116.67, 1);
+  `);
+
+  await runDatabaseMigrations(sqliteClient, () =>
+    migrate(db, loadMigrations())
+  );
+
+  assert.deepEqual(
+    db
+      .select({ id: exercises.id, trackingType: exercises.trackingType })
+      .from(exercises)
+      .all(),
+    [
+      { id: 'exercise-1', trackingType: 'reps' },
+      { id: 'exercise-2', trackingType: 'weight_reps' }
+    ]
+  );
+  assert.deepEqual(
+    db
+      .select({ id: sets.id, reps: sets.reps, durationMs: sets.durationMs })
+      .from(sets)
+      .all(),
+    [
+      { id: 'set-1', reps: 12, durationMs: 40000 },
+      { id: 'set-2', reps: 5, durationMs: null }
+    ]
+  );
+  assert.deepEqual(
+    db
+      .select({
+        id: personalRecords.id,
+        trackingType: personalRecords.trackingType
+      })
+      .from(personalRecords)
+      .all(),
+    [{ id: 'record-2', trackingType: 'weight_reps' }]
   );
 });
