@@ -6,6 +6,7 @@ import { Text } from '@/src/components/ui/text';
 import type { Workout } from '@/src/db/schema';
 import { WorkoutLogStartSheet } from '@/src/features/workouts/history/components/workout-log-start-sheet';
 import { JumpToDateSheet } from '@/src/features/workouts/today/components/jump-to-date-sheet';
+import { TimelineHeaderMenu } from '@/src/features/workouts/today/components/timeline-header-menu';
 import { TimelinePageBlock } from '@/src/features/workouts/today/components/timeline-page-block';
 import { TimelineSectionHeader } from '@/src/features/workouts/today/components/timeline-section-header';
 import {
@@ -209,6 +210,7 @@ export function TodayTimeline({
         >
           <Icon as={CalendarIcon} tone="secondaryForeground" />
         </Button>
+        <TimelineHeaderMenu />
       </View>
 
       <View className="min-h-0 flex-1">

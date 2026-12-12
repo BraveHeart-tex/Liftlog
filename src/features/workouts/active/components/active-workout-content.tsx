@@ -131,7 +131,7 @@ export function ActiveWorkoutContent({
 
     if (mode === 'active') {
       triggerWorkoutEditModeHaptics();
-      router.navigate('/(tabs)/workout/active/edit-exercises');
+      router.navigate('/workout/active/edit-exercises');
 
       return;
     }
@@ -391,7 +391,7 @@ export function ActiveWorkoutContent({
             <EmptyState.Action>
               <Button
                 leftIcon={<Icon as={ArrowLeftIcon} tone="primaryForeground" />}
-                onPress={() => router.replace('/(tabs)/workout')}
+                onPress={() => router.replace('/workout')}
               >
                 Go back
               </Button>

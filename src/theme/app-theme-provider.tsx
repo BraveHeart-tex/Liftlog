@@ -6,7 +6,6 @@ import {
   type ThemePreference
 } from '@/src/theme/theme-preference';
 import {
-  getTabBarTheme,
   getThemeColors,
   type AppColorScheme,
   type ThemeColors
@@ -135,9 +134,3 @@ export function useAppTheme() {
 
   return context;
 }
-
-export const useTabBarTheme = () => {
-  const { colorScheme } = useAppTheme();
-
-  return getTabBarTheme(colorScheme);
-};

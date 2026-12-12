@@ -347,7 +347,7 @@ function WorkoutTemplateDetailLoaded({
         if (router.canGoBack()) {
           router.back();
         } else {
-          router.replace('/(tabs)/workout');
+          router.replace('/workout');
         }
       } catch (error) {
         console.error('Failed to delete template', error);

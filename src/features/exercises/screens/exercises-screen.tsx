@@ -12,7 +12,7 @@ import type { ExerciseListDataItem } from '@/src/features/exercises/exercise-dis
 import { useExercisesScreen } from '@/src/features/exercises/hooks/use-exercises-screen';
 import { ExercisePickerFilters } from '@/src/features/workouts/exercise-selection/components/exercise-picker-filters';
 import { iconSizes } from '@/src/theme/sizes';
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { PlusIcon, SearchXIcon } from 'lucide-react-native';
 import { useCallback } from 'react';
 import { Keyboard, Platform, View } from 'react-native';
@@ -81,27 +81,24 @@ export function ExercisesScreen() {
   }, []);
 
   return (
-    <Screen withPadding={false}>
-      <View className="px-4 pt-6">
-        <View className="flex-row items-center justify-between gap-4">
-          <View className="flex-1">
-            <Text variant="h1">Exercises</Text>
-            <Text variant="small" tone="muted" className="mt-2">
-              Browse and search your exercise library
-            </Text>
-          </View>
+    <Screen withPadding={false} edges={[]}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Button
+              variant="ghost"
+              size="icon"
+              accessibilityLabel="Create exercise"
+              onPress={() => router.navigate('/exercises/new')}
+            >
+              <Icon as={PlusIcon} size="lg" tone="foreground" />
+            </Button>
+          )
+        }}
+      />
 
-          <Button
-            variant="secondary"
-            size="sm"
-            accessibilityLabel="Create exercise"
-            onPress={() => router.navigate('/exercises/new')}
-          >
-            <Icon as={PlusIcon} tone="secondaryForeground" />
-          </Button>
-        </View>
-
-        <InputGroup className="mt-4 min-h-11 px-3 py-2">
+      <View className="px-4 pt-4">
+        <InputGroup className="min-h-11 px-3 py-2">
           <InputSlot className="mr-3">
             <SearchInputIcon />
           </InputSlot>

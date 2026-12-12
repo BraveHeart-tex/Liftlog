@@ -58,7 +58,7 @@ export function ActiveWorkoutExerciseScreen({
             rightIcon={<Icon as={ArrowRightIcon} tone="primaryForeground" />}
             onPress={() =>
               router.replace({
-                pathname: '/(tabs)/workout/exercise/[workoutExerciseId]',
+                pathname: '/workout/exercise/[workoutExerciseId]',
                 params: { workoutExerciseId: pairedWorkoutExercise.id }
               })
             }

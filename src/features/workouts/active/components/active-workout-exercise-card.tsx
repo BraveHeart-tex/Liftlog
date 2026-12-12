@@ -29,7 +29,7 @@ export function navigateToWorkoutExercise(
       ? '/workouts/backfill/exercise/[workoutExerciseId]'
       : mode === 'historical-edit'
         ? '/workouts/edit/exercise/[workoutExerciseId]'
-        : '/(tabs)/workout/exercise/[workoutExerciseId]';
+        : '/workout/exercise/[workoutExerciseId]';
 
   router.navigate({
     pathname,

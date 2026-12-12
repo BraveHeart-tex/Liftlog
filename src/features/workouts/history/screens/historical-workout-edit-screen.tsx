@@ -128,7 +128,7 @@ export function HistoricalWorkoutEditScreen({
           <EmptyState.Action>
             <Button
               leftIcon={<Icon as={ArrowLeftIcon} tone="primaryForeground" />}
-              onPress={() => router.replace('/(tabs)/workout')}
+              onPress={() => router.replace('/workout')}
             >
               Go back
             </Button>

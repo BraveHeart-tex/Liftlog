@@ -45,7 +45,7 @@ export function ActiveWorkoutEditExercisesScreen() {
           <EmptyState.Action>
             <Button
               leftIcon={<Icon as={ArrowLeftIcon} tone="primaryForeground" />}
-              onPress={() => router.replace('/(tabs)/workout')}
+              onPress={() => router.replace('/workout')}
             >
               Go back
             </Button>
@@ -104,7 +104,7 @@ function ActiveWorkoutEditExercisesContent({
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/(tabs)/workout');
+      router.replace('/workout');
     }
   }, []);
 

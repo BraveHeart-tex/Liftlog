@@ -14,7 +14,7 @@ import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
 import { router, type Href } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
-const todayRoute: Href = '/(tabs)/workout';
+const todayRoute: Href = '/workout';
 
 export function useWorkoutTemplateDetail(templateId: string | undefined) {
   const db = useDrizzle();

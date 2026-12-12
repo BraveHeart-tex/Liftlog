@@ -27,7 +27,7 @@ export function useRepeatWorkout({
     }
 
     if (activeWorkout) {
-      router.dismissTo('/(tabs)/workout');
+      router.dismissTo('/workout');
 
       return;
     }
@@ -39,7 +39,7 @@ export function useRepeatWorkout({
       });
       triggerHapticMedium('workout creation');
 
-      router.dismissTo('/(tabs)/workout');
+      router.dismissTo('/workout');
     } catch (error) {
       console.error('Failed to repeat workout', error);
       showSnackbar({

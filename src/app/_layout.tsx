@@ -4,6 +4,7 @@ import { DrizzleStudio } from '@/src/providers/drizzle-studio';
 import { useAppTheme } from '@/src/theme/app-theme-provider';
 import { bootstrapThemeColorScheme } from '@/src/theme/bootstrap-theme';
 import { appFontAssets, appFonts } from '@/src/theme/fonts';
+import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { hideAsync, preventAutoHideAsync } from 'expo-splash-screen';
@@ -37,7 +38,15 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="index" />
-      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="workout" />
+      <Stack.Screen
+        name="exercises/index"
+        options={{
+          animation: reduceMotion ? 'none' : 'slide_from_right',
+          headerShown: true,
+          title: 'Exercises'
+        }}
+      />
       <Stack.Screen
         name="settings"
         singular
@@ -177,6 +186,7 @@ function RootLayout() {
     >
       <DrizzleStudio />
       <RootNavigator />
+      <PortalHost />
     </CommonProviders>
   );
 }

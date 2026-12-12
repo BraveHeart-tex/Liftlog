@@ -29,12 +29,12 @@ function getRestTimerNotificationDestination(input: {
 
   if (destination.kind === 'exercise') {
     return {
-      pathname: '/(tabs)/workout/exercise/[workoutExerciseId]',
+      pathname: '/workout/exercise/[workoutExerciseId]',
       params: { workoutExerciseId: destination.workoutExerciseId }
     };
   }
 
-  return '/(tabs)/workout';
+  return '/workout';
 }
 
 export function useRestTimerNotificationResponses({

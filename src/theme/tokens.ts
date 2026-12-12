@@ -9,15 +9,3 @@ export type ThemeColors = (typeof colorSchemes)[AppColorScheme];
 export function getThemeColors(scheme: AppColorScheme) {
   return colorSchemes[scheme];
 }
-
-export function getTabBarTheme(scheme: AppColorScheme) {
-  const colors = getThemeColors(scheme);
-
-  return {
-    activeTintColor: colors.primaryText,
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    inactiveTintColor: colors.mutedForeground,
-    sceneBackgroundColor: colors.background
-  } as const;
-}

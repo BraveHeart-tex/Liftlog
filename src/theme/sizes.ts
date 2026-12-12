@@ -10,7 +10,6 @@ export const iconSizes = {
 export type IconSize = keyof typeof iconSizes;
 
 export const nativeFontSizes = {
-  tabLabel: 10,
   chartAxis: 10,
   restTimerInput: 20,
   restTimerPicker: 44,

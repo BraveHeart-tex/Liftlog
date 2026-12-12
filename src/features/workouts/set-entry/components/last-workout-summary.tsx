@@ -82,7 +82,7 @@ function LastWorkoutSummary({ workoutExerciseId }: LastWorkoutSummaryProps) {
 
         <Link
           href={{
-            pathname: '/(tabs)/workout/exercise/[workoutExerciseId]/history',
+            pathname: '/workout/exercise/[workoutExerciseId]/history',
             params: { workoutExerciseId }
           }}
           dangerouslySingular

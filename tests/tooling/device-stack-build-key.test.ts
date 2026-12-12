@@ -21,7 +21,7 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 // fewer dependencies to discover. Mutations reuse fixture copies between runs.
 // Every run uses a fake `java` and a private Gradle user home.
 const script = resolve('scripts/device-stack.mjs');
-const javascriptFile = 'src/app/(tabs)/_layout.tsx';
+const javascriptFile = 'src/app/workout/_layout.tsx';
 const fakeJava = `#!/bin/sh
 echo "openjdk version \\"\${FAKE_JAVA_VERSION:-17.0.12}\\"" >&2
 `;

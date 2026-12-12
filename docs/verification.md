@@ -427,7 +427,7 @@ thresholds, so the default stays at one. Two leases alone fit within the thresho
 
 ### Route map
 
-Paths from `src/app`; groups such as `(tabs)` drop out of the URL. Read IDs from the
+Paths from `src/app`; route groups drop out of the URL. Read IDs from the
 lease's app database with `pnpm run -s device:stack sql "<query>"`, for example
 `sql "SELECT id, name FROM workout_templates"`. Read settings from `app_meta` with
 `pnpm run device:stack sql "SELECT key, value FROM app_meta WHERE key LIKE 'settings.%'"`.
