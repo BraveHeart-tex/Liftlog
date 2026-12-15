@@ -1,8 +1,10 @@
 import type { Workout } from '@/src/db/schema';
-import { formatDuration } from '@/src/lib/utils/date.utils';
+import { formatDuration, toLocalDateKey } from '@/src/lib/utils/date.utils';
 import { pluralize } from '@/src/lib/utils/string.utils';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+// Longer than any real session, so a workout left open stops counting hours.
+const ACTIVE_WORKOUT_DURATION_LIMIT_MS = 12 * 60 * 60 * 1000;
 
 interface TimelineGroupablePage {
   workout: Pick<Workout, 'id' | 'dateKey'>;
@@ -95,14 +97,19 @@ export function formatTimelineSectionDate(
   }).format(toLocalDate(dateKey));
 }
 
-/** The date of the workout in progress, marked as its start when that is not today. */
-export function formatActiveWorkoutDate(
-  dateKey: Workout['dateKey'],
-  todayDateKey: Workout['dateKey']
+/** How long the workout in progress has run, or its start date once it was left open. */
+export function formatActiveWorkoutTime(
+  startedAt: Workout['startedAt'],
+  now: number
 ) {
-  const date = formatTimelineSectionDate(dateKey, todayDateKey);
+  if (now - startedAt < ACTIVE_WORKOUT_DURATION_LIMIT_MS) {
+    return formatDuration({ startedAt, completedAt: now });
+  }
 
-  return dateKey === todayDateKey ? date : `Started ${date}`;
+  return `Started ${formatTimelineSectionDate(
+    toLocalDateKey(startedAt),
+    toLocalDateKey(now)
+  )}`;
 }
 
 export function formatTimelineDayLabel(

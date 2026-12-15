@@ -1,5 +1,5 @@
 import {
-  formatActiveWorkoutDate,
+  formatActiveWorkoutTime,
   formatTimelineDayLabel,
   formatTimelineMonth,
   groupTimelinePages
@@ -53,22 +53,32 @@ describe('formatTimelineDayLabel', () => {
   });
 });
 
-describe('formatActiveWorkoutDate', () => {
-  it('marks the start date only when the workout did not start today', () => {
-    // Catches a workout left open for days showing under today's date.
-    const formatDate = (day: number) =>
-      new Intl.DateTimeFormat(undefined, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short'
-      }).format(new Date(2026, 11, day));
+describe('formatActiveWorkoutTime', () => {
+  const startedAt = new Date(2026, 11, 12, 23, 30).getTime();
 
-    expect(formatActiveWorkoutDate('2026-12-15', '2026-12-15')).toBe(
-      formatDate(15)
-    );
-    expect(formatActiveWorkoutDate('2026-12-12', '2026-12-15')).toBe(
-      `Started ${formatDate(12)}`
-    );
+  it('keeps counting a session that runs past midnight', () => {
+    expect(
+      formatActiveWorkoutTime(
+        startedAt,
+        new Date(2026, 11, 13, 0, 45).getTime()
+      )
+    ).toBe('1 hr 15 min');
+  });
+
+  it('shows the start date once the workout was left open', () => {
+    // Catches a forgotten workout reading "79 hr 58 min".
+    const startDate = new Intl.DateTimeFormat(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short'
+    }).format(new Date(startedAt));
+
+    expect(
+      formatActiveWorkoutTime(
+        startedAt,
+        new Date(2026, 11, 15, 10, 0).getTime()
+      )
+    ).toBe(`Started ${startDate}`);
   });
 });
 

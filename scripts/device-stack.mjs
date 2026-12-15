@@ -125,7 +125,7 @@ const DEFAULT_LOG_LINES = 50;
 const MAX_LOG_LINES = 500;
 // Deep links opened closer together drop the app to the dev launcher.
 const OPEN_INTERVAL_MS = 3000;
-// testID on today's page heading (TodayScreen).
+// testID on today's page: its heading, or the details line of the workout in progress.
 const TODAY_SCREEN_ID = 'today-screen';
 const BOOT_TIMEOUT_MS = 180_000;
 const METRO_TIMEOUT_MS = 120_000;

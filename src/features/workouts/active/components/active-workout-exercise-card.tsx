@@ -76,15 +76,16 @@ export function ActiveWorkoutExerciseCard({
       <Icon as={ChevronRightIcon} size={iconSizes.md} tone="mutedForeground" />
     </View>
   ) : (
-    <View className="bg-card">
+    <View className="bg-card flex-row items-center gap-3 p-4">
       <WorkoutExerciseSummary
         exerciseName={exerciseName}
         completedSets={completedSets}
         weightUnit={weightUnit}
         trackingType={trackingType}
         emptyText={emptyText}
-        className="p-4"
+        className="min-w-0 flex-1"
       />
+      <Icon as={ChevronRightIcon} size={iconSizes.md} tone="mutedForeground" />
     </View>
   );
 

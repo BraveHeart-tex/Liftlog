@@ -31,7 +31,11 @@ export default function WorkoutLayout() {
         }
       }}
     >
-      <Stack.Screen name="index" />
+      {/* Today's page shows the native header only while a workout is in progress. */}
+      <Stack.Screen
+        name="index"
+        options={{ ...nativeHeaderOptions, headerShown: false }}
+      />
       <Stack.Screen
         name="active/edit-exercises"
         singular

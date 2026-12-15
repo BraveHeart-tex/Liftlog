@@ -1,6 +1,7 @@
 import { Text } from '@/src/components/ui/text';
 import type { Workout } from '@/src/db';
-import { formatDuration } from '@/src/lib/utils/date.utils';
+import { formatActiveWorkoutTime } from '@/src/features/workouts/today/timeline.utils';
+import { pluralize } from '@/src/lib/utils/string.utils';
 import { useEffect, useState } from 'react';
 
 interface ActiveWorkoutHeaderDurationProps {
@@ -28,23 +29,18 @@ export function ActiveWorkoutHeaderDuration({
     };
   }, [startedAt]);
 
-  const duration = formatDuration({ startedAt, completedAt: now });
-  const shouldShowSummary =
-    exerciseCount !== undefined && completedSetCount !== undefined;
+  const details = [formatActiveWorkoutTime(startedAt, now)];
 
-  if (!shouldShowSummary) {
-    return (
-      <Text variant="caption" tone="muted">
-        {duration}
-      </Text>
+  if (exerciseCount !== undefined && completedSetCount !== undefined) {
+    details.push(
+      pluralize(exerciseCount, 'exercise'),
+      pluralize(completedSetCount, 'set')
     );
   }
 
   return (
-    <Text variant="caption" tone="muted" className="mt-1" numberOfLines={1}>
-      {duration} · {exerciseCount}{' '}
-      {exerciseCount === 1 ? 'exercise' : 'exercises'} · {completedSetCount}{' '}
-      {completedSetCount === 1 ? 'set' : 'sets'}
+    <Text variant="small" tone="muted" numberOfLines={1} testID="today-screen">
+      {details.join(' · ')}
     </Text>
   );
 }

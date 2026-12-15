@@ -60,7 +60,8 @@ interface ActiveWorkoutContentProps {
     hasWorkoutExercises: boolean
   ) => boolean | Promise<boolean>;
   onSaveHistoricalWorkout?: () => boolean;
-  renderPageHeader?: (
+  /** Renders the native header's menu, which lists the workout actions. */
+  renderHeaderMenu?: (
     workoutActions: readonly ActiveWorkoutMenuAction[]
   ) => ReactNode;
 }
@@ -71,7 +72,7 @@ export function ActiveWorkoutContent({
   mode = 'active',
   onDiscardHistoricalWorkout,
   onSaveHistoricalWorkout,
-  renderPageHeader
+  renderHeaderMenu
 }: ActiveWorkoutContentProps) {
   const reduceMotion = useReducedMotion();
   const [isEditingExercises, setIsEditingExercises] = useState(false);
@@ -317,14 +318,13 @@ export function ActiveWorkoutContent({
       canSaveTemplate={hasWorkoutExercises}
       exerciseCount={workoutExerciseRows.length}
       completedSetCount={completedSetCount}
-      isLoadingWorkoutExercises={isLoadingWorkoutExercises}
       workoutExerciseRows={workoutExerciseRows.map(workoutExercise => ({
         exerciseId: workoutExercise.exerciseId,
         order: workoutExercise.order,
         supersetId: workoutExercise.supersetId
       }))}
       onDiscard={discardWorkout}
-      renderPageHeader={renderPageHeader}
+      renderHeaderMenu={renderHeaderMenu}
     />
   );
 
@@ -371,11 +371,7 @@ export function ActiveWorkoutContent({
     ) : null;
 
   return (
-    <Screen
-      withPadding={false}
-      edges={renderPageHeader ? ['top'] : []}
-      footer={workoutChrome}
-    >
+    <Screen withPadding={false} edges={[]} footer={workoutChrome}>
       <Animated.View
         key={headerKey}
         entering={shouldAnimateLocalState ? headerEntering : undefined}

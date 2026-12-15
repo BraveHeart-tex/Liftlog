@@ -29,32 +29,46 @@ const menuItems: readonly {
 ];
 
 interface TimelineHeaderMenuProps {
-  /** Listed above the app's screens while a workout is in progress. */
+  /**
+   * Listed above the app's screens while a workout is in progress. The menu then sits in
+   * the native header, so its trigger matches the other native header buttons.
+   */
   workoutActions?: readonly ActiveWorkoutMenuAction[];
 }
 
 export function TimelineHeaderMenu({
-  workoutActions = []
+  workoutActions
 }: TimelineHeaderMenuProps) {
   const insets = useSafeAreaInsets();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger>
-        <Button
-          accessibilityLabel="Open menu"
-          className="h-11 w-11 rounded-full"
-          size="icon"
-          variant="secondary"
-        >
-          <Icon as={EllipsisIcon} tone="secondaryForeground" />
-        </Button>
+        {workoutActions ? (
+          <Button
+            accessibilityLabel="Open menu"
+            className="h-[48px] w-[48px]"
+            size="icon"
+            variant="ghost"
+          >
+            <Icon as={EllipsisIcon} size="lg" tone="foreground" />
+          </Button>
+        ) : (
+          <Button
+            accessibilityLabel="Open menu"
+            className="h-11 w-11 rounded-full"
+            size="icon"
+            variant="secondary"
+          >
+            <Icon as={EllipsisIcon} tone="secondaryForeground" />
+          </Button>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         className="w-58"
         insets={{ ...insets, left: 12, right: 12 }}
       >
-        {workoutActions.map(action => (
+        {workoutActions?.map(action => (
           <DropdownMenuItem
             key={action.label}
             textValue={action.label}
@@ -71,9 +85,7 @@ export function TimelineHeaderMenu({
             />
           </DropdownMenuItem>
         ))}
-        {workoutActions.length > 0 ? (
-          <DropdownMenuSeparator className="my-1.5" />
-        ) : null}
+        {workoutActions ? <DropdownMenuSeparator className="my-1.5" /> : null}
         {menuItems.map(item => (
           <DropdownMenuItem
             key={item.label}

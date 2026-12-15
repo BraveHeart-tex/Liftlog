@@ -9,11 +9,9 @@ import { TodayStartRows } from '@/src/features/workouts/today/components/today-s
 import { TodayTimeline } from '@/src/features/workouts/today/components/today-timeline';
 import { TodayWorkoutBlock } from '@/src/features/workouts/today/components/today-workout-block';
 import { useTodayPage } from '@/src/features/workouts/today/hooks/use-today-page';
-import {
-  formatActiveWorkoutDate,
-  formatTimelineSectionDate
-} from '@/src/features/workouts/today/timeline.utils';
+import { formatTimelineSectionDate } from '@/src/features/workouts/today/timeline.utils';
 import { iconSizes } from '@/src/theme/sizes';
+import { Stack } from 'expo-router';
 import { PlusIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -38,15 +36,8 @@ export function TodayScreen() {
     return (
       <ActiveWorkoutContent
         activeWorkout={activeWorkout}
-        renderPageHeader={workoutActions => (
-          <TodayPageHeader
-            dateLabel={formatActiveWorkoutDate(
-              activeWorkout.dateKey,
-              todayDateKey
-            )}
-            sectionLabel="In progress"
-            action={<TimelineHeaderMenu workoutActions={workoutActions} />}
-          />
+        renderHeaderMenu={workoutActions => (
+          <TimelineHeaderMenu workoutActions={workoutActions} />
         )}
       />
     );
@@ -54,6 +45,7 @@ export function TodayScreen() {
 
   return (
     <Screen withPadding={false} keyboardShouldPersistTaps="handled">
+      <Stack.Screen options={{ headerShown: false }} />
       <TodayTimeline
         todayDateKey={todayDateKey}
         onOpenWorkout={openWorkout}

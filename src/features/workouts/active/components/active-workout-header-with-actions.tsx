@@ -7,6 +7,7 @@ import { RestTimerSheet } from '@/src/features/rest-timer/components/rest-timer-
 import { RestTimerTrigger } from '@/src/features/rest-timer/components/rest-timer-trigger';
 import { SaveWorkoutTemplateSheet } from '@/src/features/workouts/templates/components/save-workout-template-sheet';
 import { useWorkoutRename } from '@/src/features/workouts/active/hooks/use-workout-rename';
+import { Stack } from 'expo-router';
 import { BookmarkIcon, PencilIcon, Trash2Icon } from 'lucide-react-native';
 import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
@@ -26,14 +27,13 @@ interface ActiveWorkoutHeaderWithActionsProps {
   canSaveTemplate: boolean;
   exerciseCount: number;
   completedSetCount: number;
-  isLoadingWorkoutExercises: boolean;
   workoutExerciseRows: Pick<
     WorkoutExercise,
     'exerciseId' | 'order' | 'supersetId'
   >[];
   onDiscard: () => void;
-  /** Renders the page header, whose menu holds the workout actions. */
-  renderPageHeader?: (
+  /** Renders the native header's menu, which lists the workout actions. */
+  renderHeaderMenu?: (
     workoutActions: readonly ActiveWorkoutMenuAction[]
   ) => ReactNode;
 }
@@ -45,17 +45,14 @@ export const ActiveWorkoutHeaderWithActions = ({
   canSaveTemplate,
   exerciseCount,
   completedSetCount,
-  isLoadingWorkoutExercises,
   workoutExerciseRows,
   onDiscard,
-  renderPageHeader
+  renderHeaderMenu
 }: ActiveWorkoutHeaderWithActionsProps) => {
   const [isRestTimerOpen, setIsRestTimerOpen] = useState(false);
   const [isRenameSheetOpen, setIsRenameSheetOpen] = useState(false);
   const [isTemplateSheetOpen, setIsTemplateSheetOpen] = useState(false);
   const hasWorkoutExercises = exerciseCount > 0;
-  const shouldUsePopulatedLayout =
-    hasWorkoutExercises || isLoadingWorkoutExercises;
 
   const renameWorkout = useWorkoutRename();
 
@@ -116,15 +113,17 @@ export const ActiveWorkoutHeaderWithActions = ({
 
   return (
     <Fragment>
-      {renderPageHeader ? (
-        <View className="px-4">{renderPageHeader(workoutActions)}</View>
-      ) : null}
-      <View className="flex-row items-center gap-2 px-4 pb-2">
-        <View className="min-w-0 flex-1 py-2">
-          <Text
-            variant={shouldUsePopulatedLayout ? 'h3' : 'h2'}
-            numberOfLines={1}
-          >
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          title: 'Active workout',
+          headerRight: () => renderHeaderMenu?.(workoutActions)
+        }}
+      />
+
+      <View className="flex-row items-center gap-2 px-4 pt-4 pb-1">
+        <View className="min-w-0 flex-1 gap-1">
+          <Text variant="h2" numberOfLines={1}>
             {workoutName}
           </Text>
           <ActiveWorkoutHeaderDuration
