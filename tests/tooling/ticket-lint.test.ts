@@ -93,15 +93,32 @@ test('criteria hold one outcome, one proof and no done-definition steps', () => 
   ]);
 });
 
-test('ownership names owners and What to build stays short', () => {
-  const body = ticket({ extra: 'word '.repeat(151) }).replace(
-    'restore (#123)',
-    'restore'
-  );
-  assert.deepEqual(lintTicket(body), [
-    'What to build has 154 words; the limit is 150',
-    'Out of scope names the issue that owns each item, or reads "none"'
+test('What to build stays short', () => {
+  assert.deepEqual(lintTicket(ticket({ extra: 'word '.repeat(151) })), [
+    'What to build has 154 words; the limit is 150'
   ]);
+});
+
+test('Out of scope accepts text and requires a nonempty line', () => {
+  for (const exclusion of [
+    'the GPU mode, CPU cores',
+    'automatic cloud backups (after MVP)',
+    'none',
+    'none.'
+  ]) {
+    assert.deepEqual(
+      lintTicket(ticket().replace('restore (#123)', exclusion)),
+      []
+    );
+  }
+
+  assert.deepEqual(lintTicket(ticket().replace('restore (#123)', '  ')), [
+    'Out of scope needs text after the colon'
+  ]);
+  assert.deepEqual(
+    lintTicket(ticket().replace('- Out of scope: restore (#123)', '')),
+    ['Ownership needs "- Out of scope:"']
+  );
 });
 
 const parent = (criteria: string[], extra = '') =>

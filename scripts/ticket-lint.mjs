@@ -114,10 +114,8 @@ export function lintTicket(body) {
 
     if (!out) {
       problems.push('Ownership needs "- Out of scope:"');
-    } else if (!/#\d+|: none\s*$/i.test(out)) {
-      problems.push(
-        'Out of scope names the issue that owns each item, or reads "none"'
-      );
+    } else if (!out.slice(out.indexOf(':') + 1).trim()) {
+      problems.push('Out of scope needs text after the colon');
     }
   }
 

@@ -57,7 +57,7 @@ let unfinished = [
 
 try {
   const options = {};
-  const flags = ['parent-ticket', 'approved-breakdown'];
+  const flags = ['parent-ticket'];
   const values = [
     'title',
     'body-file',
@@ -113,10 +113,6 @@ try {
 
   if (!states.includes(state)) {
     throw new Error('Invalid triage state');
-  }
-
-  if (state === 'ready-for-agent' && !options['approved-breakdown']) {
-    throw new Error('ready-for-agent requires --approved-breakdown');
   }
 
   if (

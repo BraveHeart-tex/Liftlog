@@ -63,7 +63,8 @@ Work **lean** throughout:
    new test where [one is required](../../../docs/verification.md#when-a-test-is-required),
    or a [device check](../../../docs/verification.md#device-checks). A required test goes
    at the [cheapest level](../../../docs/verification.md#cheapest-proof) and names the
-   regression it catches. Note any required preflight, test-first test or `before`
+   regression it catches. Follow [ticket evidence](../../../docs/tickets.md#evidence)
+   when replacing a planned proof. Note any required preflight, test-first test or `before`
    screenshot. Ask the user only when an ambiguity changes scope; otherwise pick the
    reading that matches the cited docs and name it in the evidence.
    _Done when_ every criterion names its evidence. Start building now. A further read

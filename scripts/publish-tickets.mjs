@@ -39,6 +39,14 @@ try {
   }
 
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+
+  if (
+    manifest.triageState === 'ready-for-agent' &&
+    manifest.approvedBreakdown !== true
+  ) {
+    throw new Error('ready-for-agent requires approvedBreakdown: true');
+  }
+
   const dir = dirname(resolve(manifestPath));
   const statePath = `${manifestPath.replace(/\.json$/, '')}.state.json`;
   const { parent, tickets } = manifest;
@@ -159,7 +167,6 @@ try {
         ...(manifest.triageState
           ? ['--triage-state', manifest.triageState]
           : []),
-        ...(manifest.approvedBreakdown ? ['--approved-breakdown'] : []),
         ...(ticket.isParent
           ? ['--parent-ticket']
           : [

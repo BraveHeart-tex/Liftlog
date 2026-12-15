@@ -1,6 +1,6 @@
 ---
 name: triage-issue
-description: Triage a LiftLog GitHub issue, choosing a lightweight readiness check or deeper product/domain discovery, then update GitHub only after approval.
+description: Triage a LiftLog GitHub issue, choosing a lightweight readiness check or deeper product/domain discovery, then apply Quick corrections or seek approval for Deep changes.
 disable-model-invocation: true
 ---
 
@@ -19,8 +19,12 @@ AI-authored issue body and comment** with:
 
 Work lean: read cited doc sections and relevant code, not entire doc bundles;
 batch independent searches, cap output, and never reread unchanged material.
-Do not implement the issue during triage. Never create, edit, close, relabel or
-reparent an issue, or commit/push docs, without approval of the exact write plan.
+Do not implement the issue during triage. The Quick route applies corrections that
+make the issue accurate without changing what it delivers, then sets `ready-for-agent`
+and reads the writes back. Stop for approval before adding, removing or moving delivered
+behavior; splitting; creating, closing or reparenting an issue; changing blockers or
+Priority; committing docs, glossary or ADR edits; or any product decision. The Deep
+route requires approval of the exact write plan before writes.
 
 ## Steps
 
@@ -74,19 +78,21 @@ reparent an issue, or commit/push docs, without approval of the exact write plan
    orphaned criteria, and every device-check screen and "Only X uses Y" user list
    matches its code search.
 
-5. **Prepare the smallest write plan.** If the issue is already ready and needs
-   no changes, report **ready as-is** and stop without GitHub writes. Otherwise
-   show the proposed issue-body changes and any new issues. For each affected
-   issue, include title, scope, measurable acceptance criteria with evidence, cited
-   docs, exclusions, labels, Priority, parent and blockers. Link to approved rules
-   rather than copying long specifications or repeating the issue body in comments.
-   Include any decisions comment, glossary/ADR diff and docs commit message. For a
-   split, show the parent rewrite and slice/dependency table. Explicitly mark any
-   unresolved blocker as **not ready for implementation**.
-   _Done when_ the exact planned writes are visible and the user approves them.
-   On requested changes, revise the plan and ask for approval again.
+5. **Choose the write path.** For Quick, prepare only corrections that preserve the
+   delivered outcome: fix stale claims, add call sites already required by that outcome,
+   or replace an unworkable proof. Apply those corrections and set `ready-for-agent`
+   without waiting for approval. If already accurate and labeled ready, report
+   **ready as-is** without writes. If any change crosses the approval boundaries above,
+   stop and show the exact write plan. Deep always shows that plan and waits for approval.
+   Include affected bodies, labels, Priority, parents, blockers, decisions and any
+   docs/glossary/ADR diff; for splits include the parent and slice/dependency table.
+   Link rules rather than copying them. Mark unresolved blockers **not ready for
+   implementation**. Revise plans on requested changes.
+   _Done when_ Quick corrections are ready to apply, or the user approved the exact
+   planned writes requiring approval.
 
-6. **Apply approved writes only.** Create dependencies blockers-first so targets
+6. **Apply and verify.** Apply Quick corrections and `ready-for-agent`, or the
+   approved write plan for changes requiring approval. Create dependencies blockers-first so targets
    exist, following [tickets creating](../../../docs/tickets.md#creating); new issues
    use `scripts/create-issue.mjs`, edits use a body file with `gh issue edit`.
    Rewrite an approved split parent as a parent ticket (slice table, shared
@@ -96,7 +102,8 @@ reparent an issue, or commit/push docs, without approval of the exact write plan
    [commits](../../../docs/commits.md), and push. Read every GitHub write back
    (`gh issue view`) and inspect the resulting docs commit (`git show --stat`).
    Stop and report any mismatch or failure rather than silently changing scope.
-   _Done when_ all approved writes match their read-back, or failures are reported.
+   _Done when_ all writes match their read-back, and the report explains what changed
+   and why, or failures are reported.
 
 Report succinctly: route (Quick/Deep), ready or blocked, issue(s) changed or
 proposed, dependencies, docs commit if any, and remaining decisions.

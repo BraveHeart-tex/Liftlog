@@ -375,5 +375,7 @@ Record one evidence comment in the active GitHub issue:
 - device checks performed, with screenshots attached when they are the evidence
 - limitations and outstanding device checks
 
+For replacing a planned proof, follow [ticket evidence](tickets.md#evidence).
+
 The assertions are the evidence: link tests and existing evidence rather than copying
 output. Record a failed or blocked check explicitly; it keeps the work open.

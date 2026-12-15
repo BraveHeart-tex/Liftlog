@@ -59,7 +59,7 @@ doc section it implements by its heading anchor.
 
 - Owns: the commands, screens, sheets and native behavior this ticket delivers
 - Uses: each existing item it builds on, with its owner (#100)
-- Out of scope: each nearby item, with the issue that owns it (#123)
+- Out of scope: each nearby item the implementer might wrongly include, with its owning issue (#123) or a short reason
 
 ## Current state
 
@@ -78,8 +78,10 @@ Migrations 0 · New screens 1 · Native modules 0 · Proofs 3
   glossary or screen term ("Active workout", "Exercise detail").
 - **Rules** link ADRs, decisions and subsystem docs and add only the narrowing. They
   never restate a linked rule. Omit the section when nothing narrows.
-- **Ownership** follows [Ownership](#ownership). Out of scope names an issue for each
-  item, or reads "none".
+- **Ownership** follows [Ownership](#ownership). Out of scope lists each nearby item
+  the implementer might wrongly include. Add its owning issue number when one exists,
+  otherwise a short reason. Write "none" only when there is nothing to exclude; never
+  invent or file an issue just to cite a number.
 - **Current state** lists missing infrastructure the triage agent verified in the code,
   such as "No backup scheduler exists". A ticket that moves, renames or removes
   controls also lists every test that drives them, found by searching `tests/`; each
@@ -107,6 +109,11 @@ Migrations 0 · New screens 1 · Native modules 0 · Proofs 3
   discarded", not "check that drafts work".
 - A device check names a screen that renders the component under change, confirmed by
   a code search from the component to its routes.
+- The outcome in a criterion is fixed; its named proof is the plan. The implementer
+  may replace that proof with one that demonstrates the same outcome at least as well,
+  recording the original proof, replacement and reason in the evidence comment. The
+  issue body need not change. This does not permit weaker proof: if a required check
+  is blocked and no equivalent exists, the issue stays open.
 - A criterion that limits who uses something ("Only X uses Y") rests on a code search
   for Y; every current user it finds is named in the issue, so each has an owner.
 
@@ -185,8 +192,9 @@ node scripts/create-issue.mjs --title "..." --body-file "$body_file" \
   `--parent <n>`, which attaches the new issue as a native sub-issue.
 - Optional `--blocked-by <n>,<n>` sets native blockers.
 - `--triage-state` accepts a state label from [triage labels](triage-labels.md),
-  defaulting to `needs-triage`. `ready-for-agent` requires `--approved-breakdown`, an
-  explicit assertion that the user approved the breakdown.
+  defaulting to `needs-triage`. A single new issue may use `ready-for-agent` when its
+  claims were checked against current code, its proofs are workable, and no product
+  or scope decision is open. Otherwise use `needs-triage`.
 - Before any GitHub write, the command lints the body, as a parent with
   `--parent-ticket`. Check a body for `gh issue edit` with
   `node scripts/ticket-lint.mjs [--parent] <file>`.
@@ -207,8 +215,6 @@ node scripts/create-issue.mjs --title "..." --body-file "$body_file" \
   duplicate guard reports the issue if it was created.
 - Publish a parent with sub-issues through a [manifest](#publishing-a-breakdown), not
   one call per ticket.
-- Use `ready-for-agent` only for tickets from a breakdown the user approved. Every
-  other new ticket gets `needs-triage`.
 - Set Priority: Urgent for the head of the critical path, High for the rest of it,
   Medium for work that blocks nothing on it, Low for human checks. Blockers decide what
   is startable; Priority only orders startable work.
@@ -250,6 +256,9 @@ node scripts/publish-tickets.mjs "$dir/breakdown.json"
 
 - Body paths are relative to the manifest. A body names a sibling as `{{key}}`; never
   predict issue numbers.
+- Publishing a whole breakdown requires user approval. A manifest using
+  `"triageState": "ready-for-agent"` must contain `"approvedBreakdown": true`; the
+  command refuses it otherwise before any GitHub write.
 - Before any GitHub write, every body is linted with its placeholders filled.
 - Phase 1 creates the parent, then the tickets with blockers first, each through
   `create-issue.mjs` as a native sub-issue with its blockers. Draft bodies show `#0`

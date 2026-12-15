@@ -254,7 +254,6 @@ for (const extra of [
   ['--areas', 'ui,ui'],
   ['--areas', 'frontend'],
   ['--triage-state', 'other'],
-  ['--triage-state', 'ready-for-agent'],
   ['--priority', 'Critical'],
   ['--parent-ticket'],
   ['--parent', '0'],
@@ -281,11 +280,7 @@ for (const triageState of [
 ]) {
   test(`verifies the explicit triage state ${triageState}`, () => {
     const h = harness();
-    const result = h.invoke([
-      '--triage-state',
-      triageState,
-      ...(triageState === 'ready-for-agent' ? ['--approved-breakdown'] : [])
-    ]);
+    const result = h.invoke(['--triage-state', triageState]);
     assert.equal(result.status, 0, result.stderr);
     assert.ok(JSON.parse(result.stdout).labels.includes(triageState));
   });
@@ -585,7 +580,7 @@ function manifestHarness() {
   );
   const publish = () => h.script(['scripts/publish-tickets.mjs', manifestPath]);
 
-  return { ...h, files, publish };
+  return { ...h, files, manifestPath, publish };
 }
 
 test('a manifest publishes parent and tickets in blocker order with native links and real numbers', () => {
@@ -655,3 +650,16 @@ test('a manifest with a failing body makes no GitHub call', () => {
   assert.match(result.stderr, /b: Missing section: ## Size/);
   assert.deepEqual(h.state().calls, []);
 });
+
+for (const approval of [undefined, false, 'true']) {
+  test(`an unapproved ready-for-agent manifest makes no GitHub call: ${approval}`, () => {
+    const h = manifestHarness();
+    const manifest = JSON.parse(readFileSync(h.manifestPath, 'utf8'));
+    manifest.approvedBreakdown = approval;
+    writeFileSync(h.manifestPath, JSON.stringify(manifest));
+    const result = h.publish();
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /requires approvedBreakdown: true/);
+    assert.deepEqual(h.state().calls, []);
+  });
+}
