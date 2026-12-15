@@ -1,6 +1,7 @@
 // Adapted from React Native Reusables' dropdown-menu (reactnativereusables.com),
 // trimmed to the parts the app uses. Each part renders a project component through
 // `asChild`, so NativeWind styles stay in project code.
+import { registerOpenSheet } from '@/src/components/ui/bottom-sheet.store';
 import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
@@ -16,6 +17,7 @@ import {
 } from '@rn-primitives/dropdown-menu';
 import {
   Fragment,
+  useEffect,
   useLayoutEffect,
   type ComponentProps,
   type ReactElement,
@@ -101,6 +103,11 @@ function MenuSurface({
   const { contentLayout, triggerPosition } = useDropdownMenuRootContext();
   const isPositioned = Boolean(contentLayout && triggerPosition);
   const progress = useSharedValue(0);
+
+  // `aria-modal` reaches iOS only: an open menu hides the app content from
+  // assistive technologies through the boundary that open sheets use. The root
+  // `PortalHost` renders outside it.
+  useEffect(() => registerOpenSheet(), []);
 
   useLayoutEffect(() => {
     if (!isPositioned) {

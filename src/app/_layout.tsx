@@ -4,7 +4,6 @@ import { DrizzleStudio } from '@/src/providers/drizzle-studio';
 import { useAppTheme } from '@/src/theme/app-theme-provider';
 import { bootstrapThemeColorScheme } from '@/src/theme/bootstrap-theme';
 import { appFontAssets, appFonts } from '@/src/theme/fonts';
-import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { hideAsync, preventAutoHideAsync } from 'expo-splash-screen';
@@ -186,7 +185,6 @@ function RootLayout() {
     >
       <DrizzleStudio />
       <RootNavigator />
-      <PortalHost />
     </CommonProviders>
   );
 }

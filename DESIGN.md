@@ -291,7 +291,7 @@ A tonal 12px track contains equal-width, minimum-44px targets. A quiet secondary
 
 ### Bottom Sheets
 
-Sheets use a Steel Plate or Clean White surface, 20px top corners, a short tonal drag handle, a strong dimmed backdrop, and safe-area-aware footers. Swipe dismissal remains available unless the task has a specific data-loss guard.
+Sheets use a Steel Plate or Clean White surface, 20px top corners, a short tonal drag handle, a strong dimmed backdrop, and safe-area-aware footers. Swipe dismissal remains available unless the task has a specific data-loss guard. A button's short action list opens the dropdown menu next to that button; sheets stay for pickers, forms and tools.
 
 ### Feedback
 

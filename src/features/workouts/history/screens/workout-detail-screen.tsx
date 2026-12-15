@@ -1,4 +1,5 @@
 import { StyledFlashList } from '@/src/components/styled/flash-list';
+import { ActionMenu } from '@/src/components/ui/action-menu';
 import { confirmDialog } from '@/src/components/ui/alert-dialog';
 import { Button } from '@/src/components/ui/button';
 import { EmptyState } from '@/src/components/ui/empty-state';
@@ -11,7 +12,6 @@ import { Text } from '@/src/components/ui/text';
 import { resolveTrackingType } from '@/src/features/progress/tracking.domain';
 import { useWorkoutDelete } from '@/src/features/workouts/active/hooks/use-workout-delete';
 import { useWorkoutRename } from '@/src/features/workouts/active/hooks/use-workout-rename';
-import { WorkoutDetailActionsSheet } from '@/src/features/workouts/history/components/workout-detail-actions-sheet';
 import { WorkoutHistoryExerciseCard } from '@/src/features/workouts/history/components/workout-history-exercise-card';
 import { WorkoutMetrics } from '@/src/features/workouts/history/components/workout-metrics';
 import { useHistoricalWorkoutEditStart } from '@/src/features/workouts/history/hooks/use-historical-workout-edit-start';
@@ -31,10 +31,12 @@ import {
   BookmarkIcon,
   ClockIcon,
   DumbbellIcon,
-  EllipsisIcon,
   LayersIcon,
+  NotebookPen,
+  PencilIcon,
   PlayIcon,
-  RepeatIcon
+  RepeatIcon,
+  Trash2Icon
 } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { View } from 'react-native';
@@ -79,7 +81,6 @@ interface WorkoutDetailLoadedProps {
 
 function WorkoutDetailLoaded({ detail }: WorkoutDetailLoadedProps) {
   const [isTemplateSheetOpen, setIsTemplateSheetOpen] = useState(false);
-  const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
   const [isRenameSheetOpen, setIsRenameSheetOpen] = useState(false);
 
   const {
@@ -162,8 +163,6 @@ function WorkoutDetailLoaded({ detail }: WorkoutDetailLoadedProps) {
     workout.startedAt
   ]);
 
-  const openActions = useCallback(() => setIsActionSheetOpen(true), []);
-  const closeActions = useCallback(() => setIsActionSheetOpen(false), []);
   const openTemplateSheet = useCallback(() => setIsTemplateSheetOpen(true), []);
   const closeTemplateSheet = useCallback(
     () => setIsTemplateSheetOpen(false),
@@ -376,14 +375,27 @@ function WorkoutDetailLoaded({ detail }: WorkoutDetailLoadedProps) {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <Button
-              variant="ghost"
-              size="icon"
+            <ActionMenu
               accessibilityLabel="Workout actions"
-              onPress={openActions}
-            >
-              <Icon as={EllipsisIcon} size="lg" tone="foreground" />
-            </Button>
+              actions={[
+                {
+                  label: 'Edit workout',
+                  icon: NotebookPen,
+                  onPress: editWorkout
+                },
+                {
+                  label: 'Rename workout',
+                  icon: PencilIcon,
+                  onPress: openRenameSheet
+                },
+                {
+                  label: 'Delete workout',
+                  icon: Trash2Icon,
+                  destructive: true,
+                  onPress: confirmDeleteWorkout
+                }
+              ]}
+            />
           )
         }}
       />
@@ -405,16 +417,6 @@ function WorkoutDetailLoaded({ detail }: WorkoutDetailLoadedProps) {
           sourceWorkoutId={workout.id}
           workoutExerciseRows={workoutExerciseRowsForTemplate}
           onClose={closeTemplateSheet}
-        />
-      ) : null}
-
-      {isActionSheetOpen ? (
-        <WorkoutDetailActionsSheet
-          isOpen
-          onClose={closeActions}
-          onEdit={editWorkout}
-          onRename={openRenameSheet}
-          onDelete={confirmDeleteWorkout}
         />
       ) : null}
 

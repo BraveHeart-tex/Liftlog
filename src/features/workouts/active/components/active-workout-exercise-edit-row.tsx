@@ -1,3 +1,7 @@
+import {
+  ActionMenu,
+  type ActionMenuAction
+} from '@/src/components/ui/action-menu';
 import { Button } from '@/src/components/ui/button';
 import { Icon } from '@/src/components/ui/icon';
 import { ReorderableHandle } from '@/src/components/ui/reorderable-list';
@@ -5,7 +9,7 @@ import { Text } from '@/src/components/ui/text';
 import type { WorkoutExerciseWithSets } from '@/src/features/workouts/shared/workout-components.types';
 import { cn } from '@/src/lib/utils/cn.utils';
 import { iconSizes } from '@/src/theme/sizes';
-import { EllipsisIcon, GripIcon } from 'lucide-react-native';
+import { GripIcon, Link2Icon, Trash2Icon } from 'lucide-react-native';
 import { View } from 'react-native';
 
 interface ActiveWorkoutExerciseEditRowProps {
@@ -13,7 +17,9 @@ interface ActiveWorkoutExerciseEditRowProps {
   className?: string;
   isDragging: boolean;
   label?: string;
-  onOpenActions?: () => void;
+  /** Set only for a row in a superset. */
+  onRemoveFromSuperset?: () => void;
+  onRemoveFromWorkout: () => void;
   shouldShowDragHandle: boolean;
 }
 
@@ -22,12 +28,29 @@ export function ActiveWorkoutExerciseEditRow({
   className,
   isDragging,
   label,
-  onOpenActions,
+  onRemoveFromSuperset,
+  onRemoveFromWorkout,
   shouldShowDragHandle = true
 }: ActiveWorkoutExerciseEditRowProps) {
   const detail = `${item.sets.length} ${
     item.sets.length === 1 ? 'set' : 'sets'
   }`;
+  const actions: ActionMenuAction[] = [
+    {
+      label: 'Remove from workout',
+      icon: Trash2Icon,
+      destructive: true,
+      onPress: onRemoveFromWorkout
+    }
+  ];
+
+  if (onRemoveFromSuperset) {
+    actions.unshift({
+      label: 'Remove from superset',
+      icon: Link2Icon,
+      onPress: onRemoveFromSuperset
+    });
+  }
 
   return (
     <View
@@ -55,14 +78,11 @@ export function ActiveWorkoutExerciseEditRow({
       </View>
 
       <View className="shrink-0 flex-row items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
+        <ActionMenu
           accessibilityLabel={`Actions for ${item.exercise?.name ?? 'exercise'}`}
-          onPress={onOpenActions}
-        >
-          <Icon as={EllipsisIcon} size="lg" tone="mutedForeground" />
-        </Button>
+          actions={actions}
+          iconTone="mutedForeground"
+        />
 
         {shouldShowDragHandle ? (
           <ReorderableHandle>

@@ -1,13 +1,11 @@
+import { ActionMenu } from '@/src/components/ui/action-menu';
 import { confirmDialog } from '@/src/components/ui/alert-dialog';
-import { Button } from '@/src/components/ui/button';
 import { EmptyState } from '@/src/components/ui/empty-state';
-import { Icon } from '@/src/components/ui/icon';
 import { LoadingState } from '@/src/components/ui/loading-state';
 import { RenameSheet } from '@/src/components/ui/rename-sheet';
 import { Screen } from '@/src/components/ui/screen';
 import { showSnackbar } from '@/src/components/ui/snackbar';
 import { Text } from '@/src/components/ui/text';
-import { ExerciseDetailActionsSheet } from '@/src/features/exercises/components/exercise-detail-actions-sheet';
 import { ExerciseProgressChart } from '@/src/features/exercises/components/exercise-progress-chart';
 import { ExerciseNameConflictError } from '@/src/features/exercises/exercise.repository';
 import { useExerciseActions } from '@/src/features/exercises/hooks/use-exercise-actions';
@@ -16,7 +14,12 @@ import { formatScoreMetricLabel } from '@/src/features/progress/tracking.domain'
 import { formatWorkoutDate } from '@/src/lib/utils/date.utils';
 import { triggerHapticWarning } from '@/src/lib/haptics/haptics';
 import { Stack, router } from 'expo-router';
-import { EllipsisIcon } from 'lucide-react-native';
+import {
+  ArchiveIcon,
+  PencilIcon,
+  SlidersHorizontalIcon,
+  Trash2Icon
+} from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
@@ -75,10 +78,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId?: string }) {
     renameCustomExercise,
     removeCustomExerciseById
   } = useExerciseActions();
-  const [isActionsOpen, setIsActionsOpen] = useState(false);
   const [isRenameSheetOpen, setIsRenameSheetOpen] = useState(false);
-  const openActions = useCallback(() => setIsActionsOpen(true), []);
-  const closeActions = useCallback(() => setIsActionsOpen(false), []);
   const openRenameSheet = useCallback(() => setIsRenameSheetOpen(true), []);
   const closeRenameSheet = useCallback(() => setIsRenameSheetOpen(false), []);
 
@@ -230,14 +230,33 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId?: string }) {
         options={{
           headerRight: () =>
             isCustomExercise ? (
-              <Button
-                variant="ghost"
-                size="icon"
+              <ActionMenu
                 accessibilityLabel="Exercise actions"
-                onPress={openActions}
-              >
-                <Icon as={EllipsisIcon} size="lg" tone="foreground" />
-              </Button>
+                actions={[
+                  {
+                    label: 'Rename',
+                    accessibilityLabel: 'Rename exercise',
+                    icon: PencilIcon,
+                    onPress: openRenameSheet
+                  },
+                  {
+                    label: 'Edit details',
+                    accessibilityLabel: 'Edit exercise details',
+                    icon: SlidersHorizontalIcon,
+                    onPress: handleEditDetails
+                  },
+                  {
+                    label: removeActionLabel,
+                    accessibilityLabel: `${removeActionLabel} exercise`,
+                    icon:
+                      removeActionLabel === 'Archive'
+                        ? ArchiveIcon
+                        : Trash2Icon,
+                    destructive: true,
+                    onPress: handleRemoveCustomExercise
+                  }
+                ]}
+              />
             ) : null
         }}
       />
@@ -390,17 +409,6 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId?: string }) {
           </View>
         )}
       </View>
-
-      {isActionsOpen ? (
-        <ExerciseDetailActionsSheet
-          isOpen
-          removeActionLabel={removeActionLabel}
-          onClose={closeActions}
-          onRename={openRenameSheet}
-          onEditDetails={handleEditDetails}
-          onRemove={handleRemoveCustomExercise}
-        />
-      ) : null}
 
       {isRenameSheetOpen ? (
         <RenameSheet

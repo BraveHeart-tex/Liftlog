@@ -229,8 +229,10 @@ export function BottomSheet({
   );
 }
 
-// Gorhom has no modal flag: hide the app content behind any open sheet from
-// assistive technologies. Sheets portal outside this boundary.
+// Gorhom has no modal flag: hide the app content behind any open sheet or dropdown
+// menu from assistive technologies. Both portal outside this boundary.
+// `collapsable={false}` keeps its native view: Fabric would otherwise add and drop the
+// view as the props change, reattach every screen and crash in react-native-screens.
 export function BottomSheetAccessibilityBoundary({
   children
 }: {
@@ -241,6 +243,7 @@ export function BottomSheetAccessibilityBoundary({
   return (
     <View
       className="flex-1"
+      collapsable={false}
       accessibilityElementsHidden={isAnySheetOpen}
       importantForAccessibility={
         isAnySheetOpen ? 'no-hide-descendants' : 'auto'

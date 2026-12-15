@@ -6,7 +6,6 @@ import {
   type ReorderableListRenderItem
 } from '@/src/components/ui/reorderable-list';
 import type { WorkoutExercise } from '@/src/db/schema';
-import { ActiveWorkoutExerciseActionsSheet } from '@/src/features/workouts/active/components/active-workout-exercise-actions-sheet';
 import { ActiveWorkoutExerciseEditRow } from '@/src/features/workouts/active/components/active-workout-exercise-edit-row';
 import { PairWithNextControl } from '@/src/features/workouts/shared/components/pair-with-next-control';
 import { SupersetExerciseGroup } from '@/src/features/workouts/shared/components/superset-exercise-group';
@@ -54,8 +53,6 @@ export const ActiveWorkoutExerciseEditList = memo(
       [editableRows]
     );
     const [orderedRows, setOrderedRows] = useState(blocks);
-    const [selectedExerciseId, setSelectedExerciseId] =
-      useState<WorkoutExercise['id']>();
     const rowIds = rows
       .map(r => `${r.workoutExercise.id}:${r.workoutExercise.supersetId ?? ''}`)
       .join(',');
@@ -202,9 +199,8 @@ export const ActiveWorkoutExerciseEditList = memo(
                   item={row}
                   isDragging={false}
                   className="flex-1"
-                  onOpenActions={() =>
-                    setSelectedExerciseId(row.workoutExercise.id)
-                  }
+                  onRemoveFromSuperset={() => unlinkSuperset(item.supersetId!)}
+                  onRemoveFromWorkout={() => removeRow(row.workoutExercise.id)}
                   shouldShowDragHandle={false}
                 />
               );
@@ -217,9 +213,7 @@ export const ActiveWorkoutExerciseEditList = memo(
                 key={row.workoutExercise.id}
                 item={row}
                 isDragging={isDragging}
-                onOpenActions={() =>
-                  setSelectedExerciseId(row.workoutExercise.id)
-                }
+                onRemoveFromWorkout={() => removeRow(row.workoutExercise.id)}
                 shouldShowDragHandle={shouldShowDragHandle}
               />
             ))}
@@ -253,6 +247,7 @@ export const ActiveWorkoutExerciseEditList = memo(
       [
         onChangeRows,
         orderedRows,
+        removeRow,
         setRowsFromWorkoutExercises,
         shouldShowDragHandle,
         supersetLabelByBlockId,
@@ -266,47 +261,19 @@ export const ActiveWorkoutExerciseEditList = memo(
       []
     );
 
-    const selectedItem = editableRows.find(
-      row => row.workoutExercise.id === selectedExerciseId
-    );
-
     return (
-      <>
-        <ReorderableList
-          className="flex-1 px-4"
-          data={orderedRows}
-          keyExtractor={getRowKey}
-          onReorder={data => {
-            setOrderedRows(data);
-            onChangeRows(
-              flattenSupersetBlocks(data).map(row => row.workoutExercise)
-            );
-          }}
-          renderItem={renderRow}
-        />
-        <ActiveWorkoutExerciseActionsSheet
-          isOpen={selectedItem !== undefined}
-          item={selectedItem}
-          isInSuperset={Boolean(selectedItem?.workoutExercise.supersetId)}
-          onClose={() => setSelectedExerciseId(undefined)}
-          onRemoveFromSuperset={() => {
-            const supersetId = selectedItem?.workoutExercise.supersetId;
-
-            if (supersetId) {
-              unlinkSuperset(supersetId);
-            }
-
-            setSelectedExerciseId(undefined);
-          }}
-          onRemoveFromWorkout={() => {
-            if (selectedItem) {
-              removeRow(selectedItem.workoutExercise.id);
-            }
-
-            setSelectedExerciseId(undefined);
-          }}
-        />
-      </>
+      <ReorderableList
+        className="flex-1 px-4"
+        data={orderedRows}
+        keyExtractor={getRowKey}
+        onReorder={data => {
+          setOrderedRows(data);
+          onChangeRows(
+            flattenSupersetBlocks(data).map(row => row.workoutExercise)
+          );
+        }}
+        renderItem={renderRow}
+      />
     );
   }
 );

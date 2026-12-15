@@ -12,6 +12,7 @@ import { UpdateAnnouncementHost } from '@/src/features/app-updates/update-announ
 import { RestTimerHost } from '@/src/features/rest-timer/components/rest-timer-host';
 import { AppThemeProvider } from '@/src/theme/app-theme-provider';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import { PortalHost } from '@rn-primitives/portal';
 import { setAudioModeAsync } from 'expo-audio';
 import type { PropsWithChildren } from 'react';
 import { useEffect } from 'react';
@@ -49,6 +50,7 @@ export function CommonProviders({
                       <BottomSheetAccessibilityBoundary>
                         {children}
                       </BottomSheetAccessibilityBoundary>
+                      <PortalHost />
                       <UpdateAnnouncementHost />
                       <SnackbarHost />
                     </BottomSheetModalProvider>

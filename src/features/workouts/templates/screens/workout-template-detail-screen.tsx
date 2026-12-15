@@ -1,3 +1,4 @@
+import { ActionMenu } from '@/src/components/ui/action-menu';
 import { confirmDialog } from '@/src/components/ui/alert-dialog';
 import { BackButton } from '@/src/components/ui/back-button';
 import { Button } from '@/src/components/ui/button';
@@ -16,7 +17,6 @@ import { NewTemplateExerciseList } from '@/src/features/workouts/templates/compo
 import { NewTemplateExerciseRow } from '@/src/features/workouts/templates/components/new-template-exercise-row';
 import { RenameTemplateSheet } from '@/src/features/workouts/templates/components/rename-template-sheet';
 import { SupersetExerciseGroup } from '@/src/features/workouts/shared/components/superset-exercise-group';
-import { WorkoutTemplateActionsSheet } from '@/src/features/workouts/templates/components/workout-template-actions-sheet';
 import { useWorkoutTemplateDetail } from '@/src/features/workouts/templates/hooks/use-workout-template-detail';
 import { useWorkoutTemplateExerciseDraft } from '@/src/features/workouts/templates/hooks/use-workout-template-exercise-draft';
 import {
@@ -34,9 +34,9 @@ import { Stack, router } from 'expo-router';
 import {
   ClipboardListIcon,
   DumbbellIcon,
-  EllipsisIcon,
   PencilIcon,
-  PlusIcon
+  PlusIcon,
+  Trash2Icon
 } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -98,7 +98,6 @@ interface WorkoutTemplateDetailLoadedProps {
 function WorkoutTemplateDetailLoaded({
   detail
 }: WorkoutTemplateDetailLoadedProps) {
-  const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
   const [isRenameSheetOpen, setIsRenameSheetOpen] = useState(false);
   const [isReplaceDialogOpen, setIsReplaceDialogOpen] = useState(false);
   const [isEditingExercises, setIsEditingExercises] = useState(false);
@@ -188,8 +187,6 @@ function WorkoutTemplateDetailLoaded({
     [templateExerciseRows]
   );
   const canSaveExercises = hasExerciseChanges && !isSavingExercises;
-  const openActions = useCallback(() => setIsActionSheetOpen(true), []);
-  const closeActions = useCallback(() => setIsActionSheetOpen(false), []);
   const openRenameSheet = useCallback(() => setIsRenameSheetOpen(true), []);
   const closeRenameSheet = useCallback(() => setIsRenameSheetOpen(false), []);
   const closeReplaceDialog = useCallback(
@@ -483,14 +480,22 @@ function WorkoutTemplateDetailLoaded({
           headerLeft: undefined,
           headerTitleAlign: undefined,
           headerRight: () => (
-            <Button
-              variant="ghost"
-              size="icon"
+            <ActionMenu
               accessibilityLabel="Template actions"
-              onPress={openActions}
-            >
-              <Icon as={EllipsisIcon} size="lg" tone="foreground" />
-            </Button>
+              actions={[
+                {
+                  label: 'Rename template',
+                  icon: PencilIcon,
+                  onPress: openRenameSheet
+                },
+                {
+                  label: 'Delete template',
+                  icon: Trash2Icon,
+                  destructive: true,
+                  onPress: confirmDeleteTemplate
+                }
+              ]}
+            />
           )
         }}
       />
@@ -639,15 +644,6 @@ function WorkoutTemplateDetailLoaded({
           initialName={template.name}
           onClose={closeRenameSheet}
           onSubmit={handleRenameTemplate}
-        />
-      ) : null}
-
-      {isActionSheetOpen ? (
-        <WorkoutTemplateActionsSheet
-          isOpen
-          onClose={closeActions}
-          onRename={openRenameSheet}
-          onDelete={confirmDeleteTemplate}
         />
       ) : null}
 

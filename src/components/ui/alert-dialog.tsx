@@ -224,6 +224,7 @@ export function AlertDialog({
 
 // `aria-modal` reaches iOS only: hide the app and any open sheet behind a dialog
 // from assistive technologies. `AlertDialogHost` renders outside this boundary.
+// `collapsable={false}`: see `BottomSheetAccessibilityBoundary`.
 export function AlertDialogAccessibilityBoundary({
   children
 }: {
@@ -234,6 +235,7 @@ export function AlertDialogAccessibilityBoundary({
   return (
     <View
       className="flex-1"
+      collapsable={false}
       accessibilityElementsHidden={isAnyAlertDialogOpen}
       importantForAccessibility={
         isAnyAlertDialogOpen ? 'no-hide-descendants' : 'auto'
