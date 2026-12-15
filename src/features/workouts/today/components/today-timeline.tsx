@@ -68,8 +68,8 @@ export function TodayTimeline({
 
   // The day pinned under the header is found from the raw scroll offset and
   // the row layouts. FlashList 2.0.2 sticky headers and viewability apply a
-  // first-item offset it can mismeasure on mount (-42 dp on today's page with
-  // a workout in progress), which pinned the next day early.
+  // first-item offset it can mismeasure on mount, which pins the next day
+  // early.
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const list = listRef.current;

@@ -95,6 +95,16 @@ export function formatTimelineSectionDate(
   }).format(toLocalDate(dateKey));
 }
 
+/** The date of the workout in progress, marked as its start when that is not today. */
+export function formatActiveWorkoutDate(
+  dateKey: Workout['dateKey'],
+  todayDateKey: Workout['dateKey']
+) {
+  const date = formatTimelineSectionDate(dateKey, todayDateKey);
+
+  return dateKey === todayDateKey ? date : `Started ${date}`;
+}
+
 export function formatTimelineDayLabel(
   dateKey: Workout['dateKey'],
   todayDateKey: Workout['dateKey'],

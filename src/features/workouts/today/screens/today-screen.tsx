@@ -3,19 +3,22 @@ import { PressableSurface } from '@/src/components/ui/pressable-surface';
 import { Screen } from '@/src/components/ui/screen';
 import { Text } from '@/src/components/ui/text';
 import { ActiveWorkoutContent } from '@/src/features/workouts/active/components/active-workout-content';
+import { TimelineHeaderMenu } from '@/src/features/workouts/today/components/timeline-header-menu';
 import { TodayPageHeader } from '@/src/features/workouts/today/components/today-page-header';
 import { TodayStartRows } from '@/src/features/workouts/today/components/today-start-rows';
 import { TodayTimeline } from '@/src/features/workouts/today/components/today-timeline';
 import { TodayWorkoutBlock } from '@/src/features/workouts/today/components/today-workout-block';
 import { useTodayPage } from '@/src/features/workouts/today/hooks/use-today-page';
+import {
+  formatActiveWorkoutDate,
+  formatTimelineSectionDate
+} from '@/src/features/workouts/today/timeline.utils';
 import { iconSizes } from '@/src/theme/sizes';
 import { PlusIcon } from 'lucide-react-native';
-import { type ReactNode, useCallback } from 'react';
 import { View } from 'react-native';
 
 export function TodayScreen() {
   const {
-    todayAt,
     todayDateKey,
     activeWorkout,
     finishedWorkouts,
@@ -30,76 +33,76 @@ export function TodayScreen() {
     openWorkout
   } = useTodayPage();
 
-  const renderTimeline = useCallback(
-    (todayContent: ReactNode) => (
-      <TodayTimeline
-        todayDateKey={todayDateKey}
-        todayContent={todayContent}
-        onOpenWorkout={openWorkout}
-      />
-    ),
-    [openWorkout, todayDateKey]
-  );
-
+  // The timeline stays out of the way until the workout in progress is finished.
   if (activeWorkout) {
     return (
       <ActiveWorkoutContent
         activeWorkout={activeWorkout}
         pageHeader={
-          <TodayPageHeader todayAt={todayAt} sectionLabel="In progress" />
+          <TodayPageHeader
+            dateLabel={formatActiveWorkoutDate(
+              activeWorkout.dateKey,
+              todayDateKey
+            )}
+            sectionLabel="In progress"
+            action={<TimelineHeaderMenu />}
+          />
         }
-        renderTimeline={renderTimeline}
       />
     );
   }
 
   return (
     <Screen withPadding={false} keyboardShouldPersistTaps="handled">
-      {renderTimeline(
-        <View className="px-4 pb-6">
-          <TodayPageHeader
-            todayAt={todayAt}
-            sectionLabel={
-              finishedWorkouts.length > 0 ? 'Finished' : 'Start a workout'
-            }
-          />
+      <TodayTimeline
+        todayDateKey={todayDateKey}
+        onOpenWorkout={openWorkout}
+        todayContent={
+          <View className="px-4 pb-6">
+            <TodayPageHeader
+              dateLabel={formatTimelineSectionDate(todayDateKey, todayDateKey)}
+              sectionLabel={
+                finishedWorkouts.length > 0 ? 'Finished' : 'Start a workout'
+              }
+            />
 
-          <View className="gap-2">
-            {finishedWorkouts.map(({ workout, setCount }) => (
-              <TodayWorkoutBlock
-                key={workout.id}
-                workout={workout}
-                setCount={setCount}
-                onPress={openWorkout}
-              />
-            ))}
+            <View className="gap-2">
+              {finishedWorkouts.map(({ workout, setCount }) => (
+                <TodayWorkoutBlock
+                  key={workout.id}
+                  workout={workout}
+                  setCount={setCount}
+                  onPress={openWorkout}
+                />
+              ))}
 
-            {showStartAnother ? (
-              <PressableSurface
-                className="border-border bg-card min-h-14 flex-row items-center gap-3 rounded-lg border px-4 py-3"
-                accessibilityRole="button"
-                accessibilityLabel="Start another workout"
-                onPress={openStartAnother}
-              >
-                <Icon as={PlusIcon} tone="primary" size={iconSizes.md} />
-                <Text variant="bodyMedium" tone="primary">
-                  Start another workout
-                </Text>
-              </PressableSurface>
-            ) : null}
+              {showStartAnother ? (
+                <PressableSurface
+                  className="border-border bg-card min-h-14 flex-row items-center gap-3 rounded-lg border px-4 py-3"
+                  accessibilityRole="button"
+                  accessibilityLabel="Start another workout"
+                  onPress={openStartAnother}
+                >
+                  <Icon as={PlusIcon} tone="primary" size={iconSizes.md} />
+                  <Text variant="bodyMedium" tone="primary">
+                    Start another workout
+                  </Text>
+                </PressableSurface>
+              ) : null}
 
-            {showStartRows ? (
-              <TodayStartRows
-                templates={templates}
-                pendingStart={pendingStart}
-                onStartEmpty={handleStartEmpty}
-                onStartTemplate={handleStartTemplate}
-                onOpenTemplates={openTemplates}
-              />
-            ) : null}
+              {showStartRows ? (
+                <TodayStartRows
+                  templates={templates}
+                  pendingStart={pendingStart}
+                  onStartEmpty={handleStartEmpty}
+                  onStartTemplate={handleStartTemplate}
+                  onOpenTemplates={openTemplates}
+                />
+              ) : null}
+            </View>
           </View>
-        </View>
-      )}
+        }
+      />
     </Screen>
   );
 }

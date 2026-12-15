@@ -1,4 +1,5 @@
 import {
+  formatActiveWorkoutDate,
   formatTimelineDayLabel,
   formatTimelineMonth,
   groupTimelinePages
@@ -48,6 +49,25 @@ describe('formatTimelineDayLabel', () => {
     );
     expect(formatTimelineDayLabel('2026-03-28', '2026-03-30', 1)).toBe(
       '2 days ago'
+    );
+  });
+});
+
+describe('formatActiveWorkoutDate', () => {
+  it('marks the start date only when the workout did not start today', () => {
+    // Catches a workout left open for days showing under today's date.
+    const formatDate = (day: number) =>
+      new Intl.DateTimeFormat(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short'
+      }).format(new Date(2026, 11, day));
+
+    expect(formatActiveWorkoutDate('2026-12-15', '2026-12-15')).toBe(
+      formatDate(15)
+    );
+    expect(formatActiveWorkoutDate('2026-12-12', '2026-12-15')).toBe(
+      `Started ${formatDate(12)}`
     );
   });
 });
