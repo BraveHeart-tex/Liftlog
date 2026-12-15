@@ -6,12 +6,15 @@ const moduleNameMapper = {
 };
 
 // The typography test compiles global.css, which loads nativewind's ESM Tailwind
-// plugin, and the dev seed test loads ESM-only @faker-js/faker; the app project
-// transforms both alongside the preset's packages.
+// plugin, the dev seed test loads ESM-only @faker-js/faker, and @rn-primitives
+// ships JSX; the app project transforms them alongside the preset's packages.
 const appTransformIgnorePatterns =
   require('jest-expo/android/jest-preset').transformIgnorePatterns.map(
     pattern =>
-      pattern.replace('(?!(.pnpm|', '(?!(.pnpm|nativewind|@faker-js/faker|')
+      pattern.replace(
+        '(?!(.pnpm|',
+        '(?!(.pnpm|nativewind|@faker-js/faker|@rn-primitives|'
+      )
   );
 
 /** @type {import('jest').Config['projects']} */

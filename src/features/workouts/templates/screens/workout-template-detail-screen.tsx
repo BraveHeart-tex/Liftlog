@@ -11,7 +11,7 @@ import { getExerciseRowSubtitle } from '@/src/features/exercises/exercise-displa
 import { ActiveWorkoutEditHeader } from '@/src/features/workouts/shared/components/active-workout-edit-header';
 import { ActiveWorkoutExercisePickerSheet } from '@/src/features/workouts/exercise-selection/components/active-workout-exercise-picker-sheet';
 import { CreateCustomExerciseSheet } from '@/src/features/workouts/exercise-selection/components/create-custom-exercise-sheet';
-import { DiscardWorkoutSheet } from '@/src/features/workouts/active/components/discard-workout-sheet';
+import { ReplaceWorkoutDialog } from '@/src/features/workouts/active/components/replace-workout-dialog';
 import { NewTemplateExerciseList } from '@/src/features/workouts/templates/components/new-template-exercise-list';
 import { NewTemplateExerciseRow } from '@/src/features/workouts/templates/components/new-template-exercise-row';
 import { RenameTemplateSheet } from '@/src/features/workouts/templates/components/rename-template-sheet';
@@ -100,7 +100,7 @@ function WorkoutTemplateDetailLoaded({
 }: WorkoutTemplateDetailLoadedProps) {
   const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
   const [isRenameSheetOpen, setIsRenameSheetOpen] = useState(false);
-  const [isReplaceSheetOpen, setIsReplaceSheetOpen] = useState(false);
+  const [isReplaceDialogOpen, setIsReplaceDialogOpen] = useState(false);
   const [isEditingExercises, setIsEditingExercises] = useState(false);
   const [isExercisePickerOpen, setIsExercisePickerOpen] = useState(false);
   const [isCreateCustomExerciseOpen, setIsCreateCustomExerciseOpen] =
@@ -192,7 +192,10 @@ function WorkoutTemplateDetailLoaded({
   const closeActions = useCallback(() => setIsActionSheetOpen(false), []);
   const openRenameSheet = useCallback(() => setIsRenameSheetOpen(true), []);
   const closeRenameSheet = useCallback(() => setIsRenameSheetOpen(false), []);
-  const closeReplaceSheet = useCallback(() => setIsReplaceSheetOpen(false), []);
+  const closeReplaceDialog = useCallback(
+    () => setIsReplaceDialogOpen(false),
+    []
+  );
   const openExercisePicker = useCallback(
     () => setIsExercisePickerOpen(true),
     []
@@ -214,7 +217,7 @@ function WorkoutTemplateDetailLoaded({
 
   const handleStartWorkout = () => {
     if (activeWorkout) {
-      setIsReplaceSheetOpen(true);
+      setIsReplaceDialogOpen(true);
 
       return;
     }
@@ -228,13 +231,13 @@ function WorkoutTemplateDetailLoaded({
     [renameTemplate]
   );
 
-  const resumeWorkoutFromReplaceSheet = useCallback(() => {
-    setIsReplaceSheetOpen(false);
+  const resumeWorkoutFromReplaceDialog = useCallback(() => {
+    setIsReplaceDialogOpen(false);
     resumeWorkout();
   }, [resumeWorkout]);
 
-  const discardAndStartFromReplaceSheet = useCallback(() => {
-    setIsReplaceSheetOpen(false);
+  const discardAndStartFromReplaceDialog = useCallback(() => {
+    setIsReplaceDialogOpen(false);
     discardActiveWorkoutAndStartTemplate();
   }, [discardActiveWorkoutAndStartTemplate]);
 
@@ -648,14 +651,14 @@ function WorkoutTemplateDetailLoaded({
         />
       ) : null}
 
-      {activeWorkout && isReplaceSheetOpen ? (
-        <DiscardWorkoutSheet
-          isOpen
-          onClose={closeReplaceSheet}
+      {activeWorkout ? (
+        <ReplaceWorkoutDialog
+          isOpen={isReplaceDialogOpen}
+          onClose={closeReplaceDialog}
           activeWorkoutName={activeWorkout.name}
           templateName={template.name}
-          onResume={resumeWorkoutFromReplaceSheet}
-          onDiscardAndStart={discardAndStartFromReplaceSheet}
+          onResume={resumeWorkoutFromReplaceDialog}
+          onDiscardAndStart={discardAndStartFromReplaceDialog}
         />
       ) : null}
     </Screen>

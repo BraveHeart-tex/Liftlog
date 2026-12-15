@@ -1,20 +1,45 @@
+// Adapted from React Native Reusables' alert-dialog (reactnativereusables.com),
+// trimmed to the parts the app uses. Each part renders a project component through
+// `asChild`, so NativeWind styles stay in project code.
 import {
   confirmDialog,
   dismissDialog,
+  registerOpenAlertDialog,
   resolveDialog,
   showDialog,
   useAlertDialogStore,
-  type DialogRequest
+  useIsAnyAlertDialogOpen
 } from '@/src/components/ui/alert-dialog.store';
-import {
-  BottomSheet,
-  BottomSheetDescription,
-  BottomSheetHeader,
-  BottomSheetSafeFooter,
-  BottomSheetTitle
-} from '@/src/components/ui/bottom-sheet';
 import { Button } from '@/src/components/ui/button';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Text } from '@/src/components/ui/text';
+import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
+import {
+  Content as AlertDialogPrimitiveContent,
+  Description as AlertDialogPrimitiveDescription,
+  Overlay as AlertDialogPrimitiveOverlay,
+  Portal as AlertDialogPrimitivePortal,
+  Root as AlertDialogPrimitiveRoot,
+  Title as AlertDialogPrimitiveTitle
+} from '@rn-primitives/alert-dialog';
+import { PortalHost } from '@rn-primitives/portal';
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ReactNode
+} from 'react';
+import { Keyboard, Platform, ScrollView, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming
+} from 'react-native-reanimated';
+import { FullWindowOverlay as NativeFullWindowOverlay } from 'react-native-screens';
+import { scheduleOnRN } from 'react-native-worklets';
 
 export type {
   ConfirmDialogOptions,
@@ -23,57 +48,230 @@ export type {
 
 export { confirmDialog, dismissDialog, showDialog };
 
-interface DialogViewProps {
-  request: DialogRequest;
+const ALERT_DIALOG_PORTAL_HOST = 'alert-dialog';
+
+const FullWindowOverlay =
+  Platform.OS === 'ios' ? NativeFullWindowOverlay : Fragment;
+
+// Same motion as the dropdown menu, scaled from the center: a dialog answers a
+// question, not a trigger, so it has no corner to grow from.
+const DIALOG_EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const DIALOG_ENTER_SCALE = 0.94;
+const DIALOG_EXIT_SCALE = 0.97;
+
+interface AlertDialogProps {
   isOpen: boolean;
-  onExit: (dialogId: number) => void;
+  title: string;
+  message?: string;
+  /** Runs on Android Back and the iOS escape gesture. */
+  onCancel: () => void;
+  /**
+   * The answers, as `Button`s that close the dialog themselves. The primitive's
+   * `Action` reports a close before its own press, which reads as a cancel.
+   */
+  children: ReactNode;
 }
 
-function DialogView({ request, isOpen, onExit }: DialogViewProps) {
-  const hasResolvedRef = useRef(false);
+interface AlertDialogSurfaceProps {
+  isOpen: boolean;
+  title: string;
+  message?: string;
+  onExited: () => void;
+  children: ReactNode;
+}
 
-  useEffect(() => {
-    hasResolvedRef.current = false;
-  }, [request.id]);
+// One shared value drives both directions, so a dialog reopened while it leaves
+// turns around from where it is. It stays mounted until the exit finishes:
+// Reanimated's `exiting` drops this subtree in a single frame on Android.
+function AlertDialogSurface({
+  isOpen,
+  title,
+  message,
+  onExited,
+  children
+}: AlertDialogSurfaceProps) {
+  const reduceMotion = useReducedMotion();
+  const progress = useSharedValue(0);
+  // The answer can change what the caller passes while the dialog leaves.
+  const [content] = useState({ title, message });
 
-  const resolve = useCallback(
-    (value: boolean) => {
-      if (hasResolvedRef.current) {
-        return;
+  useLayoutEffect(() => {
+    if (reduceMotion) {
+      progress.set(isOpen ? 1 : 0);
+
+      if (!isOpen) {
+        onExited();
       }
 
-      hasResolvedRef.current = true;
-      resolveDialog(request.id, value);
-    },
-    [request.id]
-  );
+      return;
+    }
 
-  const handleDismiss = useCallback(() => {
-    resolve(false);
-    onExit(request.id);
-  }, [onExit, request.id, resolve]);
-  const handleCancel = useCallback(() => resolve(false), [resolve]);
-  const handleConfirm = useCallback(() => resolve(true), [resolve]);
+    progress.set(
+      withTiming(
+        isOpen ? 1 : 0,
+        {
+          duration: isOpen
+            ? MOTION_DURATION_MS.standard
+            : MOTION_DURATION_MS.exit,
+          easing: DIALOG_EASE_OUT
+        },
+        finished => {
+          'worklet';
 
-  const interactive = isOpen && !hasResolvedRef.current;
+          if (finished && !isOpen) {
+            scheduleOnRN(onExited);
+          }
+        }
+      )
+    );
+  }, [isOpen, onExited, progress, reduceMotion]);
+
+  const hiddenScale = isOpen ? DIALOG_ENTER_SCALE : DIALOG_EXIT_SCALE;
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
+  const dialogStyle = useAnimatedStyle(() => ({
+    opacity: progress.get(),
+    transform: [{ scale: hiddenScale + (1 - hiddenScale) * progress.get() }]
+  }));
 
   return (
-    <BottomSheet isOpen={isOpen} onClose={handleDismiss} enableDynamicSizing>
-      <BottomSheetHeader>
-        <BottomSheetTitle>{request.title}</BottomSheetTitle>
-        {request.message ? (
-          <BottomSheetDescription>{request.message}</BottomSheetDescription>
-        ) : null}
-      </BottomSheetHeader>
-      <BottomSheetSafeFooter className="flex-row justify-end gap-3">
+    <AlertDialogPrimitiveOverlay asChild>
+      <View
+        className="p-safe-offset-6 absolute inset-0 items-center justify-center"
+        pointerEvents={isOpen ? 'auto' : 'none'}
+        onStartShouldSetResponder={() => true}
+      >
+        <Animated.View
+          pointerEvents="none"
+          className="bg-background/75 absolute inset-0"
+          style={scrimStyle}
+        />
+        <AlertDialogPrimitiveContent asChild>
+          <Animated.View
+            className="border-border bg-popover max-h-full w-full max-w-md gap-5 rounded-xl border p-5 shadow-xl"
+            style={dialogStyle}
+          >
+            <ScrollView className="shrink grow-0">
+              <AlertDialogPrimitiveTitle asChild>
+                <Text variant="h3">{content.title}</Text>
+              </AlertDialogPrimitiveTitle>
+              {content.message ? (
+                <AlertDialogPrimitiveDescription asChild>
+                  <Text variant="small" tone="muted" className="mt-2">
+                    {content.message}
+                  </Text>
+                </AlertDialogPrimitiveDescription>
+              ) : null}
+            </ScrollView>
+            {children}
+          </Animated.View>
+        </AlertDialogPrimitiveContent>
+      </View>
+    </AlertDialogPrimitiveOverlay>
+  );
+}
+
+export function AlertDialog({
+  isOpen,
+  title,
+  message,
+  onCancel,
+  children
+}: AlertDialogProps) {
+  const [isMounted, setIsMounted] = useState(isOpen);
+  const handleExited = useCallback(() => setIsMounted(false), []);
+
+  if (isOpen && !isMounted) {
+    setIsMounted(true);
+  }
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    Keyboard.dismiss();
+
+    return registerOpenAlertDialog();
+  }, [isOpen]);
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      onCancel();
+    }
+  };
+
+  return (
+    <AlertDialogPrimitiveRoot
+      asChild
+      open={isMounted}
+      onOpenChange={handleOpenChange}
+    >
+      <AlertDialogPrimitivePortal hostName={ALERT_DIALOG_PORTAL_HOST}>
+        <FullWindowOverlay>
+          <AlertDialogSurface
+            isOpen={isOpen}
+            title={title}
+            message={message}
+            onExited={handleExited}
+          >
+            {children}
+          </AlertDialogSurface>
+        </FullWindowOverlay>
+      </AlertDialogPrimitivePortal>
+    </AlertDialogPrimitiveRoot>
+  );
+}
+
+// `aria-modal` reaches iOS only: hide the app and any open sheet behind a dialog
+// from assistive technologies. `AlertDialogHost` renders outside this boundary.
+export function AlertDialogAccessibilityBoundary({
+  children
+}: {
+  children: ReactNode;
+}) {
+  const isAnyAlertDialogOpen = useIsAnyAlertDialogOpen();
+
+  return (
+    <View
+      className="flex-1"
+      accessibilityElementsHidden={isAnyAlertDialogOpen}
+      importantForAccessibility={
+        isAnyAlertDialogOpen ? 'no-hide-descendants' : 'auto'
+      }
+    >
+      {children}
+    </View>
+  );
+}
+
+function RequestedAlertDialog() {
+  const openRequest = useAlertDialogStore(state => state.request);
+  const [request, setRequest] = useState(openRequest);
+
+  // Keep the answered request on screen while its dialog leaves.
+  if (openRequest && openRequest !== request) {
+    setRequest(openRequest);
+  }
+
+  if (!request) {
+    return null;
+  }
+
+  return (
+    <AlertDialog
+      key={request.id}
+      isOpen={openRequest === request}
+      title={request.title}
+      message={request.message}
+      onCancel={() => resolveDialog(request.id, false)}
+    >
+      <View className="flex-row gap-3">
         {request.kind === 'confirm' ? (
           <Button
             variant="secondary"
             size="sm"
             containerClassName="flex-1"
-            accessibilityLabel={request.cancelLabel}
-            disabled={!interactive}
-            onPress={handleCancel}
+            onPress={() => resolveDialog(request.id, false)}
           >
             {request.cancelLabel}
           </Button>
@@ -82,56 +280,21 @@ function DialogView({ request, isOpen, onExit }: DialogViewProps) {
           variant={request.destructive ? 'destructive' : 'primary'}
           size="sm"
           containerClassName="flex-1"
-          accessibilityLabel={request.confirmLabel}
-          disabled={!interactive}
-          onPress={handleConfirm}
+          onPress={() => resolveDialog(request.id, true)}
         >
           {request.confirmLabel}
         </Button>
-      </BottomSheetSafeFooter>
-    </BottomSheet>
+      </View>
+    </AlertDialog>
   );
 }
 
+/** Renders every alert dialog; mount it last so dialogs cover open sheets. */
 export function AlertDialogHost() {
-  const request = useAlertDialogStore(state => state.request);
-  const [renderedDialog, setRenderedDialog] = useState<{
-    request: DialogRequest;
-    isOpen: boolean;
-  } | null>(null);
-
-  const handleExit = useCallback((dialogId: number) => {
-    setRenderedDialog(currentDialog =>
-      currentDialog?.request.id === dialogId ? null : currentDialog
-    );
-  }, []);
-
-  useEffect(() => {
-    setRenderedDialog(currentDialog => {
-      if (request) {
-        if (currentDialog?.request.id === request.id && currentDialog.isOpen) {
-          return currentDialog;
-        }
-
-        return { request, isOpen: true };
-      }
-
-      return currentDialog
-        ? { ...currentDialog, isOpen: false }
-        : currentDialog;
-    });
-  }, [request]);
-
-  if (!renderedDialog) {
-    return null;
-  }
-
   return (
-    <DialogView
-      key={renderedDialog.request.id}
-      request={renderedDialog.request}
-      isOpen={renderedDialog.isOpen}
-      onExit={handleExit}
-    />
+    <>
+      <RequestedAlertDialog />
+      <PortalHost name={ALERT_DIALOG_PORTAL_HOST} />
+    </>
   );
 }

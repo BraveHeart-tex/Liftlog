@@ -1,6 +1,9 @@
 import { DatabaseProvider } from '@/src/providers/database-provider';
 import { ScreenErrorBoundary } from '@/src/providers/screen-error-boundary';
-import { AlertDialogHost } from '@/src/components/ui/alert-dialog';
+import {
+  AlertDialogAccessibilityBoundary,
+  AlertDialogHost
+} from '@/src/components/ui/alert-dialog';
 import { BottomSheetAccessibilityBoundary } from '@/src/components/ui/bottom-sheet';
 import { SnackbarHost } from '@/src/components/ui/snackbar';
 import { SettingsProvider } from '@/src/features/settings/settings-provider';
@@ -41,14 +44,16 @@ export function CommonProviders({
             <SettingsProvider>
               <UpdateProvider>
                 <RestTimerHost>
-                  <BottomSheetModalProvider>
-                    <BottomSheetAccessibilityBoundary>
-                      {children}
-                    </BottomSheetAccessibilityBoundary>
-                    <UpdateAnnouncementHost />
-                    <SnackbarHost />
-                    <AlertDialogHost />
-                  </BottomSheetModalProvider>
+                  <AlertDialogAccessibilityBoundary>
+                    <BottomSheetModalProvider>
+                      <BottomSheetAccessibilityBoundary>
+                        {children}
+                      </BottomSheetAccessibilityBoundary>
+                      <UpdateAnnouncementHost />
+                      <SnackbarHost />
+                    </BottomSheetModalProvider>
+                  </AlertDialogAccessibilityBoundary>
+                  <AlertDialogHost />
                 </RestTimerHost>
               </UpdateProvider>
             </SettingsProvider>

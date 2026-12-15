@@ -14,7 +14,7 @@ export interface ShowDialogOptions {
   confirmLabel?: string;
 }
 
-export interface DialogRequest {
+interface DialogRequest {
   id: number;
   kind: 'confirm' | 'show';
   title: string;
@@ -27,6 +27,7 @@ export interface DialogRequest {
 
 interface DialogState {
   request: DialogRequest | null;
+  openDialogCount: number;
   present: (request: DialogRequest) => void;
 }
 
@@ -34,6 +35,7 @@ let nextDialogId = 1;
 
 export const useAlertDialogStore = create<DialogState>((set, get) => ({
   request: null,
+  openDialogCount: 0,
   present: request => {
     const currentRequest = get().request;
 
@@ -92,6 +94,22 @@ export function showDialog(options: ShowDialogOptions) {
       resolve: () => resolve()
     });
   });
+}
+
+export function registerOpenAlertDialog() {
+  useAlertDialogStore.setState(state => ({
+    openDialogCount: state.openDialogCount + 1
+  }));
+
+  return () => {
+    useAlertDialogStore.setState(state => ({
+      openDialogCount: state.openDialogCount - 1
+    }));
+  };
+}
+
+export function useIsAnyAlertDialogOpen() {
+  return useAlertDialogStore(state => state.openDialogCount > 0);
 }
 
 function setDialogRequest(request: DialogRequest | null) {
