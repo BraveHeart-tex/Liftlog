@@ -340,7 +340,7 @@ same run for output.
 [Agent hook](../../.codex/hooks.json) ·
 [Staged hook](../../.husky/pre-commit) ·
 [Validation rules](../../AGENTS.md#validation) ·
-[Device capacity](../verification.md#capacity).
+[Device capacity](../device-stack.md#capacity).
 
 ### CI and release
 

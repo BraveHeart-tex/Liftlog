@@ -18,6 +18,7 @@
 - [Tickets](tickets.md)
 - [Triage labels](triage-labels.md)
 - [Verification](verification.md)
+- [Device stack](device-stack.md)
 - [Commit conventions](commits.md)
 - [Android release signing](android-release-signing.md)
 - [Bottom sheets](bottom-sheet.md)

@@ -94,7 +94,7 @@ const mappings = {
       'tests/tooling/validate-changed.test.ts'
     ],
     [
-      /^scripts\/(start-issue|finish-issue|new-worktree|agent-format-hook|sandbox-issue|doc-links)\.mjs$/,
+      /^scripts\/(start-issue|finish-issue|new-worktree|agent-format-hook|device-command-hook|sandbox-issue|doc-links)\.mjs$/,
       file =>
         file
           .replace(/^scripts\//, 'tests/tooling/')

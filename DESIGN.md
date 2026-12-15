@@ -152,7 +152,7 @@ The palette pairs warm, material neutrals with a single high-energy orange signa
 ### Primary
 
 - **Ignition Orange (`primary`):** The sole brand accent and primary action signal, as a fill: primary buttons, selected chips, switch tracks, active borders, and tints. One burnt orange in both appearances, deep enough to carry Clean White text (`primary-foreground`) at AA.
-- **Ignition Glow / Ember Text (`primary-text`):** The same signal as text, icon, or line on a surface: text actions, active navigation labels, spinners, selection, and chart lines. Dark appearance uses the brighter Ignition Glow, which reads on carbon where the burnt fill would be dim; light appearance uses deeper Ember Text, because the fill is not dark enough to read as text on chalk.
+- **Ignition Glow / Ember Text (`primary-text`):** The same signal as text, icon, or line on a surface: text actions, spinners, selection, and chart lines. Dark appearance uses the brighter Ignition Glow, which reads on carbon where the burnt fill would be dim; light appearance uses deeper Ember Text, because the fill is not dark enough to read as text on chalk.
 - **Focus ring (`ring`):** Ignition Glow in the dark appearance, Ignition Orange in the light appearance.
 
 ### Secondary
@@ -172,7 +172,7 @@ The palette pairs warm, material neutrals with a single high-energy orange signa
 - **Lifted Graphite / Paper White:** Popovers and temporarily raised surfaces.
 - **Worn Iron / Chalk Stone:** Secondary fills, muted controls, and grouped regions.
 - **Steel Dust / Dark Steel:** Secondary foreground colors with stronger presence than muted text.
-- **Muted Ash / Muted Clay:** Supporting labels, metadata, and inactive navigation.
+- **Muted Ash / Muted Clay:** Supporting labels, metadata, and inactive controls.
 - **Rack Gray / Chalk Edge:** Dark and light separators and subtle component borders.
 - **Primary Subtle / Primary Subtle Border:** Tinted selection and filter surfaces, with separate dark and light values for readable contrast.
 
@@ -216,9 +216,7 @@ Large timer and step values are specialized instrument readouts, not additions t
 
 LiftLog uses a four-point spacing rhythm with 16px screen gutters. The most common internal gaps are 8px, 12px, and 16px; top-level screens generally open with 24px vertical breathing room. Dense workout rows stay compact, while standard actions and selection controls use 48px targets; compact fields may reduce to 44px where the flow is already dense.
 
-Screens, fixed footers, sheets, and the bottom navigation honor safe-area and keyboard insets. The compact layout is portrait-first, while supported tablet widths must gain breathing room or an appropriate platform navigation treatment rather than stretching phone composition unchanged.
-
-The bottom navigation has three destinations and a 66px visual bar before safe-area padding. Android receives additional bottom clearance, while all platforms keep active targets centered and thumb-reachable.
+Screens, fixed footers, and sheets honor safe-area and keyboard insets. The compact layout is portrait-first, while supported tablet widths must gain breathing room or an appropriate platform navigation treatment rather than stretching phone composition unchanged.
 
 **The Training-Reach Rule.** Primary workout actions live where they are easy to reach one-handed and never depend on precision tapping.
 
@@ -241,7 +239,7 @@ LiftLog is structurally flat. Tonal surfaces, contrast, spacing, and quiet borde
 
 Corners are controlled, ergonomic, and functional. Small details use 8px corners, standard fields and containers use 12px, action-heavy cards and buttons use 16px, and sheets use 20px top corners. The radius increases with surface scale without turning the interface soft or playful.
 
-Pills are reserved for compact selections, filters, statuses, segmented choices, timer triggers, and active navigation. Large surfaces use restrained radii and never become oversized capsules.
+Pills are reserved for compact selections, filters, statuses, segmented choices, and timer triggers. Large surfaces use restrained radii and never become oversized capsules.
 
 **The Functional Curve Rule.** Curvature must support grip, grouping, state, or safe touch geometry; it is not decoration.
 
@@ -281,7 +279,11 @@ The component system is firm, tactile, and purpose-built. Controls communicate r
 
 ### Navigation
 
-The three-item bottom navigation uses icon-and-label destinations on a flat card-colored surface. The active item turns `primary-text` orange and receives a compact translucent orange pill behind the icon; inactive items use muted text. The indicator moves with a short, controlled spring and the bar expands for platform safe-area requirements.
+LiftLog has no tab bar. Today's page is the root, and every other destination opens from its menu as a pushed screen.
+
+**The One Header Rule.** Every screen uses the native header: the kind of screen as its title ("Active workout", "Exercise") and its menu or main action on the right. Today's timeline is the only screen that draws its own header, and a workout in progress replaces it with the native one.
+
+**The Subject Row Rule.** When a screen is about one named thing, the name sits on the first row below the header in Headline, with that thing's live control (the rest timer) on the right and at most one muted details line beneath. The date, the status and the screen's kind never get a heading of their own there.
 
 ### Segmented Controls
 
@@ -293,7 +295,7 @@ Sheets use a Steel Plate or Clean White surface, 20px top corners, a short tonal
 
 ### Feedback
 
-Snackbars float above navigation with a restrained shadow, border, and slim Ignition Orange status rail. Set-entry fields animate between neutral, valid, committed, and error tones; a successful save may use one brief spring pulse. Haptics reinforce selected high-value actions without becoming constant noise.
+Snackbars float above the screen with a restrained shadow, border, and slim Ignition Orange status rail. Set-entry fields animate between neutral, valid, committed, and error tones; a successful save may use one brief spring pulse. Haptics reinforce selected high-value actions without becoming constant noise.
 
 ## Do's and Don'ts
 
