@@ -38,16 +38,16 @@ export function TodayScreen() {
     return (
       <ActiveWorkoutContent
         activeWorkout={activeWorkout}
-        pageHeader={
+        renderPageHeader={workoutActions => (
           <TodayPageHeader
             dateLabel={formatActiveWorkoutDate(
               activeWorkout.dateKey,
               todayDateKey
             )}
             sectionLabel="In progress"
-            action={<TimelineHeaderMenu />}
+            action={<TimelineHeaderMenu workoutActions={workoutActions} />}
           />
-        }
+        )}
       />
     );
   }

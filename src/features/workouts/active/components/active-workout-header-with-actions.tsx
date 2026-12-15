@@ -1,19 +1,23 @@
-import { confirmDialog } from '@/src/components/ui/alert-dialog';
-import { PressableSurface } from '@/src/components/ui/pressable-surface';
+import type { IconComponent } from '@/src/components/ui/icon';
 import { RenameSheet } from '@/src/components/ui/rename-sheet';
-import { showSnackbar } from '@/src/components/ui/snackbar';
 import { Text } from '@/src/components/ui/text';
 import type { Workout, WorkoutExercise } from '@/src/db';
-import { ActiveWorkoutActionsSheet } from '@/src/features/workouts/active/components/active-workout-actions-sheet';
 import { ActiveWorkoutHeaderDuration } from '@/src/features/workouts/active/components/active-workout-header-duration';
 import { RestTimerSheet } from '@/src/features/rest-timer/components/rest-timer-sheet';
 import { RestTimerTrigger } from '@/src/features/rest-timer/components/rest-timer-trigger';
 import { SaveWorkoutTemplateSheet } from '@/src/features/workouts/templates/components/save-workout-template-sheet';
-import { useWorkoutDelete } from '@/src/features/workouts/active/hooks/use-workout-delete';
 import { useWorkoutRename } from '@/src/features/workouts/active/hooks/use-workout-rename';
-import { triggerHapticWarning } from '@/src/lib/haptics/haptics';
-import { Fragment, useCallback, useState } from 'react';
+import { BookmarkIcon, PencilIcon, Trash2Icon } from 'lucide-react-native';
+import { Fragment, useCallback, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+
+export interface ActiveWorkoutMenuAction {
+  label: string;
+  icon: IconComponent;
+  onPress: () => void;
+  disabled?: boolean;
+  destructive?: boolean;
+}
 
 interface ActiveWorkoutHeaderWithActionsProps {
   workoutName: string;
@@ -27,6 +31,11 @@ interface ActiveWorkoutHeaderWithActionsProps {
     WorkoutExercise,
     'exerciseId' | 'order' | 'supersetId'
   >[];
+  onDiscard: () => void;
+  /** Renders the page header, whose menu holds the workout actions. */
+  renderPageHeader?: (
+    workoutActions: readonly ActiveWorkoutMenuAction[]
+  ) => ReactNode;
 }
 
 export const ActiveWorkoutHeaderWithActions = ({
@@ -37,9 +46,10 @@ export const ActiveWorkoutHeaderWithActions = ({
   exerciseCount,
   completedSetCount,
   isLoadingWorkoutExercises,
-  workoutExerciseRows
+  workoutExerciseRows,
+  onDiscard,
+  renderPageHeader
 }: ActiveWorkoutHeaderWithActionsProps) => {
-  const [isActionSheetOpen, setIsActionSheetOpen] = useState(false);
   const [isRestTimerOpen, setIsRestTimerOpen] = useState(false);
   const [isRenameSheetOpen, setIsRenameSheetOpen] = useState(false);
   const [isTemplateSheetOpen, setIsTemplateSheetOpen] = useState(false);
@@ -48,10 +58,7 @@ export const ActiveWorkoutHeaderWithActions = ({
     hasWorkoutExercises || isLoadingWorkoutExercises;
 
   const renameWorkout = useWorkoutRename();
-  const deleteWorkout = useWorkoutDelete();
 
-  const openActions = useCallback(() => setIsActionSheetOpen(true), []);
-  const closeActions = useCallback(() => setIsActionSheetOpen(false), []);
   const openRestTimer = useCallback(() => setIsRestTimerOpen(true), []);
   const closeRestTimer = useCallback(() => setIsRestTimerOpen(false), []);
   const openRenameSheet = useCallback(() => setIsRenameSheetOpen(true), []);
@@ -68,41 +75,6 @@ export const ActiveWorkoutHeaderWithActions = ({
 
     setIsTemplateSheetOpen(true);
   }, [canSaveTemplate, isTemplateSheetOpen]);
-
-  const confirmDiscardWorkout = useCallback(() => {
-    void confirmDialog({
-      title: 'Discard workout?',
-      message: `"${workoutName}" and its logged exercises and sets will be permanently removed.`,
-      confirmLabel: 'Discard',
-      destructive: true
-    }).then(confirmed => {
-      if (!confirmed) {
-        return;
-      }
-
-      try {
-        const didDelete = deleteWorkout(workoutId);
-
-        if (!didDelete) {
-          showSnackbar({
-            message: 'This workout may have already been discarded.',
-            variant: 'warning'
-          });
-
-          return;
-        }
-
-        triggerHapticWarning('active workout discard');
-        showSnackbar({ message: 'Workout discarded.', variant: 'success' });
-      } catch (error) {
-        console.error('Failed to discard workout', error);
-        showSnackbar({
-          message: 'Could not discard workout. Please try again.',
-          variant: 'danger'
-        });
-      }
-    });
-  }, [deleteWorkout, workoutId, workoutName]);
 
   const handleRenameWorkout = useCallback(
     (nextName: string) => {
@@ -126,16 +98,29 @@ export const ActiveWorkoutHeaderWithActions = ({
     [renameWorkout, workoutId]
   );
 
+  const workoutActions: readonly ActiveWorkoutMenuAction[] = [
+    { label: 'Rename workout', icon: PencilIcon, onPress: openRenameSheet },
+    {
+      label: 'Save as template',
+      icon: BookmarkIcon,
+      onPress: openTemplateDialog,
+      disabled: !canSaveTemplate
+    },
+    {
+      label: 'Discard workout',
+      icon: Trash2Icon,
+      onPress: onDiscard,
+      destructive: true
+    }
+  ];
+
   return (
     <Fragment>
+      {renderPageHeader ? (
+        <View className="px-4">{renderPageHeader(workoutActions)}</View>
+      ) : null}
       <View className="flex-row items-center gap-2 px-4 pb-2">
-        <PressableSurface
-          containerClassName="min-w-0 flex-1"
-          className="py-2"
-          accessibilityRole="button"
-          accessibilityLabel={`${workoutName}, workout actions`}
-          onPress={openActions}
-        >
+        <View className="min-w-0 flex-1 py-2">
           <Text
             variant={shouldUsePopulatedLayout ? 'h3' : 'h2'}
             numberOfLines={1}
@@ -149,7 +134,7 @@ export const ActiveWorkoutHeaderWithActions = ({
               hasWorkoutExercises ? completedSetCount : undefined
             }
           />
-        </PressableSurface>
+        </View>
         <RestTimerTrigger onPress={openRestTimer} />
       </View>
 
@@ -158,17 +143,6 @@ export const ActiveWorkoutHeaderWithActions = ({
           isOpen
           context={{ workoutId }}
           onClose={closeRestTimer}
-        />
-      ) : null}
-
-      {isActionSheetOpen ? (
-        <ActiveWorkoutActionsSheet
-          isOpen
-          canSaveTemplate={canSaveTemplate}
-          onClose={closeActions}
-          onRename={openRenameSheet}
-          onSaveTemplate={openTemplateDialog}
-          onDiscard={confirmDiscardWorkout}
         />
       ) : null}
 

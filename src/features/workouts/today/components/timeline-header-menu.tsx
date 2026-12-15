@@ -8,6 +8,7 @@ import {
 } from '@/src/components/ui/dropdown-menu';
 import { Icon, type IconComponent } from '@/src/components/ui/icon';
 import { Text } from '@/src/components/ui/text';
+import type { ActiveWorkoutMenuAction } from '@/src/features/workouts/active/components/active-workout-header-with-actions';
 import { router, type Href } from 'expo-router';
 import {
   DumbbellIcon,
@@ -15,7 +16,6 @@ import {
   LayersIcon,
   SettingsIcon
 } from 'lucide-react-native';
-import { Fragment } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const menuItems: readonly {
@@ -28,7 +28,14 @@ const menuItems: readonly {
   { label: 'Settings', icon: SettingsIcon, href: '/settings' }
 ];
 
-export function TimelineHeaderMenu() {
+interface TimelineHeaderMenuProps {
+  /** Listed above the app's screens while a workout is in progress. */
+  workoutActions?: readonly ActiveWorkoutMenuAction[];
+}
+
+export function TimelineHeaderMenu({
+  workoutActions = []
+}: TimelineHeaderMenuProps) {
   const insets = useSafeAreaInsets();
 
   return (
@@ -47,17 +54,35 @@ export function TimelineHeaderMenu() {
         className="w-58"
         insets={{ ...insets, left: 12, right: 12 }}
       >
-        {menuItems.map((item, index) => (
-          <Fragment key={item.label}>
-            {index > 0 ? <DropdownMenuSeparator /> : null}
-            <DropdownMenuItem
-              textValue={item.label}
-              onPress={() => router.navigate(item.href)}
-            >
-              <Text>{item.label}</Text>
-              <Icon as={item.icon} size="sm" tone="foreground" />
-            </DropdownMenuItem>
-          </Fragment>
+        {workoutActions.map(action => (
+          <DropdownMenuItem
+            key={action.label}
+            textValue={action.label}
+            disabled={action.disabled}
+            onPress={action.onPress}
+          >
+            <Text tone={action.destructive ? 'danger' : undefined}>
+              {action.label}
+            </Text>
+            <Icon
+              as={action.icon}
+              size="sm"
+              tone={action.destructive ? 'danger' : 'foreground'}
+            />
+          </DropdownMenuItem>
+        ))}
+        {workoutActions.length > 0 ? (
+          <DropdownMenuSeparator className="my-1.5" />
+        ) : null}
+        {menuItems.map(item => (
+          <DropdownMenuItem
+            key={item.label}
+            textValue={item.label}
+            onPress={() => router.navigate(item.href)}
+          >
+            <Text>{item.label}</Text>
+            <Icon as={item.icon} size="sm" tone="foreground" />
+          </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
     </DropdownMenu>

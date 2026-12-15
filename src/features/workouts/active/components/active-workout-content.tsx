@@ -10,11 +10,15 @@ import type { ExerciseListItem } from '@/src/features/exercises/exercise.reposit
 import { ActiveWorkoutEditHeader } from '@/src/features/workouts/shared/components/active-workout-edit-header';
 import { ActiveWorkoutExerciseList } from '@/src/features/workouts/active/components/active-workout-exercise-list';
 import { ActiveWorkoutExercisePickerSheet } from '@/src/features/workouts/exercise-selection/components/active-workout-exercise-picker-sheet';
-import { ActiveWorkoutHeaderWithActions } from '@/src/features/workouts/active/components/active-workout-header-with-actions';
+import {
+  ActiveWorkoutHeaderWithActions,
+  type ActiveWorkoutMenuAction
+} from '@/src/features/workouts/active/components/active-workout-header-with-actions';
 import { CreateCustomExerciseSheet } from '@/src/features/workouts/exercise-selection/components/create-custom-exercise-sheet';
 import { HistoricalWorkoutHeader } from '@/src/features/workouts/active/components/historical-workout-header';
 import { useActiveWorkoutActions } from '@/src/features/workouts/active/hooks/use-active-workout-actions';
 import { useActiveWorkoutContent as useActiveWorkoutContentData } from '@/src/features/workouts/active/hooks/use-active-workout-content';
+import { useDiscardWorkout } from '@/src/features/workouts/active/hooks/use-discard-workout';
 import { useFinishWorkout } from '@/src/features/workouts/active/hooks/use-finish-workout';
 import { useSaveWorkoutExerciseEdits } from '@/src/features/workouts/active/hooks/use-reorder-workout-exercises';
 import { useRestTimerStore } from '@/src/features/rest-timer/rest-timer.store';
@@ -56,7 +60,9 @@ interface ActiveWorkoutContentProps {
     hasWorkoutExercises: boolean
   ) => boolean | Promise<boolean>;
   onSaveHistoricalWorkout?: () => boolean;
-  pageHeader?: ReactNode;
+  renderPageHeader?: (
+    workoutActions: readonly ActiveWorkoutMenuAction[]
+  ) => ReactNode;
 }
 
 export function ActiveWorkoutContent({
@@ -65,7 +71,7 @@ export function ActiveWorkoutContent({
   mode = 'active',
   onDiscardHistoricalWorkout,
   onSaveHistoricalWorkout,
-  pageHeader
+  renderPageHeader
 }: ActiveWorkoutContentProps) {
   const reduceMotion = useReducedMotion();
   const [isEditingExercises, setIsEditingExercises] = useState(false);
@@ -104,6 +110,7 @@ export function ActiveWorkoutContent({
     activeWorkout.id
   );
   const finishWorkout = useFinishWorkout();
+  const discardWorkout = useDiscardWorkout(activeWorkout);
   const restTimerStatus = useRestTimerStore(state => state.status);
   const navigation = useNavigation();
   const isConfirmedExitRef = useRef(false);
@@ -316,6 +323,8 @@ export function ActiveWorkoutContent({
         order: workoutExercise.order,
         supersetId: workoutExercise.supersetId
       }))}
+      onDiscard={discardWorkout}
+      renderPageHeader={renderPageHeader}
     />
   );
 
@@ -364,10 +373,9 @@ export function ActiveWorkoutContent({
   return (
     <Screen
       withPadding={false}
-      edges={pageHeader ? ['top'] : []}
+      edges={renderPageHeader ? ['top'] : []}
       footer={workoutChrome}
     >
-      {pageHeader ? <View className="px-4">{pageHeader}</View> : null}
       <Animated.View
         key={headerKey}
         entering={shouldAnimateLocalState ? headerEntering : undefined}
@@ -423,7 +431,7 @@ export function ActiveWorkoutContent({
                 Add an exercise to start logging.
               </EmptyState.Description>
             </View>
-            <EmptyState.Action>
+            <EmptyState.Action className="gap-2">
               <Button
                 leftIcon={<Icon as={PlusIcon} tone="primaryForeground" />}
                 onPress={openExercisePicker}
@@ -431,6 +439,15 @@ export function ActiveWorkoutContent({
               >
                 Add exercise
               </Button>
+              {mode === 'active' ? (
+                <Button
+                  variant="ghost"
+                  textClassName="text-danger"
+                  onPress={discardWorkout}
+                >
+                  Discard workout
+                </Button>
+              ) : null}
             </EmptyState.Action>
           </EmptyState>
         </View>

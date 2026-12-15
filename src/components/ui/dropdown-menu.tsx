@@ -179,7 +179,9 @@ export function DropdownMenuContent({
               )}
               transformOrigin={transformOrigin}
             >
-              <View className="overflow-hidden rounded-xl">{children}</View>
+              <View className="overflow-hidden rounded-xl py-1.5">
+                {children}
+              </View>
             </MenuSurface>
           </DropdownMenuPrimitiveContent>
         </DropdownMenuPrimitiveOverlay>
@@ -191,6 +193,7 @@ export function DropdownMenuContent({
 type DropdownMenuItemProps = {
   children: ReactNode;
   className?: string;
+  disabled?: boolean;
   onPress: () => void;
   textValue: string;
 };
@@ -198,15 +201,22 @@ type DropdownMenuItemProps = {
 export function DropdownMenuItem({
   children,
   className,
+  disabled = false,
   onPress,
   textValue
 }: DropdownMenuItemProps) {
   return (
-    <DropdownMenuPrimitiveItem asChild textValue={textValue} onPress={onPress}>
+    <DropdownMenuPrimitiveItem
+      asChild
+      disabled={disabled}
+      textValue={textValue}
+      onPress={onPress}
+    >
       <Pressable
         accessibilityRole="menuitem"
         className={cn(
           'active:bg-muted h-12 flex-row items-center justify-between gap-3 px-4',
+          disabled && 'opacity-50',
           className
         )}
       >
@@ -216,10 +226,10 @@ export function DropdownMenuItem({
   );
 }
 
-export function DropdownMenuSeparator() {
+export function DropdownMenuSeparator({ className }: { className?: string }) {
   return (
     <DropdownMenuPrimitiveSeparator asChild>
-      <View className="bg-border h-px" />
+      <View className={cn('bg-border h-px', className)} />
     </DropdownMenuPrimitiveSeparator>
   );
 }

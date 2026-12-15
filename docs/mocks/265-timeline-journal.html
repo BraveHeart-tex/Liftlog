@@ -360,6 +360,7 @@
         background: var(--popover);
         border: 1px solid var(--border);
         border-radius: 14px;
+        padding: 6px 0;
         box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
         overflow: hidden;
       }
@@ -370,9 +371,6 @@
         height: 48px;
         padding: 0 16px;
         font-size: 15px;
-      }
-      .menu div + div {
-        border-top: 1px solid var(--border);
       }
       .scrim {
         position: absolute;
@@ -790,7 +788,9 @@
           sets" when there are none. The timeline and the calendar button stay
           hidden until the workout is finished or discarded. A workout started
           on an earlier day shows "Started" and that date. The Add exercise /
-          Finish footer stays fixed as it does today.
+          Finish footer stays fixed as it does today. The menu lists Rename
+          workout, Save as template and Discard workout above its usual items,
+          and an empty workout also shows Discard workout under Add exercise.
         </figcaption>
       </figure>
 
