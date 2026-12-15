@@ -1,6 +1,7 @@
 import { StyledFlashList } from '@/src/components/styled/flash-list';
 import { Button } from '@/src/components/ui/button';
 import { Icon } from '@/src/components/ui/icon';
+import { LoadingState } from '@/src/components/ui/loading-state';
 import { PressableSurface } from '@/src/components/ui/pressable-surface';
 import { Text } from '@/src/components/ui/text';
 import type { Workout } from '@/src/db/schema';
@@ -58,8 +59,13 @@ export function TodayTimeline({
   const [isJumpSheetOpen, setIsJumpSheetOpen] = useState(false);
   const [jumpDateKey, setJumpDateKey] = useState<Workout['dateKey']>();
   const [backfillDateKey, setBackfillDateKey] = useState<Workout['dateKey']>();
-  const { items, sectionIndices, loadMorePages, loadPagesThroughDate } =
-    useTimelinePages(todayDateKey);
+  const {
+    items,
+    sectionIndices,
+    hasMorePages,
+    loadMorePages,
+    loadPagesThroughDate
+  } = useTimelinePages(todayDateKey);
   const rows = useMemo<TimelineRow[]>(() => [TODAY_ROW, ...items], [items]);
   const sectionRowIndices = useMemo(
     () => sectionIndices.map(index => index + 1),
@@ -228,6 +234,17 @@ export function TodayTimeline({
           scrollEventThrottle={16}
           onEndReached={loadMorePages}
           onEndReachedThreshold={0.5}
+          // A batch is read synchronously, so a loading flag would never paint:
+          // the footer stays mounted for as long as earlier pages remain.
+          ListFooterComponent={
+            hasMorePages ? (
+              <LoadingState
+                label="Loading earlier workouts"
+                size="small"
+                className="flex-none py-4"
+              />
+            ) : null
+          }
         />
         {pinnedSection ? (
           <View className="absolute top-0 right-0 left-0" pointerEvents="none">

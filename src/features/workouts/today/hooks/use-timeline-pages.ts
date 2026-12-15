@@ -86,5 +86,11 @@ export function useTimelinePages(todayDateKey: Workout['dateKey']) {
     [db, todayDateKey]
   );
 
-  return { items, sectionIndices, loadMorePages, loadPagesThroughDate };
+  return {
+    items,
+    sectionIndices,
+    hasMorePages,
+    loadMorePages,
+    loadPagesThroughDate
+  };
 }
