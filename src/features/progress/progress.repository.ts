@@ -16,6 +16,7 @@ import {
   countDistinct,
   desc,
   eq,
+  exists,
   inArray,
   isNotNull,
   sql
@@ -286,6 +287,101 @@ export function getExerciseHistoryQuery(
       asc(workoutExercises.order),
       asc(sets.order)
     );
+}
+
+/**
+ * Reads the previous sets of every exercise in a workout with one statement. Each
+ * exercise follows the same choice as getExerciseHistoryQuery with a limit of one:
+ * its last completed workout from the preferred template, else its last one anywhere.
+ */
+export function getPreviousSetsForWorkoutQuery(
+  db: DrizzleDb,
+  workoutId: Workout['id'],
+  preferredTemplateId?: Workout['templateId']
+) {
+  const rankedWorkouts = db.$with('ranked_previous_workouts').as(
+    db
+      .select({
+        exerciseId: workoutExercises.exerciseId,
+        workoutId: workoutExercises.workoutId,
+        recencyRank: sql<number>`row_number() over (
+          partition by ${workoutExercises.exerciseId}
+          order by ${
+            preferredTemplateId
+              ? sql`case when ${workouts.templateId} = ${preferredTemplateId} then 0 else 1 end,`
+              : sql``
+          } ${workouts.startedAt} desc, ${workouts.id} desc
+        )`.as('recency_rank')
+      })
+      .from(workoutExercises)
+      .innerJoin(workouts, eq(workouts.id, workoutExercises.workoutId))
+      .where(
+        and(
+          eq(workouts.status, 'completed'),
+          inArray(
+            workoutExercises.exerciseId,
+            db
+              .select({ exerciseId: workoutExercises.exerciseId })
+              .from(workoutExercises)
+              .where(eq(workoutExercises.workoutId, workoutId))
+          ),
+          exists(
+            db
+              .select({ id: sets.id })
+              .from(sets)
+              .where(
+                and(
+                  eq(sets.workoutExerciseId, workoutExercises.id),
+                  eq(sets.status, 'completed')
+                )
+              )
+          )
+        )
+      )
+  );
+
+  return db
+    .with(rankedWorkouts)
+    .select({ exerciseId: workoutExercises.exerciseId, set: sets })
+    .from(rankedWorkouts)
+    .innerJoin(
+      workoutExercises,
+      and(
+        eq(workoutExercises.workoutId, rankedWorkouts.workoutId),
+        eq(workoutExercises.exerciseId, rankedWorkouts.exerciseId)
+      )
+    )
+    .innerJoin(
+      sets,
+      and(
+        eq(sets.workoutExerciseId, workoutExercises.id),
+        eq(sets.status, 'completed')
+      )
+    )
+    .where(eq(rankedWorkouts.recencyRank, 1))
+    .orderBy(
+      asc(workoutExercises.exerciseId),
+      asc(workoutExercises.order),
+      asc(sets.order)
+    );
+}
+
+export function mapPreviousSetRows(
+  rows: { exerciseId: Exercise['id']; set: Set }[]
+) {
+  const setsByExerciseId = new Map<Exercise['id'], Set[]>();
+
+  for (const { exerciseId, set } of rows) {
+    const existingSets = setsByExerciseId.get(exerciseId);
+
+    if (existingSets) {
+      existingSets.push(set);
+    } else {
+      setsByExerciseId.set(exerciseId, [set]);
+    }
+  }
+
+  return setsByExerciseId;
 }
 
 export function mapExerciseHistoryRows(

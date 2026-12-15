@@ -91,7 +91,7 @@ export function WorkoutExerciseSummary({
           </Text>
         ) : null
       ) : emptyText ? (
-        <Text variant="small" tone="muted">
+        <Text variant="small" tone="muted" numberOfLines={1}>
           {emptyText}
         </Text>
       ) : null}

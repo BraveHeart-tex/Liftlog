@@ -44,6 +44,7 @@ const listExiting = new Keyframe({
 interface ActiveWorkoutExerciseListProps {
   workoutExercises: WorkoutExercise[];
   sets: Set[];
+  previousSetsByExerciseId?: ReadonlyMap<ExerciseListItem['id'], Set[]>;
   exerciseById: Map<ExerciseListItem['id'], ExerciseListItem>;
   mode?: 'active' | 'historical' | 'historical-edit';
   onEnterEditMode?: () => void;
@@ -62,6 +63,7 @@ type DisplayWorkoutExerciseRow = WorkoutExerciseWithSets & {
 export function ActiveWorkoutExerciseList({
   workoutExercises,
   sets,
+  previousSetsByExerciseId,
   exerciseById,
   mode = 'active',
   onEnterEditMode,
@@ -162,6 +164,9 @@ export function ActiveWorkoutExerciseList({
               <ActiveWorkoutExerciseCard
                 key={workoutExercise.workoutExercise.id}
                 item={workoutExercise}
+                previousSets={previousSetsByExerciseId?.get(
+                  workoutExercise.workoutExercise.exerciseId
+                )}
                 mode={mode}
                 weightUnit={weightUnit}
                 className="mt-4"
@@ -188,6 +193,9 @@ export function ActiveWorkoutExerciseList({
                 <ActiveWorkoutExerciseCard
                   key={row.workoutExercise.id}
                   item={row}
+                  previousSets={previousSetsByExerciseId?.get(
+                    row.workoutExercise.exerciseId
+                  )}
                   mode={mode}
                   variant="grouped"
                   weightUnit={weightUnit}

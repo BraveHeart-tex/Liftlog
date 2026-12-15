@@ -1,8 +1,10 @@
+import type { Set } from '@/src/db/schema';
 import { Icon } from '@/src/components/ui/icon';
 import { PressableSurface } from '@/src/components/ui/pressable-surface';
 import { resolveTrackingType } from '@/src/features/progress/tracking.domain';
 import type { WorkoutExerciseWithSets } from '@/src/features/workouts/shared/workout-components.types';
 import { WorkoutExerciseSummary } from '@/src/features/workouts/shared/components/workout-exercise-summary';
+import { formatCompletedSets } from '@/src/features/workouts/shared/set-display.utils';
 import { cn } from '@/src/lib/utils/cn.utils';
 import type { WeightUnit } from '@/src/lib/utils/weight.utils';
 import { iconSizes } from '@/src/theme/sizes';
@@ -12,6 +14,8 @@ import { View } from 'react-native';
 
 interface ActiveWorkoutExerciseCardProps {
   item: WorkoutExerciseWithSets;
+  /** Shown until this workout has its first completed set. */
+  previousSets?: Set[];
   className?: string;
   mode?: 'active' | 'historical' | 'historical-edit';
   variant?: 'default' | 'grouped';
@@ -39,6 +43,7 @@ export function navigateToWorkoutExercise(
 
 export function ActiveWorkoutExerciseCard({
   item,
+  previousSets = [],
   className,
   mode = 'active',
   variant = 'default',
@@ -49,14 +54,23 @@ export function ActiveWorkoutExerciseCard({
   const isGrouped = variant === 'grouped';
   const completedSets = item.sets.filter(set => set.status === 'completed');
   const exerciseName = item.exercise?.name ?? 'Unknown exercise';
+  const trackingType = resolveTrackingType(item.exercise?.trackingType);
+  const previousSetSummary = formatCompletedSets(
+    previousSets,
+    weightUnit,
+    trackingType
+  );
+  const emptyText = previousSetSummary
+    ? `Last: ${previousSetSummary}`
+    : 'Tap to log sets';
   const content = isGrouped ? (
     <View className="flex-row items-center gap-3 py-3">
       <WorkoutExerciseSummary
         exerciseName={exerciseName}
         completedSets={completedSets}
         weightUnit={weightUnit}
-        trackingType={resolveTrackingType(item.exercise?.trackingType)}
-        emptyText="Tap to log sets"
+        trackingType={trackingType}
+        emptyText={emptyText}
         className="min-w-0 flex-1"
       />
       <Icon as={ChevronRightIcon} size={iconSizes.md} tone="mutedForeground" />
@@ -67,8 +81,8 @@ export function ActiveWorkoutExerciseCard({
         exerciseName={exerciseName}
         completedSets={completedSets}
         weightUnit={weightUnit}
-        trackingType={resolveTrackingType(item.exercise?.trackingType)}
-        emptyText="Tap to log sets"
+        trackingType={trackingType}
+        emptyText={emptyText}
         className="p-4"
       />
     </View>

@@ -83,11 +83,16 @@ export function ActiveWorkoutContent({
     setIsExercisePickerOpen,
     workoutExerciseRows,
     setRows,
+    previousSetsByExerciseId,
     completedSetCount,
     isLoadingWorkoutExercises,
     workoutExerciseLoadError,
     exerciseById
-  } = useActiveWorkoutContentData({ activeWorkout, exerciseRows });
+  } = useActiveWorkoutContentData({
+    activeWorkout,
+    exerciseRows,
+    includePreviousSets: mode === 'active'
+  });
   const { selectExercise, createAndSelectCustomExercise } =
     useActiveWorkoutActions({
       activeWorkout,
@@ -398,6 +403,7 @@ export function ActiveWorkoutContent({
         <ActiveWorkoutExerciseList
           workoutExercises={workoutExerciseRows}
           sets={setRows}
+          previousSetsByExerciseId={previousSetsByExerciseId}
           exerciseById={exerciseById}
           mode={mode}
           isEditing={isEditingExercises}
