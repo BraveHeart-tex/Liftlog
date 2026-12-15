@@ -153,6 +153,8 @@ if (name === 'emulator') {
   update(s => { s.openTimeouts -= 1 })
   stderr('Daemon request timed out\\n')
   return 1
+} else if (name === 'agent-device' && device[0] === 'open' && state.blankOpens > 0) {
+  update(s => { s.blankOpens -= 1; s.blank = s.blankOpens > 0 })
 } else if (name === 'agent-device' && device[0] === 'press' && device[1] === 'label="Close"') {
   update(s => { s.onboarding = false })
 } else if (name === 'agent-device' && device[0] === 'get' && device[1] === 'attrs') {
@@ -166,7 +168,9 @@ if (name === 'emulator') {
     ? 'Render Error\\nThis error is located at:'
     : state.onboarding
       ? 'This is the developer menu.\\nContinue'
-      : 'today-screen')
+      : state.blank
+        ? 'Loading from 10.0.2.2'
+        : 'today-screen')
 } else if (name === 'magick') {
   // One pass over the rest and pressed screenshots: writes the stacked crop, prints the
   // differing fraction of the crop with its size, then the control's width in each.
@@ -289,6 +293,8 @@ type FakeState = {
   onboarding?: boolean;
   // agent-device `open` calls that fail with a daemon timeout before one succeeds.
   openTimeouts?: number;
+  // agent-device `open` calls it takes to leave the blank loading screen.
+  blankOpens?: number;
   redbox?: boolean;
   bundlingError?: boolean;
   // Boot completed checks that report a device still booting.

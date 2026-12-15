@@ -31,7 +31,7 @@ test.each([
     const cached = fakeState().installed;
     editFake(state => (state.installed = installed));
 
-    const { status, stdout, calls } = await stack('start');
+    const { status, stdout, calls } = await stack('start', '--json');
 
     expect(status).toBe(0);
     const state = JSON.parse(stdout);
@@ -129,7 +129,7 @@ test('two worktrees missing the same key run one build, and the second installs 
 
   const first = stack('build');
   await waitUntil(() => gradleCalls(logPath).length > 0);
-  const second = stackIn(other, ['start']);
+  const second = stackIn(other, ['start', '--json']);
   // The second start records the build it waits for.
   const otherState = join(other, '.device-stack', 'state.json');
   await waitUntil(
@@ -177,7 +177,7 @@ test('killing start leaves the build lock with the build process, and the next s
   writeFileSync(hold, '');
   await waitUntil(() => !existsSync(buildLock));
   await stack('stop');
-  const next = await stack('start');
+  const next = await stack('start', '--json');
 
   expect(next.status).toBe(0);
   const state = JSON.parse(next.stdout);

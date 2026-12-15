@@ -28,7 +28,7 @@ const agentDeviceCalls = (logPath: string, from: number) =>
 
 test('device runs each allowed command on the lease, with the slot Metro for open, metro reload and cdp target discovery', async () => {
   const { root, port, stack, logPath } = await harness();
-  const started = JSON.parse((await stack('start')).stdout);
+  const started = JSON.parse((await stack('start', '--json')).stdout);
   const metroPort = ['--metro-port', String(port)];
   const cdpUrl = ['--url', `http://127.0.0.1:${port}`];
   // Each allowed command with typical arguments, and what the wrapper appends.
@@ -186,7 +186,7 @@ test('device CLI refuses a targeting flag before agent-device runs', async () =>
 
 test('device keeps AGENT_DEVICE_* variables of the caller from agent-device', async () => {
   const { root, stackIn, logPath, stack } = await harness();
-  const { session } = JSON.parse((await stack('start')).stdout);
+  const { session } = JSON.parse((await stack('start', '--json')).stdout);
   const before = allCalls(logPath).length;
 
   const run = await stackIn(root, ['device', 'snapshot'], undefined, {

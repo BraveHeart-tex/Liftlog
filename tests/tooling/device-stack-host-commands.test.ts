@@ -240,8 +240,8 @@ test('logs prints at most the requested number of matching lines of the JS or Me
 });
 
 // The JS log appended across runs, so a new lease showed the previous lease's errors.
-test('a new lease starts with empty JS and Metro logs', async () => {
-  const { stack, recorded } = await harness();
+test('a new lease starts with empty JS and Metro logs and keeps the last Metro log', async () => {
+  const { root, stack, recorded } = await harness();
   await stack('start');
   const { jsLogs, metro } = recorded();
   appendFileSync(jsLogs.log, 'stale js\n');
@@ -252,6 +252,9 @@ test('a new lease starts with empty JS and Metro logs', async () => {
 
   expect(readFileSync(jsLogs.log, 'utf8')).not.toContain('stale');
   expect(readFileSync(metro.log, 'utf8')).not.toContain('stale');
+  expect(
+    readFileSync(join(root, '.device-stack', 'metro.previous.log'), 'utf8')
+  ).toContain('stale metro');
   expect((await stack('logs')).stdout).not.toContain('stale');
   expect((await stack('logs', 'metro')).stdout).not.toContain('stale');
 });
@@ -276,7 +279,7 @@ test('motion sets the three animation scales on the lease serial only and reopen
   const noLease = await stack('motion', 'on');
   expect(noLease.status).toBe(1);
   expect(noLease.stderr).toContain('NO_LEASE: ');
-  const { session, port } = JSON.parse((await stack('start')).stdout);
+  const { session, port } = JSON.parse((await stack('start', '--json')).stdout);
   const scales = (value: string) =>
     [
       'window_animation_scale',
@@ -329,7 +332,7 @@ test('capture-press holds the one control with the label, stacks and compares it
     widths: { rest: 671, pressed: 651 },
     diffPixels: 3120
   });
-  const { session } = JSON.parse((await stack('start')).stdout);
+  const { session } = JSON.parse((await stack('start', '--json')).stdout);
   const before = allCalls(logPath).length;
 
   const run = await stack('capture-press', 'Bench Press, Chest');

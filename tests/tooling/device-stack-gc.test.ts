@@ -48,7 +48,7 @@ async function removedWorktreeLease(
   stack: Awaited<ReturnType<typeof harness>>
 ) {
   const other = stack.worktree();
-  const run = await stack.stackIn(other, ['start']);
+  const run = await stack.stackIn(other, ['start', '--json']);
   expect(run.status).toBe(0);
   const started = JSON.parse(run.stdout);
   pids.push(...componentPids(started));
@@ -214,7 +214,7 @@ test.each([
 
 test('a live lease with an existing worktree is kept, list shows it read-only, and only --idle reclaims it', async () => {
   const { stack, registry, logPath, ports } = await harness();
-  const started = JSON.parse((await stack('start')).stdout);
+  const started = JSON.parse((await stack('start', '--json')).stdout);
   const before = registry();
 
   const listed = await stack('list');
@@ -291,8 +291,8 @@ export async function ${point}() {
   const beforeCalls = allCalls(stack.logPath).length;
 
   const [first, second, start] = await Promise.all(
-    ['gc', 'gc', 'start'].map(command =>
-      stack.stackIn(stack.root, [command], undefined, { BARRIER: '1' })
+    [['gc'], ['gc'], ['start', '--json']].map(args =>
+      stack.stackIn(stack.root, args, undefined, { BARRIER: '1' })
     )
   );
 

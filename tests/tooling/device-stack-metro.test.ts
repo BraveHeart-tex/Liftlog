@@ -13,8 +13,8 @@ test('two leases each serve their own worktree on their own slot Metro port', as
     await harness({}, { limit: 2 });
   const other = worktree();
 
-  const first = await stack('start');
-  const second = await stackIn(other, ['start']);
+  const first = await stack('start', '--json');
+  const second = await stackIn(other, ['start', '--json']);
 
   expect(first.status).toBe(0);
   expect(second.status).toBe(0);

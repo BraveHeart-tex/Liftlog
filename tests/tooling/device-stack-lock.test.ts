@@ -58,7 +58,7 @@ test.each(['start', 'stop'])(
     const orphan = fakeState().emulators['5556'].pid;
     const before = allCalls(logPath).length;
 
-    const next = await stack(command);
+    const next = await stack(command, '--json');
 
     expect(next.status).toBe(0);
     const calls = commands(allCalls(logPath).slice(before));

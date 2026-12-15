@@ -38,7 +38,7 @@ test('start boots the harness emulator beside a phone and a foreign emulator, op
     { externalFakes: true }
   );
 
-  const { status, stdout, stderr, calls } = await stack('start');
+  const { status, stdout, stderr, calls } = await stack('start', '--json');
 
   expect(status).toBe(0);
   const state = JSON.parse(stdout);
@@ -220,7 +220,7 @@ test('template --recreate applies the harness hardware to an existing AVD before
 
 test('template --recreate refuses while any lease is live', async () => {
   const { root, hostDir, stack, logPath } = await harness();
-  const { lease } = JSON.parse((await stack('start')).stdout);
+  const { lease } = JSON.parse((await stack('start', '--json')).stdout);
   const before = allCalls(logPath).length;
 
   const { status, stderr } = await stack('template', '--recreate');
@@ -241,7 +241,7 @@ test('template --recreate refuses while any lease is live', async () => {
 test('a new lease starts from the template without clearing data, and start --fresh on a running lease clears it and reopens the app', async () => {
   const { stack, logPath } = await harness();
 
-  const first = await stack('start', '--fresh');
+  const first = await stack('start', '--fresh', '--json');
 
   expect(first.status).toBe(0);
   expect(commands(first.calls)).not.toContain(
@@ -250,7 +250,7 @@ test('a new lease starts from the template without clearing data, and start --fr
   const { lease, session, port } = JSON.parse(first.stdout);
   const before = allCalls(logPath).length;
 
-  const again = await stack('start', '--fresh');
+  const again = await stack('start', '--fresh', '--json');
 
   expect(again.status).toBe(0);
   expect(JSON.parse(again.stdout).lease).toEqual(lease);
@@ -275,11 +275,13 @@ test.each([
   'start --fresh on a ready lease retries a timed-out app reopen once and keeps the lease ready ($timeouts timeouts)',
   async ({ timeouts, status }) => {
     const { stack, editFake, registry, logPath } = await harness();
-    const { lease, session, port } = JSON.parse((await stack('start')).stdout);
+    const { lease, session, port } = JSON.parse(
+      (await stack('start', '--json')).stdout
+    );
     editFake(state => (state.openTimeouts = timeouts));
     const before = allCalls(logPath).length;
 
-    const fresh = await stack('start', '--fresh');
+    const fresh = await stack('start', '--fresh', '--json');
 
     expect(fresh.status).toBe(status);
     const order = commands(allCalls(logPath).slice(before));
@@ -308,7 +310,7 @@ test.each([
 test('start --fresh dismisses dev-client onboarding before waiting for Workout', async () => {
   const { stack, logPath } = await harness({ onboarding: true });
 
-  const { status, stdout, calls } = await stack('start', '--fresh');
+  const { status, stdout, calls } = await stack('start', '--fresh', '--json');
 
   expect(status).toBe(0);
   const { session } = JSON.parse(stdout);
@@ -341,7 +343,7 @@ test('a server this lease did not start on a slot Metro port blocks that slot an
   directories.push(other);
   const metro = await runningMetro({ cwd: other });
 
-  const started = await stack('start');
+  const started = await stack('start', '--json');
 
   expect(started.status).toBe(0);
   const state = JSON.parse(started.stdout);
@@ -376,9 +378,9 @@ test('a server this lease did not start on a slot Metro port blocks that slot an
 
 test('stop ends the emulator, Metro and log capture that start started', async () => {
   const { stack, fakeState, logPath } = await harness();
-  const started = JSON.parse((await stack('start')).stdout);
+  const started = JSON.parse((await stack('start', '--json')).stdout);
 
-  const { status, stdout, calls } = await stack('stop');
+  const { status, stdout, calls } = await stack('stop', '--json');
 
   expect(status).toBe(0);
   expect(JSON.parse(stdout)).toEqual({
@@ -400,7 +402,7 @@ test('stop ends the emulator, Metro and log capture that start started', async (
 
 test('stop and status distrust a recorded process whose start time no longer matches its PID', async () => {
   const { stack, editRecorded } = await harness();
-  const started = JSON.parse((await stack('start')).stdout);
+  const started = JSON.parse((await stack('start', '--json')).stdout);
   // The PID now belongs to a different process than the one start recorded.
   editRecorded(state => {
     state.jsLogs.process.startTime = 'Mon Jan  1 00:00:00 2001';
@@ -413,7 +415,7 @@ test('stop and status distrust a recorded process whose start time no longer mat
     observed: { emulator: 'running', metro: 'stopped', jsLogs: 'stopped' }
   });
 
-  const { stdout } = await stack('stop');
+  const { stdout } = await stack('stop', '--json');
 
   expect(JSON.parse(stdout)).toEqual({
     running: false,
@@ -435,7 +437,7 @@ test('status reports observed processes, or that nothing is running', async () =
     message: 'Nothing is running.'
   });
 
-  const started = JSON.parse((await stack('start')).stdout);
+  const started = JSON.parse((await stack('start', '--json')).stdout);
   const running = await stack('status');
   expect(running.status).toBe(0);
   expect(JSON.parse(running.stdout)).toEqual({
@@ -474,4 +476,36 @@ test.each([
     expect(at - checks[index]).toBeGreaterThanOrEqual(min);
     expect(at - checks[index]).toBeLessThan(max);
   }
+});
+
+test('start and stop print one line unless asked for JSON', async () => {
+  const { stack, registry } = await harness();
+
+  const started = await stack('start');
+  const [{ id }] = registry().leases;
+  const stopped = await stack('stop');
+  const idle = await stack('stop');
+
+  expect(started.stdout).toMatch(/^Ready: .*\n$/);
+  expect(started.stdout).toContain(id);
+  expect(started.stdout).toContain(SERIAL);
+  expect(stopped.stdout).toBe('Stopped: session, jsLogs, metro, emulator.\n');
+  expect(idle.stdout).toBe('Nothing is running.\n');
+});
+
+// Regression: start waited out its whole timeout on a blank loading screen that a second
+// launch cleared.
+test('start relaunches the app once when it hangs on the loading screen', async () => {
+  const { root, stackIn, stack } = await harness({ blankOpens: 2 });
+
+  const { status, stderr, calls } = await stackIn(root, ['start'], undefined, {
+    DEVICE_STACK_RELAUNCH_MS: '1'
+  });
+
+  expect(status).toBe(0);
+  expect(stderr).toContain('relaunching the app once');
+  expect(
+    commands(calls).filter(call => call.startsWith('agent-device open'))
+  ).toHaveLength(2);
+  await stack('stop');
 });

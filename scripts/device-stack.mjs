@@ -38,7 +38,8 @@ import { checkDeviceCommand, refused } from './device-stack-validation.mjs';
 // Metro port while it boots a read-only template instance on the slot's ports, installs the dev
 // build matching this checkout's dev build key from the dev build cache (building it on a miss
 // unless `--no-build`), captures JS logs, opens the app through the dev-client link on
-// 10.0.2.2 and waits for today's page, failing at once on a bundling error or redbox.
+// 10.0.2.2 and waits for today's page, relaunching the app once if it does not appear and
+// failing at once on a bundling error or redbox.
 // `build` fills the dev build cache for this checkout.
 // It never calls another emulator or a physical device: every adb call names the harness
 // serial and every agent-device call names it and this run's session. `status` reports which
@@ -129,6 +130,9 @@ const TODAY_SCREEN_ID = 'today-screen';
 const BOOT_TIMEOUT_MS = 180_000;
 const METRO_TIMEOUT_MS = 120_000;
 const OPEN_TIMEOUT_MS = 180_000;
+// How long `openApp` waits for today's page before it relaunches the app once; a tooling
+// test shortens it.
+const RELAUNCH_MS = Number(process.env.DEVICE_STACK_RELAUNCH_MS) || 60_000;
 // How long a reclaim waits for the processes it signalled to exit.
 const RECLAIM_TIMEOUT_MS = 30_000;
 const COMPONENTS = ['emulator', 'metro', 'jsLogs'];
@@ -1665,6 +1669,11 @@ async function startMetro(state) {
   const { port } = state;
   const metroLog = join(DIR, 'metro.log');
 
+  // The last run's log outlives a restart, so a stale bundle can still be diagnosed.
+  if (existsSync(metroLog)) {
+    renameSync(metroLog, join(DIR, 'metro.previous.log'));
+  }
+
   log(`starting Metro on port ${port}`);
   // Without CI, so reloads stay on.
   const env = { ...process.env };
@@ -1755,7 +1764,7 @@ async function startLease({ fresh, noBuild }) {
       await freshen(recorded);
     }
 
-    process.stdout.write(`${JSON.stringify(recorded, null, 2)}\n`);
+    printReady(recorded);
 
     return;
   }
@@ -1878,8 +1887,20 @@ async function bringUp(state, { noBuild }) {
   state.startScreen = true;
   state.running = true;
   saveState(state);
-  process.stdout.write(`${JSON.stringify(state, null, 2)}\n`);
+  printReady(state);
 }
+
+// `start` and `stop` print one line; `--json` prints the whole result.
+const printResult = (result, summary) =>
+  process.stdout.write(
+    `${flags.includes('--json') ? JSON.stringify(result, null, 2) : summary}\n`
+  );
+
+const printReady = state =>
+  printResult(
+    state,
+    `Ready: lease ${state.lease.id} on ${state.lease.serial}, Metro on port ${state.port}. \`status\` prints the full state.`
+  );
 
 const finishOperation = state =>
   updateLease(state.lease.id, lease => {
@@ -1932,14 +1953,18 @@ async function openApp(state) {
     ]);
   };
 
-  device(
+  const launch = [
     'open',
     PACKAGE,
     devClientLink(state.port),
     '--relaunch',
     '--metro-port',
     String(state.port)
-  );
+  ];
+
+  device(...launch);
+  const relaunchAt = Date.now() + RELAUNCH_MS;
+  let relaunched = false;
   let onboarded = false;
 
   await waitFor("today's page", OPEN_TIMEOUT_MS, () => {
@@ -1956,7 +1981,18 @@ async function openApp(state) {
       return false;
     }
 
-    return snapshot.includes(TODAY_SCREEN_ID);
+    if (snapshot.includes(TODAY_SCREEN_ID)) {
+      return true;
+    }
+
+    // The app can hang on a blank loading screen after Metro has served the bundle.
+    if (!relaunched && Date.now() >= relaunchAt) {
+      log("today's page has not appeared; relaunching the app once");
+      relaunched = true;
+      tryDevice(...launch);
+    }
+
+    return false;
   });
 }
 
@@ -2252,7 +2288,7 @@ function status() {
   const state = readState();
 
   if (!state) {
-    nothingRunning();
+    process.stdout.write(`${JSON.stringify(NOTHING_RUNNING, null, 2)}\n`);
 
     return;
   }
@@ -2325,10 +2361,10 @@ async function stopComponents(state) {
   return { stopped, untrusted };
 }
 
+const NOTHING_RUNNING = { running: false, message: 'Nothing is running.' };
+
 const nothingRunning = () =>
-  process.stdout.write(
-    `${JSON.stringify({ running: false, message: 'Nothing is running.' }, null, 2)}\n`
-  );
+  printResult(NOTHING_RUNNING, NOTHING_RUNNING.message);
 
 async function stop() {
   if (!readState()) {
@@ -2374,8 +2410,9 @@ async function stop() {
     }
 
     rmSync(STATE);
-    process.stdout.write(
-      `${JSON.stringify({ running: false, stopped, ...(untrusted.length && { untrusted }) }, null, 2)}\n`
+    printResult(
+      { running: false, stopped, ...(untrusted.length && { untrusted }) },
+      `Stopped: ${stopped.join(', ') || 'nothing'}.${untrusted.length ? ` Untrusted and left running: ${untrusted.join(', ')}.` : ''}`
     );
   });
 }
@@ -2702,9 +2739,9 @@ const RECORDINGS = join(DIR, 'recordings');
 // Every broker command and the fixed device:stack argv it runs; `min` is the number of
 // required arguments when some are optional.
 const BROKER_COMMANDS = {
-  start: { args: [], argv: () => ['start'] },
-  fresh: { args: [], argv: () => ['start', '--fresh'] },
-  stop: { args: [], argv: () => ['stop'] },
+  start: { args: [], argv: () => ['start', '--json'] },
+  fresh: { args: [], argv: () => ['start', '--fresh', '--json'] },
+  stop: { args: [], argv: () => ['stop', '--json'] },
   status: { args: [], argv: () => ['status'] },
   logs: {
     args: [/^(js|metro)$/, /^[1-9]\d{0,2}$/],
@@ -3153,7 +3190,7 @@ try {
     await buildWorker(flags[0]);
   } else {
     throw new Error(
-      'Usage: pnpm run device:stack template [--recreate] | start [--fresh] [--no-build] | status | stop | device <command> [args] | open <path> | adb shell|exec-out|pull [args] | sql "<query>" | motion on|off | capture-press <label> | swipe <@ref> up|down|left|right <percent> | logs [js|metro] [--lines N] [--grep re] | gc [--dry-run] [--idle <minutes>] | list | limit [<n>] | broker [--sandbox <name>] | build-key | build'
+      'Usage: pnpm run device:stack template [--recreate] | start [--fresh] [--no-build] [--json] | status | stop [--json] | device <command> [args] | open <path> | adb shell|exec-out|pull [args] | sql "<query>" | motion on|off | capture-press <label> | swipe <@ref> up|down|left|right <percent> | logs [js|metro] [--lines N] [--grep re] | gc [--dry-run] [--idle <minutes>] | list | limit [<n>] | broker [--sandbox <name>] | build-key | build'
     );
   }
 } catch (error) {

@@ -24,9 +24,9 @@ test('with a limit of two, worktrees starting at the same moment lease different
 
   // Two starts in one worktree and one in another, all at once.
   const runs = await Promise.all([
-    stack('start'),
-    stack('start'),
-    stackIn(other, ['start'])
+    stack('start', '--json'),
+    stack('start', '--json'),
+    stackIn(other, ['start', '--json'])
   ]);
 
   runs.forEach(run => expect(run.status).toBe(0));
@@ -66,11 +66,11 @@ test('with a limit of two, worktrees starting at the same moment lease different
     }
   }
 
-  const stopped = await stack('stop');
+  const stopped = await stack('stop', '--json');
   expect(stopped.status).toBe(0);
   expect(JSON.parse(stopped.stdout).stopped).toContain('emulator');
   const before = allCalls(logPath).length;
-  const again = await stack('stop');
+  const again = await stack('stop', '--json');
   expect(again.status).toBe(0);
   expect(JSON.parse(again.stdout)).toEqual({
     running: false,
@@ -84,7 +84,7 @@ test('with a limit of two, worktrees starting at the same moment lease different
 test('at the default limit a second worktree exits with CAPACITY naming the holder, and an environment limit above the host config has no effect', async () => {
   const { root, writeConfig, stack, stackIn, worktree, registry, logPath } =
     await harness();
-  const holder = JSON.parse((await stack('start')).stdout);
+  const holder = JSON.parse((await stack('start', '--json')).stdout);
   const other = worktree();
 
   for (const [config, env] of [
@@ -148,7 +148,7 @@ test.each([
     // Data clear runs only on a running lease.
     const started =
       command === 'stop' || action === 'clear data'
-        ? JSON.parse((await stack('start')).stdout)
+        ? JSON.parse((await stack('start', '--json')).stdout)
         : null;
 
     const { status, stderr, calls } = await stackIn(
@@ -177,7 +177,7 @@ test.each([
 test.each([
   ['install', 'start'],
   ['data clear', 'start --fresh'],
-  ['kill', 'stop']
+  ['kill', 'stop --json']
 ])(
   'a %s does not run when the device lease token does not match the lease',
   async (action, command) => {

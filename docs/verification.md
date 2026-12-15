@@ -128,6 +128,8 @@ Run the app on the harness emulator with the [recipe](#recipe), reaching the dev
 only through its `pnpm run device:stack` commands. A device check names the screen,
 the steps and what must be visible, and its evidence is a reviewed screenshot or a
 short written observation. Native changes need a fresh native build before the check.
+When a change adds or moves an action, the evidence names the visible cue on the screen
+that leads to it.
 
 A check that needs real hardware, a release build, store or installer behavior, or
 account access the agent cannot reach is a `ready-for-human` item: it gets its own
@@ -231,10 +233,21 @@ coordinates read off a screenshot. In order:
    - Each lease runs its own Metro from its worktree on the slot's Metro port (`port` in
      `status`; 8090 for slot 0 and 8091 for slot 1, or `metroPorts` in the host config),
      so 8081 and the maintainer's Metro stay untouched. Its output goes to a fresh
-     `.device-stack/metro.log` per lease. The dev client opens on that port through
+     `.device-stack/metro.log` per lease, and the previous run's log moves to
+     `.device-stack/metro.previous.log`. The dev client opens on that port through
      `10.0.2.2`, so `start` adds no `adb reverse`. A server the lease did not start on a
      slot's ports blocks that slot and is never signaled. A bundling error or redbox
-     fails `start` at once with the last Metro log lines.
+     fails `start` at once with the last Metro log lines. When today's page does not
+     appear, `start` relaunches the app once before it times out.
+   - `start` and `stop` print one line; add `--json` for the full result. `status` always
+     prints the full state.
+   - After editing code on a running lease, confirm the edit is on screen before
+     collecting evidence. Fast Refresh normally shows it within seconds, but a lease can
+     keep running the old bundle: run `pnpm run device:stack device metro reload`, and if
+     the edit is still missing, `stop` and `start`. The log of the Metro that missed it
+     is then `.device-stack/metro.previous.log`. Read the screen with
+     `device snapshot --force-full`, since a plain repeated `snapshot` can print only
+     "unchanged".
 
 2. **Reach the screen** from the [route map](#route-map):
    `pnpm run device:stack open <path>` opens `liftlog:///<path>` on the lease's emulator
@@ -249,10 +262,11 @@ coordinates read off a screenshot. In order:
    dispatch, while an `@ref` read during a sheet or keyboard animation can land on another
    control, and `--settle` returns the settled UI diff that replaces a follow-up snapshot.
    An `AMBIGUOUS_MATCH` lists the candidates; narrow with `role=button` or use a fresh
-   `@ref`. When Android `device fill <target> <text>` fails its
-   verification, focus the field with `device click @<ref>`, using the `text-field` ref
-   from `device snapshot -i` (a label can also match the field's caption), and enter the
-   text with `device type <text>`.
+   `@ref`. Dropdown menu items are listed as `[group]`, not `menuitem`, so use the fresh
+   `@ref` when another control shares the label. When Android
+   `device fill <target> <text>` fails its verification, focus the field with
+   `device click @<ref>`, using the `text-field` ref from `device snapshot -i` (a label
+   can also match the field's caption), and enter the text with `device type <text>`.
 3. **Prove style facts** through the React DevTools hook. A reviewed screenshot stays
    the evidence; this read backs it up wherever a style fact is the claim.
    `react-devtools get component` shows props but dehydrates nested `style` (`"{…}"`),
