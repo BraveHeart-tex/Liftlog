@@ -2,9 +2,8 @@ import { Button } from '@/src/components/ui/button';
 import { Icon } from '@/src/components/ui/icon';
 import { RestTimerCountdown } from '@/src/features/rest-timer/components/rest-timer-countdown';
 import { REST_TIMER_INCREMENT_SECONDS } from '@/src/features/rest-timer/rest-timer.constants';
-import { triggerRestTimerImpact } from '@/src/features/rest-timer/rest-timer.haptics';
 import { useRestTimerStore } from '@/src/features/rest-timer/rest-timer.store';
-import { ImpactFeedbackStyle } from 'expo-haptics';
+import { triggerHapticToggle } from '@/src/lib/haptics/haptics';
 import { PauseIcon, PlayIcon, XIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -24,18 +23,12 @@ export function RestTimerActiveContent() {
   const canResume = secondsRemaining > 0;
 
   const handlePause = () => {
-    triggerRestTimerImpact(
-      ImpactFeedbackStyle.Medium,
-      'Failed to trigger rest timer pause haptics'
-    );
+    triggerHapticToggle(false, 'rest timer pause');
     pauseTimer();
   };
 
   const handleResume = () => {
-    triggerRestTimerImpact(
-      ImpactFeedbackStyle.Medium,
-      'Failed to trigger rest timer resume haptics'
-    );
+    triggerHapticToggle(true, 'rest timer resume');
     resumeTimer();
   };
 
@@ -44,10 +37,7 @@ export function RestTimerActiveContent() {
   };
 
   const handleCancel = () => {
-    triggerRestTimerImpact(
-      ImpactFeedbackStyle.Light,
-      'Failed to trigger rest timer cancel haptics'
-    );
+    triggerHapticToggle(false, 'rest timer cancel');
     cancelTimer();
   };
 

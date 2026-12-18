@@ -112,7 +112,9 @@ export function ExerciseProgressChartBody({
 
     lastHapticIndexRef.current = selectedIndex;
     onSelectedPointChange(selectedPoint);
-    triggerHapticSelection('exercise progress point selection');
+    triggerHapticSelection('exercise progress point selection', {
+      frequent: true
+    });
   }, [isPressActive, onSelectedPointChange, points, selectedIndex]);
 
   return (

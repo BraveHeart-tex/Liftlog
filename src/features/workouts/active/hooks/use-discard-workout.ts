@@ -2,7 +2,7 @@ import { confirmDialog } from '@/src/components/ui/alert-dialog';
 import { showSnackbar } from '@/src/components/ui/snackbar';
 import type { Workout } from '@/src/db/schema';
 import { useWorkoutDelete } from '@/src/features/workouts/active/hooks/use-workout-delete';
-import { triggerHapticWarning } from '@/src/lib/haptics/haptics';
+import { triggerHapticDestructive } from '@/src/lib/haptics/haptics';
 import { useCallback } from 'react';
 
 /** Asks for confirmation, then discards the workout in progress. */
@@ -35,7 +35,7 @@ export function useDiscardWorkout({
           return;
         }
 
-        triggerHapticWarning('active workout discard');
+        triggerHapticDestructive('active workout discard');
         showSnackbar({ message: 'Workout discarded.', variant: 'success' });
       } catch (error) {
         console.error('Failed to discard workout', error);

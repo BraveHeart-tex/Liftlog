@@ -2,7 +2,7 @@ import { useDrizzle } from '@/src/providers/database-provider';
 import { showSnackbar } from '@/src/components/ui/snackbar';
 import type { Workout, WorkoutExercise } from '@/src/db/schema';
 import { repeatWorkout } from '@/src/features/workouts/history/history.repository';
-import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
+import { triggerHapticStart } from '@/src/lib/haptics/haptics';
 import { router } from 'expo-router';
 import { useCallback } from 'react';
 
@@ -37,7 +37,7 @@ export function useRepeatWorkout({
         sourceWorkout: workout,
         sourceWorkoutExercises: workoutExerciseRows
       });
-      triggerHapticMedium('workout creation');
+      triggerHapticStart('workout creation');
 
       router.dismissTo('/workout');
     } catch (error) {

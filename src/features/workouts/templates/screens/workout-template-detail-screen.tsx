@@ -26,8 +26,8 @@ import {
 import { triggerWorkoutEditModeHaptics } from '@/src/features/workouts/shared/workout.haptics';
 import { cn } from '@/src/lib/utils/cn.utils';
 import {
-  triggerHapticMedium,
-  triggerHapticWarning
+  triggerHapticDestructive,
+  triggerHapticSuccess
 } from '@/src/lib/haptics/haptics';
 import { usePreventRemove } from '@react-navigation/native';
 import { Stack, router } from 'expo-router';
@@ -299,7 +299,7 @@ function WorkoutTemplateDetailLoaded({
     const result = saveExerciseDraft();
 
     if (result.status === 'saved') {
-      triggerHapticMedium('template exercise edits');
+      triggerHapticSuccess('template exercise edits');
       exitExerciseEditMode();
 
       return;
@@ -342,7 +342,7 @@ function WorkoutTemplateDetailLoaded({
           return;
         }
 
-        triggerHapticWarning('template deletion');
+        triggerHapticDestructive('template deletion');
         showSnackbar({ message: 'Template deleted.', variant: 'success' });
 
         if (router.canGoBack()) {

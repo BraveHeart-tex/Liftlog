@@ -26,7 +26,7 @@ import type { ExercisePickerPrimaryFilter } from '@/src/features/workouts/exerci
 import { ExercisePickerFilters } from '@/src/features/workouts/exercise-selection/components/exercise-picker-filters';
 import { ExercisePickerRow } from '@/src/features/workouts/exercise-selection/components/exercise-picker-row';
 import { matchesExercisePickerFilters } from '@/src/features/workouts/exercise-selection/exercise-picker-filter.utils';
-import { triggerHapticLight } from '@/src/lib/haptics/haptics';
+import { triggerHapticCommit } from '@/src/lib/haptics/haptics';
 import { DumbbellIcon, PlusIcon, XIcon } from 'lucide-react-native';
 import {
   memo,
@@ -398,14 +398,14 @@ const ExercisePickerSheetContent = memo(function ExercisePickerSheetContent({
     }
 
     onSelectExercises?.(pendingExercises);
-    triggerHapticLight('exercise picker commit');
+    triggerHapticCommit('exercise picker commit');
     onClose();
   }, [isMultiple, onClose, onSelectExercises, pendingExercises]);
 
   const createCustomExercise = useCallback(() => {
     if (isMultiple && pendingExercises.length > 0) {
       onSelectExercises?.(pendingExercises);
-      triggerHapticLight('exercise picker commit');
+      triggerHapticCommit('exercise picker commit');
     }
 
     onCreateCustomExercise(latestQueryRef.current.trim());

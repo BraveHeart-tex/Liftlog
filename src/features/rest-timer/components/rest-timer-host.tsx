@@ -20,11 +20,10 @@ import { restTimerSnapshotStore } from '@/src/features/rest-timer/rest-timer-run
 import { useRestTimerStore } from '@/src/features/rest-timer/rest-timer.store';
 import { useSettings } from '@/src/features/settings/hooks/use-settings';
 import {
-  triggerHapticImpact,
-  triggerHapticWarning
+  triggerHapticAlarm,
+  triggerHapticAlarmPulse
 } from '@/src/lib/haptics/haptics';
 import { useAudioPlayer } from 'expo-audio';
-import { ImpactFeedbackStyle } from 'expo-haptics';
 import {
   type PropsWithChildren,
   useCallback,
@@ -100,14 +99,11 @@ export function RestTimerHost({ children }: PropsWithChildren) {
 
   const triggerCompletionHaptics = useCallback(() => {
     clearCompletionHapticTimeouts();
-    triggerHapticWarning('rest timer completion');
+    triggerHapticAlarm('rest timer completion');
 
     completionHapticTimeoutsRef.current = [200, 400].map(delay =>
       setTimeout(() => {
-        triggerHapticImpact(
-          ImpactFeedbackStyle.Heavy,
-          'rest timer completion impact'
-        );
+        triggerHapticAlarmPulse('rest timer completion impact');
       }, delay)
     );
   }, [clearCompletionHapticTimeouts]);

@@ -1,4 +1,5 @@
 import { useAppTheme } from '@/src/theme/app-theme-provider';
+import { triggerHapticToggle } from '@/src/lib/haptics/haptics';
 import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
@@ -71,6 +72,7 @@ export function Switch({
   }));
 
   const handlePress: PressableProps['onPress'] = event => {
+    triggerHapticToggle(!checked, 'switch');
     onCheckedChange(!checked);
     onPress?.(event);
   };

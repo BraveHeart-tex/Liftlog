@@ -23,7 +23,7 @@ import {
   groupSupersetBlocks
 } from '@/src/features/workouts/shared/superset.utils';
 import { SaveWorkoutTemplateSheet } from '@/src/features/workouts/templates/components/save-workout-template-sheet';
-import { triggerHapticWarning } from '@/src/lib/haptics/haptics';
+import { triggerHapticDestructive } from '@/src/lib/haptics/haptics';
 import { formatDuration, formatWorkoutDate } from '@/src/lib/utils/date.utils';
 import { formatWeightForUnit } from '@/src/lib/utils/weight.utils';
 import { Stack, router } from 'expo-router';
@@ -213,7 +213,7 @@ function WorkoutDetailLoaded({ detail }: WorkoutDetailLoadedProps) {
           return;
         }
 
-        triggerHapticWarning('completed workout deletion');
+        triggerHapticDestructive('completed workout deletion');
         showSnackbar({ message: 'Workout deleted.', variant: 'success' });
 
         if (router.canGoBack()) {

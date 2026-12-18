@@ -10,7 +10,7 @@ import {
 } from '@/src/features/workouts/templates/workout-template.repository';
 import { getActiveWorkoutQuery } from '@/src/features/workouts/active/active.repository';
 import { useLiveWithFallback } from '@/src/lib/db/use-live-with-fallback.hook';
-import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
+import { triggerHapticStart } from '@/src/lib/haptics/haptics';
 import { router, type Href } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 
@@ -53,7 +53,7 @@ export function useWorkoutTemplateDetail(templateId: string | undefined) {
     });
 
     if (createdWorkout) {
-      triggerHapticMedium('workout creation');
+      triggerHapticStart('workout creation');
       router.dismissTo(todayRoute);
     }
   }, [db, template]);
@@ -69,7 +69,7 @@ export function useWorkoutTemplateDetail(templateId: string | undefined) {
     });
 
     if (createdWorkout) {
-      triggerHapticMedium('workout replacement');
+      triggerHapticStart('workout replacement');
       useRestTimerStore.getState().cancelForWorkout(activeWorkout.id);
       router.dismissTo(todayRoute);
     }

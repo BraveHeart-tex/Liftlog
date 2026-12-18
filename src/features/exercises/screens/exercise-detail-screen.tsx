@@ -12,7 +12,7 @@ import { useExerciseActions } from '@/src/features/exercises/hooks/use-exercise-
 import { useExerciseDetail } from '@/src/features/exercises/hooks/use-exercise-detail';
 import { formatScoreMetricLabel } from '@/src/features/progress/tracking.domain';
 import { formatWorkoutDate } from '@/src/lib/utils/date.utils';
-import { triggerHapticWarning } from '@/src/lib/haptics/haptics';
+import { triggerHapticDestructive } from '@/src/lib/haptics/haptics';
 import { Stack, router } from 'expo-router';
 import {
   ArchiveIcon,
@@ -188,7 +188,7 @@ export function ExerciseDetailScreen({ exerciseId }: { exerciseId?: string }) {
       }
 
       if (result === 'archived' || result === 'deleted') {
-        triggerHapticWarning('custom exercise deletion');
+        triggerHapticDestructive('custom exercise deletion');
         const requestedDelete = removeActionLabel === 'Delete';
         const wasArchivedInsteadOfDeleted =
           requestedDelete && result === 'archived';

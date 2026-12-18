@@ -6,7 +6,7 @@ import {
   addExerciseToWorkout,
   createCustomExerciseAndAddToWorkout
 } from '@/src/features/workouts/active/active.repository';
-import { triggerHapticLight } from '@/src/lib/haptics/haptics';
+import { triggerHapticCommit } from '@/src/lib/haptics/haptics';
 import { useCallback } from 'react';
 
 interface UseActiveWorkoutActionsParams {
@@ -47,7 +47,7 @@ export function useActiveWorkoutActions({
           workoutId: activeWorkout.id,
           exerciseId: exercise.id
         });
-        triggerHapticLight('exercise added to workout');
+        triggerHapticCommit('exercise added to workout');
       } catch (error) {
         console.error('Failed to add exercise to workout', error);
         showSnackbar({
@@ -76,7 +76,7 @@ export function useActiveWorkoutActions({
           createCustomExerciseAndAddToWorkout(db, activeWorkout.id, exercise);
 
         setIsExercisePickerOpen(false);
-        triggerHapticLight('custom exercise added to workout');
+        triggerHapticCommit('custom exercise added to workout');
 
         return createdExercise;
       } catch (error) {

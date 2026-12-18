@@ -11,7 +11,7 @@ import {
   updateWorkoutTemplateName
 } from '@/src/features/workouts/templates/workout-template.repository';
 import { useLiveWithFallback } from '@/src/lib/db/use-live-with-fallback.hook';
-import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
+import { triggerHapticStart } from '@/src/lib/haptics/haptics';
 import { formatWorkoutName } from '@/src/features/workouts/shared/workout-display.utils';
 import { useCallback } from 'react';
 
@@ -37,7 +37,7 @@ export function useWorkoutStart() {
         name: formatWorkoutName(new Date()),
         status: 'in_progress'
       });
-      triggerHapticMedium('workout creation');
+      triggerHapticStart('workout creation');
 
       return true;
     } catch (error) {
@@ -67,7 +67,7 @@ export function useWorkoutStart() {
           return false;
         }
 
-        triggerHapticMedium('workout creation');
+        triggerHapticStart('workout creation');
 
         return true;
       } catch (error) {

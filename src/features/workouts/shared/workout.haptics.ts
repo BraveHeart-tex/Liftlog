@@ -1,5 +1,5 @@
-import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
+import { triggerHapticStart } from '@/src/lib/haptics/haptics';
 
 export function triggerWorkoutEditModeHaptics() {
-  triggerHapticMedium('workout edit mode');
+  triggerHapticStart('workout edit mode');
 }

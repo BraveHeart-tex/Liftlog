@@ -6,9 +6,9 @@ import {
   updateCompletedSet
 } from '@/src/features/workouts/set-entry/set-entry.repository';
 import {
-  triggerHapticLight,
+  triggerHapticCommit,
   triggerHapticSuccess,
-  triggerHapticWarning
+  triggerHapticDestructive
 } from '@/src/lib/haptics/haptics';
 import { useCallback } from 'react';
 import type {
@@ -63,7 +63,7 @@ export function useExerciseTrackActions({
       if (isPR) {
         triggerHapticSuccess('personal record');
       } else {
-        triggerHapticLight('set completion');
+        triggerHapticCommit('set completion');
       }
     },
     [enableFeedback]
@@ -140,7 +140,7 @@ export function useExerciseTrackActions({
       });
 
       if (deletedSet) {
-        triggerHapticWarning('set deletion');
+        triggerHapticDestructive('set deletion');
       }
 
       if (setId === editingSetId) {

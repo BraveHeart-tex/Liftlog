@@ -1,7 +1,7 @@
 import { Text } from '@/src/components/ui/text';
 import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
-import { triggerSegmentSelectionHaptics } from '@/src/lib/haptics/navigation.haptics';
+import { triggerHapticSelection } from '@/src/lib/haptics/haptics';
 import { cn } from '@/src/lib/utils/cn.utils';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
@@ -82,7 +82,7 @@ export function SegmentedControl<T extends string>({
       return;
     }
 
-    triggerSegmentSelectionHaptics();
+    triggerHapticSelection('segment selection');
     onChange(optionValue);
   }
 

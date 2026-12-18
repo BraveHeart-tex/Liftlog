@@ -14,8 +14,8 @@ import {
 } from '@/src/features/rest-timer/rest-timer.store';
 import { getTimerParts } from '@/src/lib/utils/date.utils';
 import {
-  triggerHapticLight,
-  triggerHapticWarning
+  triggerHapticCommit,
+  triggerHapticDestructive
 } from '@/src/lib/haptics/haptics';
 import { PlayIcon } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -73,7 +73,7 @@ export function RestTimerIdleContent({
     }
 
     if (startTimer(totalSeconds, context)) {
-      triggerHapticLight('rest timer start');
+      triggerHapticCommit('rest timer start');
     }
   };
 
@@ -157,7 +157,7 @@ export function RestTimerIdleContent({
             return;
           }
 
-          triggerHapticWarning('rest timer preset deletion');
+          triggerHapticDestructive('rest timer preset deletion');
           setIsEditorOpen(false);
           showSnackbar({ message: 'Preset deleted.', variant: 'success' });
         } catch (error) {

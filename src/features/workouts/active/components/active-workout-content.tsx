@@ -25,7 +25,7 @@ import { useRestTimerStore } from '@/src/features/rest-timer/rest-timer.store';
 import { triggerWorkoutEditModeHaptics } from '@/src/features/workouts/shared/workout.haptics';
 import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
-import { triggerHapticMedium } from '@/src/lib/haptics/haptics';
+import { triggerHapticSuccess } from '@/src/lib/haptics/haptics';
 import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { router } from 'expo-router';
 import { ArrowLeftIcon, DumbbellIcon, PlusIcon } from 'lucide-react-native';
@@ -196,7 +196,7 @@ export function ActiveWorkoutContent({
       saveWorkoutExerciseEdits(draftExerciseRows, baselineExerciseRows);
 
       if (hasChanges) {
-        triggerHapticMedium('active workout exercise edits');
+        triggerHapticSuccess('active workout exercise edits');
       }
 
       setIsEditingExercises(false);
