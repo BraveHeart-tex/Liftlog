@@ -1,6 +1,9 @@
 import { useAppTheme } from '@/src/theme/app-theme-provider';
 import { triggerHapticToggle } from '@/src/lib/haptics/haptics';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_SPRING
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
 import { useEffect } from 'react';
@@ -9,6 +12,7 @@ import Animated, {
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming
 } from 'react-native-reanimated';
 
@@ -33,7 +37,10 @@ export function Switch({
 }: SwitchProps) {
   const { colors } = useAppTheme();
   const reduceMotion = useReducedMotion();
-  const checkedProgress = useSharedValue(checked ? 1 : 0);
+  // The thumb springs and the track color fades, so a quick second toggle
+  // reverses the thumb mid-travel and the color never overshoots.
+  const thumbProgress = useSharedValue(checked ? 1 : 0);
+  const colorProgress = useSharedValue(checked ? 1 : 0);
   const pressProgress = useSharedValue(0);
   const thumbDepthStyle: ViewStyle = {
     shadowColor: colors.foreground,
@@ -46,17 +53,20 @@ export function Switch({
   useEffect(() => {
     const nextProgress = checked ? 1 : 0;
 
-    checkedProgress.value = reduceMotion
+    thumbProgress.value = reduceMotion
+      ? nextProgress
+      : withSpring(nextProgress, MOTION_SPRING.snappy);
+    colorProgress.value = reduceMotion
       ? nextProgress
       : withTiming(nextProgress, {
           duration: MOTION_DURATION_MS.standard
         });
-  }, [checked, checkedProgress, reduceMotion]);
+  }, [checked, colorProgress, reduceMotion, thumbProgress]);
 
   const trackStyle = useAnimatedStyle(
     () => ({
       backgroundColor: interpolateColor(
-        checkedProgress.value,
+        colorProgress.value,
         [0, 1],
         [colors.muted, colors.primary]
       )
@@ -66,7 +76,7 @@ export function Switch({
 
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [
-      { translateX: checkedProgress.value * thumbTranslateX },
+      { translateX: thumbProgress.value * thumbTranslateX },
       { scale: 1 - pressProgress.value * 0.05 }
     ]
   }));
@@ -78,20 +88,12 @@ export function Switch({
   };
 
   const handlePressIn: PressableProps['onPressIn'] = event => {
-    pressProgress.value = reduceMotion
-      ? 0
-      : withTiming(1, {
-          duration: MOTION_DURATION_MS.pressIn
-        });
+    pressProgress.value = reduceMotion ? 0 : withSpring(1, MOTION_SPRING.press);
     onPressIn?.(event);
   };
 
   const handlePressOut: PressableProps['onPressOut'] = event => {
-    pressProgress.value = reduceMotion
-      ? 0
-      : withTiming(0, {
-          duration: MOTION_DURATION_MS.pressOut
-        });
+    pressProgress.value = reduceMotion ? 0 : withSpring(0, MOTION_SPRING.press);
     onPressOut?.(event);
   };
 

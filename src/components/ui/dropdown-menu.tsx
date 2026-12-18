@@ -2,7 +2,10 @@
 // trimmed to the parts the app uses. Each part renders a project component through
 // `asChild`, so NativeWind styles stay in project code.
 import { registerOpenSheet } from '@/src/components/ui/bottom-sheet.store';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_SPRING
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
 import {
@@ -30,13 +33,15 @@ import Animated, {
   FadeOut,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
   type EntryExitAnimationFunction
 } from 'react-native-reanimated';
 import { FullWindowOverlay as NativeFullWindowOverlay } from 'react-native-screens';
 
-// The menu grows out of its trigger: it scales from the corner nearest the
-// trigger, and leaves faster than it arrives.
+// The menu grows out of its trigger on the `snappy` spring: it scales from the
+// corner nearest the trigger while its opacity fades, and leaves faster than it
+// arrives.
 const MENU_EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const MENU_ENTER_SCALE = 0.94;
 const MENU_EXIT_SCALE = 0.97;
@@ -103,6 +108,7 @@ function MenuSurface({
   const { contentLayout, triggerPosition } = useDropdownMenuRootContext();
   const isPositioned = Boolean(contentLayout && triggerPosition);
   const progress = useSharedValue(0);
+  const opacity = useSharedValue(0);
 
   // `aria-modal` reaches iOS only: an open menu hides the app content from
   // assistive technologies through the boundary that open sheets use. The root
@@ -114,7 +120,8 @@ function MenuSurface({
       return;
     }
 
-    progress.set(
+    progress.set(reduceMotion ? 1 : withSpring(1, MOTION_SPRING.snappy));
+    opacity.set(
       reduceMotion
         ? 1
         : withTiming(1, {
@@ -122,13 +129,13 @@ function MenuSurface({
             easing: MENU_EASE_OUT
           })
     );
-  }, [isPositioned, progress, reduceMotion]);
+  }, [isPositioned, opacity, progress, reduceMotion]);
 
   const animatedStyle = useAnimatedStyle(() => {
     const value = progress.get();
 
     return {
-      opacity: value,
+      opacity: opacity.get(),
       transform: [
         { translateY: (1 - value) * MENU_ENTER_OFFSET_Y },
         { scale: MENU_ENTER_SCALE + (1 - MENU_ENTER_SCALE) * value }

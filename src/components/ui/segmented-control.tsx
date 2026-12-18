@@ -1,5 +1,5 @@
 import { Text } from '@/src/components/ui/text';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import { MOTION_SPRING } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { triggerHapticSelection } from '@/src/lib/haptics/haptics';
 import { cn } from '@/src/lib/utils/cn.utils';
@@ -8,7 +8,7 @@ import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  withTiming
+  withSpring
 } from 'react-native-reanimated';
 
 interface SegmentedControlOption<T extends string> {
@@ -56,9 +56,7 @@ export function SegmentedControl<T extends string>({
     indicatorIndex.value =
       reduceMotion || !hasLayout
         ? activeIndex
-        : withTiming(activeIndex, {
-            duration: MOTION_DURATION_MS.standard
-          });
+        : withSpring(activeIndex, MOTION_SPRING.snappy);
   }, [activeIndex, hasLayout, indicatorIndex, reduceMotion]);
 
   // Start at the selected segment; measurement only supplies its pixel geometry.

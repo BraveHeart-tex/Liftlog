@@ -254,7 +254,7 @@ The component system is firm, tactile, and purpose-built. Controls communicate r
 - **Secondary:** Steel Plate or Clean White surface with a subtle theme border and primary text.
 - **Ghost:** Transparent surface for low-emphasis actions.
 - **Destructive:** Tinted failure surface and border with semantic red text.
-- **State:** Presses reduce opacity and scale to 0.97 over 120ms, then return over 100ms; disabled and loading states block duplicate action and visibly reduce emphasis.
+- **State:** Presses reduce opacity and compress to 0.97 on the `press` spring at press-in, releasing from wherever the press reached; disabled and loading states block duplicate action and visibly reduce emphasis.
 
 ### Chips
 
@@ -287,7 +287,7 @@ LiftLog has no tab bar. Today's page is the root, and every other destination op
 
 ### Segmented Controls
 
-A tonal 12px track contains equal-width, minimum-44px targets. A quiet secondary indicator slides in 180ms; active labels use primary text while inactive labels stay muted.
+A tonal 12px track contains equal-width, minimum-44px targets. A quiet secondary indicator slides on the `snappy` spring and retargets mid-travel; active labels use primary text while inactive labels stay muted.
 
 ### Bottom Sheets
 
@@ -295,7 +295,7 @@ Sheets use a Steel Plate or Clean White surface, 20px top corners, a short tonal
 
 ### Feedback
 
-Snackbars float above the screen with a restrained shadow, border, and slim Ignition Orange status rail. Set-entry fields animate between neutral, valid, committed, and error tones; a successful save may use one brief spring pulse. Haptics reinforce selected high-value actions without becoming constant noise.
+Snackbars float above the screen with a restrained shadow, border, and slim Ignition Orange status rail. Set-entry fields animate between neutral, valid, committed, and error tones; a successful save may use one brief spring pulse. Switch thumbs, dropdown menus and alert dialogs enter on the `snappy` spring; colors and scrims fade, and exits use timing. Haptics reinforce selected high-value actions without becoming constant noise.
 
 ## Do's and Don'ts
 

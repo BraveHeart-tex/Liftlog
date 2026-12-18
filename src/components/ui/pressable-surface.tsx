@@ -1,18 +1,18 @@
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import { MOTION_SPRING } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
 import {
   useEffect,
-  useRef,
   type ComponentPropsWithoutRef,
   type ReactNode
 } from 'react';
-import {
-  Animated,
-  Easing,
-  Pressable,
-  type GestureResponderEvent
-} from 'react-native';
+import { Pressable, type GestureResponderEvent } from 'react-native';
+import Animated, {
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring
+} from 'react-native-reanimated';
 
 type NativePressableProps = Omit<
   ComponentPropsWithoutRef<typeof Pressable>,
@@ -27,46 +27,35 @@ export interface PressableSurfaceProps extends NativePressableProps {
 }
 
 const DEFAULT_PRESSED_SCALE = 0.97;
-const PRESS_EASING = Easing.bezier(0.23, 1, 0.32, 1);
 
+// The spring retargets from the current scale and velocity, so a release
+// mid-press returns to rest from wherever the press reached.
 function usePressScale(pressedScale: number) {
   const reduceMotion = useReducedMotion();
-  const scale = useRef(new Animated.Value(1)).current;
+  const scale = useSharedValue(1);
 
   useEffect(() => {
     if (reduceMotion) {
-      scale.stopAnimation();
-      scale.setValue(1);
+      cancelAnimation(scale);
+      scale.set(1);
     }
-
-    return () => scale.stopAnimation();
   }, [reduceMotion, scale]);
 
-  const animateScale = (toValue: number, duration: number) => {
-    if (reduceMotion) {
-      scale.stopAnimation();
-      scale.setValue(1);
-
-      return;
-    }
-
-    Animated.timing(scale, {
-      toValue,
-      duration,
-      easing: PRESS_EASING,
-      useNativeDriver: true
-    }).start();
+  const animateScale = (toValue: number) => {
+    scale.set(reduceMotion ? 1 : withSpring(toValue, MOTION_SPRING.press));
   };
 
+  const scaleStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.get() }]
+  }));
+
   return {
-    scaleStyle: {
-      transform: [{ scale }]
-    },
+    scaleStyle,
     scaleIn: () => {
-      animateScale(pressedScale, MOTION_DURATION_MS.pressIn);
+      animateScale(pressedScale);
     },
     scaleOut: () => {
-      animateScale(1, MOTION_DURATION_MS.pressOut);
+      animateScale(1);
     }
   };
 }

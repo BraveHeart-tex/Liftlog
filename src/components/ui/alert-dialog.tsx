@@ -12,7 +12,10 @@ import {
 } from '@/src/components/ui/alert-dialog.store';
 import { Button } from '@/src/components/ui/button';
 import { Text } from '@/src/components/ui/text';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_SPRING
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import {
   Content as AlertDialogPrimitiveContent,
@@ -36,6 +39,7 @@ import Animated, {
   Easing,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming
 } from 'react-native-reanimated';
 import { FullWindowOverlay as NativeFullWindowOverlay } from 'react-native-screens';
@@ -80,9 +84,10 @@ interface AlertDialogSurfaceProps {
   children: ReactNode;
 }
 
-// One shared value drives both directions, so a dialog reopened while it leaves
-// turns around from where it is. It stays mounted until the exit finishes:
-// Reanimated's `exiting` drops this subtree in a single frame on Android.
+// Opacity fades and scale enters on the `snappy` spring; both retarget from
+// where they are, so a dialog reopened while it leaves turns around in place.
+// It stays mounted until the exit finishes: Reanimated's `exiting` drops this
+// subtree in a single frame on Android.
 function AlertDialogSurface({
   isOpen,
   title,
@@ -92,12 +97,14 @@ function AlertDialogSurface({
 }: AlertDialogSurfaceProps) {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(0);
+  const scaleProgress = useSharedValue(0);
   // The answer can change what the caller passes while the dialog leaves.
   const [content] = useState({ title, message });
 
   useLayoutEffect(() => {
     if (reduceMotion) {
       progress.set(isOpen ? 1 : 0);
+      scaleProgress.set(isOpen ? 1 : 0);
 
       if (!isOpen) {
         onExited();
@@ -106,31 +113,32 @@ function AlertDialogSurface({
       return;
     }
 
-    progress.set(
-      withTiming(
-        isOpen ? 1 : 0,
-        {
-          duration: isOpen
-            ? MOTION_DURATION_MS.standard
-            : MOTION_DURATION_MS.exit,
-          easing: DIALOG_EASE_OUT
-        },
-        finished => {
-          'worklet';
+    const fade = {
+      duration: isOpen ? MOTION_DURATION_MS.standard : MOTION_DURATION_MS.exit,
+      easing: DIALOG_EASE_OUT
+    };
 
-          if (finished && !isOpen) {
-            scheduleOnRN(onExited);
-          }
-        }
-      )
+    scaleProgress.set(
+      isOpen ? withSpring(1, MOTION_SPRING.snappy) : withTiming(0, fade)
     );
-  }, [isOpen, onExited, progress, reduceMotion]);
+    progress.set(
+      withTiming(isOpen ? 1 : 0, fade, finished => {
+        'worklet';
+
+        if (finished && !isOpen) {
+          scheduleOnRN(onExited);
+        }
+      })
+    );
+  }, [isOpen, onExited, progress, reduceMotion, scaleProgress]);
 
   const hiddenScale = isOpen ? DIALOG_ENTER_SCALE : DIALOG_EXIT_SCALE;
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
   const dialogStyle = useAnimatedStyle(() => ({
     opacity: progress.get(),
-    transform: [{ scale: hiddenScale + (1 - hiddenScale) * progress.get() }]
+    transform: [
+      { scale: hiddenScale + (1 - hiddenScale) * scaleProgress.get() }
+    ]
   }));
 
   return (
