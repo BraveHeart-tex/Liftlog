@@ -2,7 +2,7 @@
 
 Read this when adding or changing animation, transitions, loading indicators, gestures, programmatic scrolling, or native-stack navigation animation.
 
-LiftLog follows the device operating system's Reduce Motion preference and has no separate in-app override. The policy is centralized in [`use-reduced-motion.hook.ts`](../src/lib/animations/use-reduced-motion.hook.ts), which wraps Reanimated's live `useReducedMotion()` value so runtime preference changes apply immediately.
+LiftLog follows the device operating system's Reduce Motion preference and has no separate in-app override. The policy is centralized in [`use-reduced-motion.hook.ts`](../src/lib/animations/use-reduced-motion.hook.ts), which seeds from Reanimated's `useReducedMotion()` value and subscribes to React Native's `reduceMotionChanged` event, because Reanimated reads the setting only at launch. A change made while the app runs applies at the next interaction, without a restart. Reanimated's own `ReduceMotion.System` handling stays launch-time.
 
 ## Policy
 

@@ -1,3 +1,4 @@
+import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { useAppTheme } from '@/src/theme/app-theme-provider';
 import { appFonts } from '@/src/theme/fonts';
 import { Stack } from 'expo-router';
@@ -8,6 +9,7 @@ export const unstable_settings = {
 
 export default function WorkoutLayout() {
   const { colors } = useAppTheme();
+  const reduceMotion = useReducedMotion();
   const nativeHeaderOptions = {
     headerShown: true,
     headerShadowVisible: true,
@@ -25,6 +27,7 @@ export default function WorkoutLayout() {
   return (
     <Stack
       screenOptions={{
+        animation: reduceMotion ? 'none' : 'slide_from_right',
         headerShown: false,
         contentStyle: {
           backgroundColor: colors.background
