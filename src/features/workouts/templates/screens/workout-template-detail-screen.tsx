@@ -126,6 +126,7 @@ function WorkoutTemplateDetailLoaded({
   });
   const {
     addExercises,
+    changeCount: exerciseChangeCount,
     changeRows,
     discard: discardExerciseDraft,
     draftTemplateExercises,
@@ -392,6 +393,8 @@ function WorkoutTemplateDetailLoaded({
       >
         <ActiveWorkoutEditHeader
           workoutName={template.name}
+          exerciseCount={draftTemplateExercises.length}
+          changeCount={exerciseChangeCount}
           canSave={canSaveExercises}
           isSaving={isSavingExercises}
           onCancel={confirmDiscardExerciseChanges}

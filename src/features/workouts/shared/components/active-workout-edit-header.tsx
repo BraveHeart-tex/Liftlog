@@ -6,8 +6,8 @@ import { View } from 'react-native';
 
 interface ActiveWorkoutEditHeaderProps {
   workoutName: string;
-  exerciseCount?: number;
-  changeCount?: number;
+  exerciseCount: number;
+  changeCount: number;
   canSave?: boolean;
   isSaving?: boolean;
   onCancel: () => void;

@@ -55,6 +55,48 @@ function reconcileDraftRows(
   });
 }
 
+function matchesBaseline(
+  rows: DraftExerciseRow[],
+  baselineRows: WorkoutTemplateExerciseDraftBaselineRow[]
+) {
+  if (rows.length !== baselineRows.length) {
+    return false;
+  }
+
+  return rows.every(({ templateExercise }, order) => {
+    const baselineRow = baselineRows.find(
+      baseline => baseline.id === templateExercise.id
+    );
+
+    return (
+      baselineRow?.order === order &&
+      baselineRow.exerciseId === templateExercise.exerciseId &&
+      baselineRow.supersetId === templateExercise.supersetId
+    );
+  });
+}
+
+function areDraftRowsEqual(
+  firstRows: DraftExerciseRow[],
+  secondRows: DraftExerciseRow[]
+) {
+  if (firstRows.length !== secondRows.length) {
+    return false;
+  }
+
+  return firstRows.every((firstRow, index) => {
+    const secondRow = secondRows[index];
+
+    return (
+      secondRow?.templateExercise.id === firstRow.templateExercise.id &&
+      secondRow.templateExercise.exerciseId ===
+        firstRow.templateExercise.exerciseId &&
+      secondRow.templateExercise.supersetId ===
+        firstRow.templateExercise.supersetId
+    );
+  });
+}
+
 type SaveWorkoutTemplateExerciseDraftResult =
   | { status: 'saved' }
   | { status: 'unchanged' }
@@ -71,35 +113,44 @@ export function useWorkoutTemplateExerciseDraft({
 }: UseWorkoutTemplateExerciseDraftParams) {
   const db = useDrizzle();
   const isSavingRef = useRef(false);
+  const draftExerciseRowsRef = useRef<DraftExerciseRow[]>(undefined);
+  const baselineExerciseRowsRef =
+    useRef<WorkoutTemplateExerciseDraftBaselineRow[]>(undefined);
   const [draftExerciseRows, setDraftExerciseRows] =
     useState<DraftExerciseRow[]>();
   const [baselineExerciseRows, setBaselineExerciseRows] =
     useState<WorkoutTemplateExerciseDraftBaselineRow[]>();
+  const [changeCount, setChangeCount] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
 
   const start = useCallback(() => {
-    setDraftExerciseRows(
-      templateExerciseRows.flatMap(templateExercise => {
-        const exercise = exerciseById.get(templateExercise.exerciseId);
+    const initialDraftRows = templateExerciseRows.flatMap(templateExercise => {
+      const exercise = exerciseById.get(templateExercise.exerciseId);
 
-        return exercise ? [{ templateExercise, exercise }] : [];
-      })
-    );
-    setBaselineExerciseRows(
-      templateExerciseRows.map(templateExercise => ({
-        id: templateExercise.id,
-        exerciseId: templateExercise.exerciseId,
-        order: templateExercise.order,
-        supersetId: templateExercise.supersetId
-      }))
-    );
+      return exercise ? [{ templateExercise, exercise }] : [];
+    });
+    const initialBaselineRows = templateExerciseRows.map(templateExercise => ({
+      id: templateExercise.id,
+      exerciseId: templateExercise.exerciseId,
+      order: templateExercise.order,
+      supersetId: templateExercise.supersetId
+    }));
+
+    draftExerciseRowsRef.current = initialDraftRows;
+    baselineExerciseRowsRef.current = initialBaselineRows;
+    setDraftExerciseRows(initialDraftRows);
+    setBaselineExerciseRows(initialBaselineRows);
+    setChangeCount(0);
     isSavingRef.current = false;
     setIsSaving(false);
   }, [exerciseById, templateExerciseRows]);
 
   const discard = useCallback(() => {
+    draftExerciseRowsRef.current = undefined;
+    baselineExerciseRowsRef.current = undefined;
     setDraftExerciseRows(undefined);
     setBaselineExerciseRows(undefined);
+    setChangeCount(0);
     isSavingRef.current = false;
     setIsSaving(false);
   }, []);
@@ -109,22 +160,36 @@ export function useWorkoutTemplateExerciseDraft({
       return false;
     }
 
-    return (
-      draftExerciseRows.length !== baselineExerciseRows.length ||
-      draftExerciseRows.some(({ templateExercise }, order) => {
-        const baselineRow = baselineExerciseRows.find(
-          baseline => baseline.id === templateExercise.id
-        );
-
-        return (
-          !baselineRow ||
-          baselineRow.order !== order ||
-          baselineRow.exerciseId !== templateExercise.exerciseId ||
-          baselineRow.supersetId !== templateExercise.supersetId
-        );
-      })
-    );
+    return !matchesBaseline(draftExerciseRows, baselineExerciseRows);
   }, [baselineExerciseRows, draftExerciseRows]);
+
+  const updateDraftRows = useCallback(
+    (update: (currentRows: DraftExerciseRow[]) => DraftExerciseRow[]) => {
+      const currentRows = draftExerciseRowsRef.current;
+
+      if (!currentRows) {
+        return;
+      }
+
+      const nextRows = update(currentRows);
+
+      if (areDraftRowsEqual(currentRows, nextRows)) {
+        return;
+      }
+
+      draftExerciseRowsRef.current = nextRows;
+      setDraftExerciseRows(nextRows);
+
+      const currentBaselineRows = baselineExerciseRowsRef.current;
+
+      setChangeCount(currentCount =>
+        currentBaselineRows && matchesBaseline(nextRows, currentBaselineRows)
+          ? 0
+          : currentCount + 1
+      );
+    },
+    []
+  );
 
   const draftTemplateExercises = useMemo<TemplateExerciseEditorRow[]>(
     () =>
@@ -167,24 +232,14 @@ export function useWorkoutTemplateExerciseDraft({
 
   const changeRows = useCallback(
     (rows: Pick<WorkoutTemplateExercise, 'id' | 'supersetId'>[]) => {
-      setDraftExerciseRows(currentRows => {
-        if (!currentRows) {
-          return currentRows;
-        }
-
-        return reconcileDraftRows(currentRows, rows);
-      });
+      updateDraftRows(currentRows => reconcileDraftRows(currentRows, rows));
     },
-    []
+    [updateDraftRows]
   );
 
   const addExercises = useCallback(
     (exercises: ExerciseListItem[]) => {
-      setDraftExerciseRows(currentRows => {
-        if (!currentRows) {
-          return currentRows;
-        }
-
+      updateDraftRows(currentRows => {
         const selectedExerciseIdSet = new Set(
           currentRows.map(row => row.templateExercise.exerciseId)
         );
@@ -207,27 +262,26 @@ export function useWorkoutTemplateExerciseDraft({
         ];
       });
     },
-    [template.id]
+    [template.id, updateDraftRows]
   );
 
-  const removeExercise = useCallback((rowId: WorkoutTemplateExercise['id']) => {
-    setDraftExerciseRows(currentRows => {
-      if (!currentRows) {
-        return currentRows;
-      }
+  const removeExercise = useCallback(
+    (rowId: WorkoutTemplateExercise['id']) => {
+      updateDraftRows(currentRows => {
+        const normalizedRows = normalizeSupersetRows(
+          currentRows
+            .filter(row => row.templateExercise.id !== rowId)
+            .map(row => ({
+              id: row.templateExercise.id,
+              supersetId: row.templateExercise.supersetId
+            }))
+        );
 
-      const normalizedRows = normalizeSupersetRows(
-        currentRows
-          .filter(row => row.templateExercise.id !== rowId)
-          .map(row => ({
-            id: row.templateExercise.id,
-            supersetId: row.templateExercise.supersetId
-          }))
-      );
-
-      return reconcileDraftRows(currentRows, normalizedRows);
-    });
-  }, []);
+        return reconcileDraftRows(currentRows, normalizedRows);
+      });
+    },
+    [updateDraftRows]
+  );
 
   const stageCustomExercise = useCallback(
     (exercise: NewExercise) => {
@@ -241,26 +295,22 @@ export function useWorkoutTemplateExerciseDraft({
         createdAt: exercise.createdAt ?? Date.now()
       };
 
-      setDraftExerciseRows(currentRows =>
-        currentRows
-          ? [
-              ...currentRows,
-              {
-                templateExercise: {
-                  id: generateUuid(),
-                  templateId: template.id,
-                  exerciseId: stagedCustomExercise.id,
-                  order: currentRows.length,
-                  supersetId: null
-                },
-                exercise: stagedCustomExercise,
-                stagedCustomExercise
-              }
-            ]
-          : currentRows
-      );
+      updateDraftRows(currentRows => [
+        ...currentRows,
+        {
+          templateExercise: {
+            id: generateUuid(),
+            templateId: template.id,
+            exerciseId: stagedCustomExercise.id,
+            order: currentRows.length,
+            supersetId: null
+          },
+          exercise: stagedCustomExercise,
+          stagedCustomExercise
+        }
+      ]);
     },
-    [template.id]
+    [template.id, updateDraftRows]
   );
 
   const save = useCallback((): SaveWorkoutTemplateExerciseDraftResult => {
@@ -303,6 +353,7 @@ export function useWorkoutTemplateExerciseDraft({
 
   return {
     addExercises,
+    changeCount,
     changeRows,
     discard,
     draftExerciseById,

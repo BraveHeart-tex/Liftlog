@@ -52,6 +52,27 @@ const chromeEntering = FadeInDown.duration(MOTION_DURATION_MS.standard);
 const chromeExiting = FadeOutDown.duration(MOTION_DURATION_MS.exit);
 const chromeLayout = LinearTransition.duration(MOTION_DURATION_MS.standard);
 
+type DraftExerciseRow = Pick<WorkoutExercise, 'id' | 'supersetId'>;
+type BaselineExerciseRow = Pick<WorkoutExercise, 'id' | 'order' | 'supersetId'>;
+
+function hasExerciseRowChanges(
+  draftRows: DraftExerciseRow[],
+  baselineRows: BaselineExerciseRow[]
+) {
+  return (
+    draftRows.length !== baselineRows.length ||
+    draftRows.some((row, order) => {
+      const baselineRow = baselineRows.find(baseline => baseline.id === row.id);
+
+      return (
+        !baselineRow ||
+        baselineRow.order !== order ||
+        baselineRow.supersetId !== row.supersetId
+      );
+    })
+  );
+}
+
 interface ActiveWorkoutContentProps {
   activeWorkout: Workout;
   exerciseRows?: ExerciseListItem[];
@@ -77,9 +98,10 @@ export function ActiveWorkoutContent({
   const reduceMotion = useReducedMotion();
   const [isEditingExercises, setIsEditingExercises] = useState(false);
   const [draftExerciseRows, setDraftExerciseRows] =
-    useState<Pick<WorkoutExercise, 'id' | 'supersetId'>[]>();
+    useState<DraftExerciseRow[]>();
   const [baselineExerciseRows, setBaselineExerciseRows] =
-    useState<Pick<WorkoutExercise, 'id' | 'order' | 'supersetId'>[]>();
+    useState<BaselineExerciseRow[]>();
+  const [exerciseChangeCount, setExerciseChangeCount] = useState(0);
 
   const [isCreateCustomExerciseOpen, setIsCreateCustomExerciseOpen] =
     useState(false);
@@ -154,6 +176,7 @@ export function ActiveWorkoutContent({
         supersetId: workoutExercise.supersetId
       }))
     );
+    setExerciseChangeCount(0);
     setIsEditingExercises(true);
   }, [isEditingExercises, mode, workoutExerciseRows]);
 
@@ -164,19 +187,10 @@ export function ActiveWorkoutContent({
       return;
     }
 
-    const hasChanges =
-      draftExerciseRows.length !== baselineExerciseRows.length ||
-      draftExerciseRows.some((row, order) => {
-        const baselineRow = baselineExerciseRows.find(
-          baseline => baseline.id === row.id
-        );
-
-        return (
-          !baselineRow ||
-          baselineRow.order !== order ||
-          baselineRow.supersetId !== row.supersetId
-        );
-      });
+    const hasChanges = hasExerciseRowChanges(
+      draftExerciseRows,
+      baselineExerciseRows
+    );
 
     try {
       saveWorkoutExerciseEdits(draftExerciseRows, baselineExerciseRows);
@@ -196,6 +210,31 @@ export function ActiveWorkoutContent({
       });
     }
   }, [baselineExerciseRows, draftExerciseRows, saveWorkoutExerciseEdits]);
+
+  const changeDraftExerciseRows = useCallback(
+    (rows: DraftExerciseRow[]) => {
+      const isUnchanged =
+        draftExerciseRows?.length === rows.length &&
+        rows.every(
+          (row, index) =>
+            draftExerciseRows[index]?.id === row.id &&
+            draftExerciseRows[index].supersetId === row.supersetId
+        );
+
+      if (isUnchanged) {
+        return;
+      }
+
+      setDraftExerciseRows(rows);
+      setExerciseChangeCount(currentCount =>
+        baselineExerciseRows &&
+        !hasExerciseRowChanges(rows, baselineExerciseRows)
+          ? 0
+          : currentCount + 1
+      );
+    },
+    [baselineExerciseRows, draftExerciseRows]
+  );
 
   const cancelExerciseEdits = useCallback(() => {
     setDraftExerciseRows(undefined);
@@ -299,6 +338,8 @@ export function ActiveWorkoutContent({
   const headerContent = isEditingExercises ? (
     <ActiveWorkoutEditHeader
       workoutName={workoutName}
+      exerciseCount={draftExerciseRows?.length ?? workoutExerciseRows.length}
+      changeCount={exerciseChangeCount}
       onCancel={cancelExerciseEdits}
       onSave={saveExerciseEdits}
     />
@@ -413,7 +454,7 @@ export function ActiveWorkoutContent({
           isEditing={isEditingExercises}
           onEnterEditMode={enterEditMode}
           draftExerciseRows={draftExerciseRows}
-          onChangeDraftExerciseRows={setDraftExerciseRows}
+          onChangeDraftExerciseRows={changeDraftExerciseRows}
         />
       ) : (
         <View className="flex-1 px-4 pb-6">
