@@ -20,6 +20,12 @@ export interface PersistedEditState {
   values: Record<string, string>;
 }
 
+/** What a set commit returns to the set form. */
+export interface SetCommitResult {
+  set: Set;
+  isNewPersonalRecord: boolean;
+}
+
 export interface ActiveDurationPickerState {
   rowKey: string;
   field: TrackingFieldDefinition;
@@ -29,6 +35,7 @@ interface BaseRowView {
   animateOnMount: boolean;
   fieldValues: Record<string, string>;
   isCommitted: boolean;
+  isNewPersonalRecord: boolean;
   isSaving: boolean;
   order: Set['order'];
   previousSet: Set | undefined;

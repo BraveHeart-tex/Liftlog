@@ -52,10 +52,13 @@ test('a personal record set plays only the success feedback', () => {
     .mockReturnValue({ set, isNewPersonalRecord: true } as never);
   const result = renderActions();
 
+  let returned: ReturnType<typeof result.current.addSet> | undefined;
+
   act(() => {
-    result.current.addSet({ order: 2, weightKg: 60, reps: 8 });
+    returned = result.current.addSet({ order: 2, weightKg: 60, reps: 8 });
   });
 
+  expect(returned).toEqual({ set, isNewPersonalRecord: true });
   expect(triggerHapticSuccess).toHaveBeenCalledTimes(1);
   expect(triggerHapticCommit).not.toHaveBeenCalled();
 });
@@ -80,10 +83,17 @@ test('an edit that sets a personal record plays only the success feedback', () =
     .mockReturnValue({ set, isNewPersonalRecord: true } as never);
   const result = renderActions();
 
+  let returned: ReturnType<typeof result.current.updateSet> | undefined;
+
   act(() => {
-    result.current.updateSet({ setId: set.id, weightKg: 70, reps: 8 });
+    returned = result.current.updateSet({
+      setId: set.id,
+      weightKg: 70,
+      reps: 8
+    });
   });
 
+  expect(returned).toEqual({ set, isNewPersonalRecord: true });
   expect(triggerHapticSuccess).toHaveBeenCalledTimes(1);
   expect(triggerHapticCommit).not.toHaveBeenCalled();
 });

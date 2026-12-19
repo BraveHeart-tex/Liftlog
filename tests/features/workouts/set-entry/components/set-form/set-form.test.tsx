@@ -16,7 +16,12 @@ jest.doMock('@/src/features/settings/hooks/use-settings', () => ({
 }));
 jest.doMock('@/src/theme/app-theme-provider', () => ({
   useAppTheme: () => ({
-    colors: { muted: '#eeeeee', primary: '#0000ff' },
+    colors: {
+      muted: '#eeeeee',
+      primary: '#0000ff',
+      success: '#00aa00',
+      danger: '#ff0000'
+    },
     colorScheme: 'light'
   })
 }));
@@ -64,13 +69,19 @@ function completedSet(
 }
 
 /** Renders a weight and reps set form with injected set callbacks. */
-async function harness(sets: WorkoutSet[] = []) {
+async function harness(
+  sets: WorkoutSet[] = [],
+  { isNewPersonalRecord = false } = {}
+) {
   const { SetForm } = await setFormPromise;
   const { AlertDialogHost } = await alertDialogPromise;
-  const onAddSet = jest.fn((data: SetValues & { order: WorkoutSet['order'] }) =>
-    completedSet(`created-${data.order}`, data.order, {
-      weightKg: data.weightKg ?? 0,
-      reps: data.reps ?? 0
+  const onAddSet = jest.fn(
+    (data: SetValues & { order: WorkoutSet['order'] }) => ({
+      set: completedSet(`created-${data.order}`, data.order, {
+        weightKg: data.weightKg ?? 0,
+        reps: data.reps ?? 0
+      }),
+      isNewPersonalRecord
     })
   );
   const onUpdateSet = jest.fn<
@@ -112,6 +123,37 @@ test('saving a new row adds the set with parsed weight and reps', async () => {
   });
 
   expect(onAddSet).toHaveBeenCalledWith({ weightKg: 82.5, reps: 8, order: 0 });
+});
+
+/** Adds a row with valid weight and reps and commits it. */
+async function commitNewRow() {
+  fireEvent.press(screen.getByRole('button', { name: 'Add Set' }));
+  fireEvent.changeText(screen.getByLabelText('Set 1 weight'), '100');
+  fireEvent.changeText(screen.getByLabelText('Set 1 reps'), '5');
+  await act(async () => {
+    fireEvent.press(screen.getByRole('button', { name: 'Commit set 1' }));
+  });
+}
+
+// Catches a personal record result that never reaches the row that set it.
+test('committing a personal record set shows a PR mark on its row', async () => {
+  await harness([], { isNewPersonalRecord: true });
+
+  expect(screen.queryByLabelText('Personal record')).not.toBeOnTheScreen();
+
+  await commitNewRow();
+
+  expect(screen.getByLabelText('Personal record')).toBeOnTheScreen();
+});
+
+// Catches a PR mark shown for every commit rather than only personal records.
+test('committing a set that is not a personal record shows no PR mark', async () => {
+  const { onAddSet } = await harness([], { isNewPersonalRecord: false });
+
+  await commitNewRow();
+
+  expect(onAddSet).toHaveBeenCalledTimes(1);
+  expect(screen.queryByLabelText('Personal record')).not.toBeOnTheScreen();
 });
 
 // Catches invalid input reaching the add callback or locking the row.

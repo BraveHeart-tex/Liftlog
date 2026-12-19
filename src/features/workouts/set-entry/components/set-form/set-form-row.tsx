@@ -37,7 +37,11 @@ import Animated, {
   FadeIn,
   FadeInUp,
   FadeOut,
-  LinearTransition
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming
 } from 'react-native-reanimated';
 
 const TRAILING_REGION_WIDTH = 56;
@@ -65,6 +69,12 @@ const saveStateExiting = FadeOut.duration(MOTION_DURATION_MS.pressOut).easing(
   rowEaseOut
 );
 const emptyInputSelection = { start: 0, end: 0 };
+const CHECK_SETTLE_FROM_SCALE = 0.8;
+const PERSONAL_RECORD_MARK_FROM_SCALE = 0.6;
+const personalRecordMarkFade = {
+  duration: MOTION_DURATION_MS.standard,
+  easing: rowEaseOut
+};
 
 interface SetFormRowProps {
   row: SetFormRowModel;
@@ -217,6 +227,7 @@ function SetFormRowContent({
         <Text variant="small" tone="muted" className="min-w-0 flex-1">
           Previous · {previousValue}
         </Text>
+        {row.isNewPersonalRecord ? <PersonalRecordMark /> : null}
       </View>
 
       <View className="flex-row items-end gap-2">
@@ -368,10 +379,31 @@ function SetFormTrailingRegion({
   const reduceMotion = useReducedMotion();
   const [shouldAnimateSaveState, setShouldAnimateSaveState] = useState(false);
   const showCommitAction = isValid && !row.isCommitted && !row.isSaving;
+  const checkScale = useSharedValue(1);
+  const wasSavingRef = useRef(row.isSaving);
+  const checkStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: checkScale.get() }]
+  }));
 
   useEffect(() => {
     setShouldAnimateSaveState(true);
   }, []);
+
+  // The check settles in when a commit lands: saving ends on a committed row.
+  useEffect(() => {
+    const didCommit = wasSavingRef.current && !row.isSaving && row.isCommitted;
+
+    wasSavingRef.current = row.isSaving;
+
+    if (!didCommit || reduceMotion) {
+      checkScale.set(1);
+
+      return;
+    }
+
+    checkScale.set(CHECK_SETTLE_FROM_SCALE);
+    checkScale.set(withSpring(1, MOTION_SPRING.snappy));
+  }, [checkScale, reduceMotion, row.isCommitted, row.isSaving]);
 
   return (
     <View className="h-12 w-12">
@@ -422,16 +454,57 @@ function SetFormTrailingRegion({
               className="h-12 w-12 border-transparent bg-transparent"
               onPress={() => void onCommit(row)}
             >
-              <Icon
-                as={CheckIcon}
-                tone={showCommitAction ? 'primary' : 'mutedForeground'}
-                size="md"
-              />
+              <Animated.View style={checkStyle}>
+                <Icon
+                  as={CheckIcon}
+                  tone={showCommitAction ? 'primary' : 'mutedForeground'}
+                  size="md"
+                />
+              </Animated.View>
             </Button>
           </Animated.View>
         )}
       </SetFormSaveSurface>
     </View>
+  );
+}
+
+// Matches the app's PR badges; enters once when the commit result lands and
+// stays while the row is mounted. Sized to the header line so nothing moves.
+function PersonalRecordMark() {
+  const reduceMotion = useReducedMotion();
+  const scale = useSharedValue(
+    reduceMotion ? 1 : PERSONAL_RECORD_MARK_FROM_SCALE
+  );
+  const opacity = useSharedValue(reduceMotion ? 1 : 0);
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.get(),
+    transform: [{ scale: scale.get() }]
+  }));
+
+  useEffect(() => {
+    if (reduceMotion) {
+      scale.set(1);
+      opacity.set(1);
+
+      return;
+    }
+
+    scale.set(withSpring(1, MOTION_SPRING.emphasized));
+    opacity.set(withTiming(1, personalRecordMarkFade));
+  }, [opacity, reduceMotion, scale]);
+
+  return (
+    <Animated.View
+      accessible
+      accessibilityLabel="Personal record"
+      className="border-success bg-success/15 rounded-md border px-1.5"
+      style={animatedStyle}
+    >
+      <Text variant="caption" weight="medium" className="text-success">
+        PR
+      </Text>
+    </Animated.View>
   );
 }
 

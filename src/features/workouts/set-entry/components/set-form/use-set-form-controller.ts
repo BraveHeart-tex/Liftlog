@@ -14,6 +14,7 @@ import type {
   DraftSetFormRow,
   PersistedEditState,
   PersistedSetFormRow,
+  SetCommitResult,
   SetFormRow
 } from '@/src/features/workouts/set-entry/components/set-form/set-form.types';
 import {
@@ -36,10 +37,12 @@ interface UseSetFormControllerArgs {
   weightUnit: ReturnType<typeof useSettings>['weightUnit'];
   sets: Set[];
   previousSets: Set[];
-  onAddSet: (data: SetValues & { order: Set['order'] }) => Set | Promise<Set>;
+  onAddSet: (
+    data: SetValues & { order: Set['order'] }
+  ) => SetCommitResult | Promise<SetCommitResult>;
   onUpdateSet: (
     data: SetValues & { setId: Set['id'] }
-  ) => Set | undefined | Promise<Set | undefined>;
+  ) => SetCommitResult | undefined | Promise<SetCommitResult | undefined>;
   onDeleteSet: (setId: Set['id']) => void | Promise<void>;
   onRowAdded?: (rowKey: string) => void;
 }
@@ -72,6 +75,10 @@ export function useSetFormController({
     globalThis.Set<Set['id']>
   >(() => new Set());
   const [pendingCopyRowKeys, setPendingCopyRowKeys] = useState<
+    globalThis.Set<string>
+  >(() => new Set());
+  // Row-local: the latest commit result of each row, kept while Exercise is mounted.
+  const [personalRecordRowKeys, setPersonalRecordRowKeys] = useState<
     globalThis.Set<string>
   >(() => new Set());
   const [activeDurationPicker, setActiveDurationPicker] =
@@ -217,6 +224,10 @@ export function useSetFormController({
         });
         const isSaving =
           edit?.phase === 'saving' || edit?.phase === 'awaiting_sync';
+        const key =
+          draftRowKeyByCreatedSetIdRef.current.get(set.id) ??
+          pendingDraftRowKeyByOrderRef.current.get(set.order) ??
+          set.id;
 
         return {
           fieldValues,
@@ -224,11 +235,9 @@ export function useSetFormController({
           animateOnMount: copiedSetOrderToAnimateRef.current === set.order,
           isCommitted:
             isSaving || (set.status === 'completed' && !hasSavedChanges),
+          isNewPersonalRecord: personalRecordRowKeys.has(key),
           isSaving,
-          key:
-            draftRowKeyByCreatedSetIdRef.current.get(set.id) ??
-            pendingDraftRowKeyByOrderRef.current.get(set.order) ??
-            set.id,
+          key,
           kind: 'persisted',
           order: set.order,
           phase: edit?.phase ?? 'editing',
@@ -255,6 +264,7 @@ export function useSetFormController({
           fieldValues,
           animateOnMount: true,
           isCommitted: isSaving,
+          isNewPersonalRecord: personalRecordRowKeys.has(draftRow.key),
           isSaving,
           key: draftRow.key,
           kind: 'draft',
@@ -271,6 +281,7 @@ export function useSetFormController({
   }, [
     draftValuesByKey,
     persistedEditsBySetId,
+    personalRecordRowKeys,
     previousSets,
     trackingDefinition.fields,
     trackingType,
@@ -360,6 +371,27 @@ export function useSetFormController({
     });
   };
 
+  const markPersonalRecordRow = (
+    rowKey: string,
+    isNewPersonalRecord: boolean
+  ) => {
+    setPersonalRecordRowKeys(currentKeys => {
+      if (currentKeys.has(rowKey) === isNewPersonalRecord) {
+        return currentKeys;
+      }
+
+      const nextKeys = new Set(currentKeys);
+
+      if (isNewPersonalRecord) {
+        nextKeys.add(rowKey);
+      } else {
+        nextKeys.delete(rowKey);
+      }
+
+      return nextKeys;
+    });
+  };
+
   const getNextSetOrder = () =>
     rows.reduce((nextOrder, row) => Math.max(nextOrder, row.order + 1), 0);
 
@@ -390,11 +422,11 @@ export function useSetFormController({
       }));
 
       try {
-        const updatedSet = await Promise.resolve(
+        const result = await Promise.resolve(
           onUpdateSet({ setId: row.set.id, ...validatedValues })
         );
 
-        if (!updatedSet) {
+        if (!result) {
           setPersistedEditsBySetId(currentEdits => {
             const nextEdits = { ...currentEdits };
 
@@ -410,6 +442,7 @@ export function useSetFormController({
           return;
         }
 
+        markPersonalRecordRow(row.key, result.isNewPersonalRecord);
         setPersistedEditsBySetId(currentEdits => {
           const existingEdit = currentEdits[row.set.id];
 
@@ -465,11 +498,12 @@ export function useSetFormController({
     pendingDraftRowKeyByOrderRef.current.set(row.order, row.key);
 
     try {
-      const createdSet = await Promise.resolve(
+      const { set: createdSet, isNewPersonalRecord } = await Promise.resolve(
         onAddSet({ ...validatedValues, order: row.order })
       );
 
       draftRowKeyByCreatedSetIdRef.current.set(createdSet.id, row.key);
+      markPersonalRecordRow(row.key, isNewPersonalRecord);
 
       setDraftRows(currentRows =>
         currentRows.map(currentRow =>
@@ -544,11 +578,12 @@ export function useSetFormController({
     try {
       // Display the copied row before synchronous SQLite work runs on JS.
       await waitForNextPaint();
-      const createdSet = await Promise.resolve(
+      const { set: createdSet, isNewPersonalRecord } = await Promise.resolve(
         onAddSet({ ...row.validatedValues, order: copiedSetOrder })
       );
 
       draftRowKeyByCreatedSetIdRef.current.set(createdSet.id, copiedRowKey);
+      markPersonalRecordRow(copiedRowKey, isNewPersonalRecord);
       setDraftRows(currentRows =>
         currentRows.map(currentRow =>
           currentRow.key === copiedRowKey

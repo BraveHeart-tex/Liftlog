@@ -1,5 +1,5 @@
 import { useExerciseTrackActions } from '@/src/features/workouts/set-entry/hooks/use-exercise-track-actions';
-import type { Set } from '@/src/db/schema';
+import type { SetCommitResult } from '@/src/features/workouts/set-entry/components/set-form/set-form.types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -186,22 +186,22 @@ function ExerciseTrackContent({
 
   const handleAddSet = async (
     data: Parameters<typeof _handleAddSet>[0]
-  ): Promise<Set> => {
-    const createdSet = await Promise.resolve(_handleAddSet(data));
+  ): Promise<SetCommitResult> => {
+    const result = await Promise.resolve(_handleAddSet(data));
 
     schedulePostMutationWork();
 
-    return createdSet;
+    return result;
   };
 
   const handleUpdateSet = async (
     data: Parameters<typeof _handleUpdateSet>[0]
-  ): Promise<Set | undefined> => {
-    const updatedSet = await Promise.resolve(_handleUpdateSet(data));
+  ): Promise<SetCommitResult | undefined> => {
+    const result = await Promise.resolve(_handleUpdateSet(data));
 
     schedulePostMutationWork();
 
-    return updatedSet;
+    return result;
   };
 
   const handleDeleteSet = async (

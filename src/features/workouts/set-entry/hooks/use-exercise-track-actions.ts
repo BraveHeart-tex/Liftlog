@@ -82,11 +82,14 @@ export function useExerciseTrackActions({
         { maintainPersonalRecords: rebuildProgressOnChange }
       );
 
+      const isNewPersonalRecord =
+        rebuildProgressOnChange && result.isNewPersonalRecord;
+
       if (rebuildProgressOnChange) {
-        triggerFeedback(result.isNewPersonalRecord);
+        triggerFeedback(isNewPersonalRecord);
       }
 
-      return result.set;
+      return { set: result.set, isNewPersonalRecord };
     },
     [
       completedAt,
@@ -114,13 +117,16 @@ export function useExerciseTrackActions({
         { maintainPersonalRecords: rebuildProgressOnChange }
       );
 
-      if (rebuildProgressOnChange && result?.isNewPersonalRecord) {
+      const isNewPersonalRecord =
+        rebuildProgressOnChange && result?.isNewPersonalRecord === true;
+
+      if (isNewPersonalRecord) {
         triggerFeedback(true);
       }
 
       setEditingSetId(null);
 
-      return result?.set;
+      return result ? { set: result.set, isNewPersonalRecord } : undefined;
     },
     [
       completedAt,

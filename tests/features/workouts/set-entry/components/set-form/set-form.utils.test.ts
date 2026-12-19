@@ -2,6 +2,8 @@ import { TRACKING_TYPE_DEFINITIONS } from '@/src/features/progress/tracking.doma
 import {
   getHasSavedChanges,
   getInitialFieldValues,
+  getSetFormToneColor,
+  getSetFormToneRange,
   parseDurationMsInput,
   parseTrackingFieldValues
 } from '@/src/features/workouts/set-entry/components/set-form/set-form.utils';
@@ -10,6 +12,26 @@ import { setRow } from '@/tests/support/factories';
 const weightRepsFields = TRACKING_TYPE_DEFINITIONS.weight_reps.fields;
 const distanceTimeFields = TRACKING_TYPE_DEFINITIONS.distance_time.fields;
 const durationFields = TRACKING_TYPE_DEFINITIONS.duration.fields;
+
+// Catches a tone change that sweeps through the tones between two tones.
+test('a tone range goes straight from neutral to error', () => {
+  const colors = {
+    background: ['neutral-bg', 'valid-bg', 'committed-bg', 'error-bg'],
+    border: [
+      'neutral-border',
+      'valid-border',
+      'committed-border',
+      'error-border'
+    ]
+  } satisfies Parameters<typeof getSetFormToneColor>[0];
+
+  expect(
+    getSetFormToneRange(getSetFormToneColor(colors, 'neutral'), colors, 'error')
+  ).toEqual({
+    background: ['neutral-bg', 'error-bg'],
+    border: ['neutral-border', 'error-border']
+  });
+});
 
 describe('parseDurationMsInput', () => {
   test.each([

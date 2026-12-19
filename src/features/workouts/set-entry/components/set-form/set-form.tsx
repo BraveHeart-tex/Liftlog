@@ -12,6 +12,7 @@ import { SetDurationPickerSheet } from '@/src/features/workouts/set-entry/compon
 import { SetFormEmptyState } from '@/src/features/workouts/set-entry/components/set-form/set-form-empty-state';
 import type { SetFormFieldColors } from '@/src/features/workouts/set-entry/components/set-form/set-form-field-surface';
 import { SetFormRow } from '@/src/features/workouts/set-entry/components/set-form/set-form-row';
+import type { SetCommitResult } from '@/src/features/workouts/set-entry/components/set-form/set-form.types';
 import { useSetFormController } from '@/src/features/workouts/set-entry/components/set-form/use-set-form-controller';
 import {
   MOTION_DURATION_MS,
@@ -74,10 +75,12 @@ interface SetFormProps {
     rowKey: string,
     layout: LayoutChangeEvent['nativeEvent']['layout']
   ) => void;
-  onAddSet: (data: SetValues & { order: Set['order'] }) => Set | Promise<Set>;
+  onAddSet: (
+    data: SetValues & { order: Set['order'] }
+  ) => SetCommitResult | Promise<SetCommitResult>;
   onUpdateSet: (
     data: SetValues & { setId: Set['id'] }
-  ) => Set | undefined | Promise<Set | undefined>;
+  ) => SetCommitResult | undefined | Promise<SetCommitResult | undefined>;
   onDeleteSet: (setId: Set['id']) => void | Promise<void>;
   onRowAdded?: (rowKey: string) => void;
 }

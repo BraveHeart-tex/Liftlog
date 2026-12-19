@@ -13,6 +13,53 @@ import {
 } from '@/src/lib/utils/weight.utils';
 import { formatInputNumber } from '@/src/features/workouts/shared/workout-components.utils';
 import { formatDurationMs } from '@/src/lib/utils/format-time.utils';
+import type {
+  SetFormFieldColors,
+  SetFormFieldTone
+} from '@/src/features/workouts/set-entry/components/set-form/set-form-field-surface';
+
+const setFormFieldToneIndex: Record<SetFormFieldTone, 0 | 1 | 2 | 3> = {
+  neutral: 0,
+  valid: 1,
+  committed: 2,
+  error: 3
+};
+
+interface SetFormToneColor {
+  background: string;
+  border: string;
+}
+
+interface SetFormToneRange {
+  background: [string, string];
+  border: [string, string];
+}
+
+export function getSetFormToneColor(
+  colors: SetFormFieldColors,
+  tone: SetFormFieldTone
+): SetFormToneColor {
+  const index = setFormFieldToneIndex[tone];
+
+  return { background: colors.background[index], border: colors.border[index] };
+}
+
+/**
+ * Two-stop color range from `from` straight to `tone`'s colors, so a tone
+ * change never shows the tones that sit between them in `colors`.
+ */
+export function getSetFormToneRange(
+  from: SetFormToneColor,
+  colors: SetFormFieldColors,
+  tone: SetFormFieldTone
+): SetFormToneRange {
+  const to = getSetFormToneColor(colors, tone);
+
+  return {
+    background: [from.background, to.background],
+    border: [from.border, to.border]
+  };
+}
 
 export function getFieldHeaderLabel(
   field: TrackingFieldDefinition,
