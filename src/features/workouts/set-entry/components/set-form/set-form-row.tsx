@@ -26,9 +26,10 @@ import {
   MOTION_SPRING
 } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
+import { triggerHapticThreshold } from '@/src/lib/haptics/haptics';
 import { CheckIcon } from 'lucide-react-native';
 import { cn } from '@/src/lib/utils/cn.utils';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
@@ -40,6 +41,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 const TRAILING_REGION_WIDTH = 56;
+// Past the actions the row moves a quarter of the finger's travel.
+const SWIPE_OVERSHOOT_FRICTION = 4;
+const swipeSettleSpring: Record<string, unknown> = { ...MOTION_SPRING.release };
 const rowEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
 const rowEntering = FadeInUp.springify()
   .mass(MOTION_SPRING.smooth.mass)
@@ -116,6 +120,9 @@ export function SetFormRow({
     : '-';
   const entering =
     row.animateOnMount && !reduceMotion ? rowEntering : undefined;
+  // The swipeable reports will-open on every release that stays open; only the
+  // release that arms the actions from closed plays the threshold haptic.
+  const isSwipeOpenRef = useRef(false);
 
   return (
     <Animated.View
@@ -125,7 +132,20 @@ export function SetFormRow({
       onLayout={event => onRowLayout?.(row.key, event.nativeEvent.layout)}
     >
       <ReanimatedSwipeable
-        overshootRight={false}
+        overshootRight
+        overshootFriction={SWIPE_OVERSHOOT_FRICTION}
+        animationOptions={swipeSettleSpring}
+        onSwipeableWillOpen={() => {
+          if (isSwipeOpenRef.current) {
+            return;
+          }
+
+          isSwipeOpenRef.current = true;
+          triggerHapticThreshold('set row swipe');
+        }}
+        onSwipeableWillClose={() => {
+          isSwipeOpenRef.current = false;
+        }}
         containerStyle={{ borderRadius: 8, overflow: 'hidden' }}
         renderRightActions={(_progress, _translation, swipeable) => (
           <SetFormRowActions

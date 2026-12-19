@@ -30,6 +30,13 @@ jest.doMock(
   () => ({ SetDurationPickerSheet: () => null })
 );
 
+// Haptics are asserted by their semantic helper (docs/motion.md#haptics).
+const mockTriggerHapticThreshold = jest.fn();
+jest.doMock('@/src/lib/haptics/haptics', () => ({
+  ...jest.requireActual('@/src/lib/haptics/haptics'),
+  triggerHapticThreshold: mockTriggerHapticThreshold
+}));
+
 const setFormPromise =
   import('@/src/features/workouts/set-entry/components/set-form/set-form');
 const alertDialogPromise = import('@/src/components/ui/alert-dialog');
@@ -90,6 +97,7 @@ async function harness(sets: WorkoutSet[] = []) {
 
 beforeEach(() => {
   applicationUpdateExclusion.hydrate(false);
+  mockTriggerHapticThreshold.mockClear();
 });
 
 // Catches a draft row that saves raw strings, the wrong order or nothing at all.
@@ -167,4 +175,27 @@ test('the mounted set form blocks Update while editing and releases on unmount',
   view.unmount();
 
   expect(applicationUpdateExclusion.getUpdateBlockReason()).toBeUndefined();
+});
+
+// Catches a swipe that arms the copy and delete actions silently, or buzzes again
+// on each release that keeps them open.
+test('swiping a set row open plays one threshold haptic per gesture', async () => {
+  const { default: ReanimatedSwipeable } =
+    await import('react-native-gesture-handler/ReanimatedSwipeable');
+  await harness([completedSet('set-1', 0, { weightKg: 80, reps: 8 })]);
+  const swipeable = () => screen.UNSAFE_getByType(ReanimatedSwipeable).props;
+
+  act(() => {
+    swipeable().onSwipeableWillOpen('left');
+    swipeable().onSwipeableWillOpen('left');
+  });
+
+  expect(mockTriggerHapticThreshold).toHaveBeenCalledTimes(1);
+
+  act(() => {
+    swipeable().onSwipeableWillClose('right');
+    swipeable().onSwipeableWillOpen('left');
+  });
+
+  expect(mockTriggerHapticThreshold).toHaveBeenCalledTimes(2);
 });
