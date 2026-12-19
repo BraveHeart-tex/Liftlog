@@ -8,7 +8,10 @@ import { RestTimerSettingSheet } from '@/src/features/settings/components/rest-t
 import { useSettings } from '@/src/features/settings/hooks/use-settings';
 import { useRestTimerNotificationPreference } from '@/src/features/settings/hooks/use-rest-timer-notification-preference';
 import { Switch } from '@/src/components/ui/switch';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_SPRING
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import type { WeightUnit } from '@/src/lib/utils/weight.utils';
 import { iconSizes } from '@/src/theme/sizes';
@@ -17,16 +20,23 @@ import { useCallback, useState } from 'react';
 
 import { Platform, View } from 'react-native';
 import Animated, {
+  Easing,
   FadeIn,
   FadeOut,
   LinearTransition
 } from 'react-native-reanimated';
 
-const notificationActionEntering = FadeIn.duration(MOTION_DURATION_MS.standard);
-const notificationActionExiting = FadeOut.duration(MOTION_DURATION_MS.exit);
-const notificationLayout = LinearTransition.duration(
+const notificationEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
+const notificationActionEntering = FadeIn.duration(
   MOTION_DURATION_MS.standard
-);
+).easing(notificationEaseOut);
+const notificationActionExiting = FadeOut.duration(
+  MOTION_DURATION_MS.exit
+).easing(notificationEaseOut);
+const notificationLayout = LinearTransition.springify()
+  .mass(MOTION_SPRING.smooth.mass)
+  .stiffness(MOTION_SPRING.smooth.stiffness)
+  .damping(MOTION_SPRING.smooth.damping);
 const AnimatedCard = Animated.createAnimatedComponent(Card);
 
 const WEIGHT_UNIT_OPTIONS: {

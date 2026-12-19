@@ -21,7 +21,10 @@ import {
 import { SetFormRowActions } from '@/src/features/workouts/set-entry/components/set-form/set-form-row-actions';
 import type { SetFormRow as SetFormRowModel } from '@/src/features/workouts/set-entry/components/set-form/set-form.types';
 import { getFieldHeaderLabel } from '@/src/features/workouts/set-entry/components/set-form/set-form.utils';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_SPRING
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { CheckIcon } from 'lucide-react-native';
 import { cn } from '@/src/lib/utils/cn.utils';
@@ -38,14 +41,19 @@ import Animated, {
 
 const TRAILING_REGION_WIDTH = 56;
 const rowEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
-const rowEntering = FadeInUp.duration(MOTION_DURATION_MS.standard)
-  .easing(rowEaseOut)
+const rowEntering = FadeInUp.springify()
+  .mass(MOTION_SPRING.smooth.mass)
+  .stiffness(MOTION_SPRING.smooth.stiffness)
+  .damping(MOTION_SPRING.smooth.damping)
   .withInitialValues({
     opacity: 0,
     transform: [{ translateY: 8 }]
   });
 const rowExiting = FadeOut.duration(MOTION_DURATION_MS.exit).easing(rowEaseOut);
-const rowLayout = LinearTransition.springify().dampingRatio(1).stiffness(200);
+const rowLayout = LinearTransition.springify()
+  .mass(MOTION_SPRING.smooth.mass)
+  .stiffness(MOTION_SPRING.smooth.stiffness)
+  .damping(MOTION_SPRING.smooth.damping);
 const saveStateEntering = FadeIn.duration(MOTION_DURATION_MS.pressIn).easing(
   rowEaseOut
 );

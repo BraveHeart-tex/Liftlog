@@ -13,7 +13,10 @@ import { SetFormEmptyState } from '@/src/features/workouts/set-entry/components/
 import type { SetFormFieldColors } from '@/src/features/workouts/set-entry/components/set-form/set-form-field-surface';
 import { SetFormRow } from '@/src/features/workouts/set-entry/components/set-form/set-form-row';
 import { useSetFormController } from '@/src/features/workouts/set-entry/components/set-form/use-set-form-controller';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_SPRING
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { useAppTheme } from '@/src/theme/app-theme-provider';
 import { PlusIcon } from 'lucide-react-native';
@@ -56,7 +59,10 @@ const emptyStateExiting = new Keyframe({
     easing: formEaseOut
   }
 }).duration(MOTION_DURATION_MS.exit);
-const formLayout = LinearTransition.springify().dampingRatio(1).stiffness(200);
+const formLayout = LinearTransition.springify()
+  .mass(MOTION_SPRING.smooth.mass)
+  .stiffness(MOTION_SPRING.smooth.stiffness)
+  .damping(MOTION_SPRING.smooth.damping);
 
 interface SetFormProps {
   trackingType: TrackingType;

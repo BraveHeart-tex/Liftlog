@@ -17,29 +17,15 @@ import {
 import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { useMemo } from 'react';
-import Animated, { Keyframe } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
 
-const listEntering = new Keyframe({
-  0: {
-    opacity: 0,
-    transform: [{ translateY: 10 }]
-  },
-  100: {
-    opacity: 1,
-    transform: [{ translateY: 0 }]
-  }
-}).duration(MOTION_DURATION_MS.standard);
-
-const listExiting = new Keyframe({
-  0: {
-    opacity: 1,
-    transform: [{ translateY: 0 }]
-  },
-  100: {
-    opacity: 0,
-    transform: [{ translateY: -8 }]
-  }
-}).duration(MOTION_DURATION_MS.exit);
+const listEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
+const listEntering = FadeIn.duration(MOTION_DURATION_MS.standard).easing(
+  listEaseOut
+);
+const listExiting = FadeOut.duration(MOTION_DURATION_MS.exit).easing(
+  listEaseOut
+);
 
 interface ActiveWorkoutExerciseListProps {
   workoutExercises: WorkoutExercise[];
