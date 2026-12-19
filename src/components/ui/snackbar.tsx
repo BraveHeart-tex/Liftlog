@@ -1,7 +1,14 @@
 import { Button } from '@/src/components/ui/button';
 import { Icon, type IconComponent } from '@/src/components/ui/icon';
 import { Text } from '@/src/components/ui/text';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  getSnackbarDragOffset,
+  shouldDismissSnackbarOnRelease
+} from '@/src/components/ui/snackbar-swipe';
+import {
+  MOTION_DURATION_MS,
+  MOTION_SPRING
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
 import {
@@ -10,20 +17,24 @@ import {
   Info,
   TriangleAlert
 } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
   Animated,
   Easing,
   Keyboard,
-  PanResponder,
   Platform,
   View
 } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, {
+  cancelAnimation,
   Easing as ReanimatedEasing,
+  Extrapolation,
+  interpolate,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming
 } from 'react-native-reanimated';
 import { runOnJS } from 'react-native-worklets';
@@ -42,11 +53,10 @@ const SNACKBAR_ENTER_OFFSET = 10;
 const SNACKBAR_EXIT_OFFSET = 6;
 const SNACKBAR_ENTER_EASING = ReanimatedEasing.bezier(0.2, 0.8, 0.2, 1);
 const SNACKBAR_EXIT_EASING = ReanimatedEasing.bezier(0.4, 0, 1, 1);
-const SNACKBAR_DRAG_EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
+const SNACKBAR_DRAG_EASE_OUT = ReanimatedEasing.bezier(0.23, 1, 0.32, 1);
 const SNACKBAR_DISMISS_EXTRA_OFFSET = 24;
 const SNACKBAR_FALLBACK_HEIGHT = 56;
-const SWIPE_DISMISS_DISTANCE = 36;
-const SWIPE_DISMISS_VELOCITY = 0.6;
+const SNACKBAR_DRAG_ACTIVE_OFFSET = 8;
 
 interface SnackbarKeyboardAnimation {
   duration: number;
@@ -198,23 +208,6 @@ export function dismissSnackbar(key?: string) {
   useSnackbarStore.getState().dismissSnackbar(key);
 }
 
-function resetSnackbarDrag(dragY: Animated.Value, reduceMotion: boolean) {
-  dragY.stopAnimation();
-
-  if (reduceMotion) {
-    dragY.setValue(0);
-
-    return;
-  }
-
-  Animated.spring(dragY, {
-    toValue: 0,
-    damping: 18,
-    stiffness: 220,
-    useNativeDriver: true
-  }).start();
-}
-
 export function SnackbarHost() {
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
@@ -232,12 +225,11 @@ export function SnackbarHost() {
     reduceMotion ? 0 : message ? 0 : SNACKBAR_ENTER_OFFSET
   );
   const keyboardOffset = useRef(new Animated.Value(0)).current;
-  const dragY = useRef(new Animated.Value(0)).current;
+  const dragY = useSharedValue(0);
+  const dragStartY = useSharedValue(0);
+  const snackbarHeight = useSharedValue(SNACKBAR_FALLBACK_HEIGHT);
   const renderedMessageRef = useRef<SnackbarMessage | null>(message);
-  const snackbarHeightRef = useRef(0);
-  const swipeDismissTargetRef = useRef<number | null>(null);
-  const swipeDismissVelocityRef = useRef(0);
-  const reduceMotionRef = useRef(reduceMotion);
+  const isSwipeDismissingRef = useRef(false);
   const keyboardAnimationRef = useRef<SnackbarKeyboardAnimation>(
     FALLBACK_SNACKBAR_KEYBOARD_ANIMATION
   );
@@ -245,10 +237,15 @@ export function SnackbarHost() {
     opacity: opacity.value,
     transform: [{ translateY: translateY.value }]
   }));
-
-  useEffect(() => {
-    reduceMotionRef.current = reduceMotion;
-  }, [reduceMotion]);
+  const dragAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      dragY.value,
+      [0, 100],
+      [1, 1 / 3],
+      Extrapolation.CLAMP
+    ),
+    transform: [{ translateY: dragY.value }]
+  }));
 
   useEffect(() => {
     const showEvent =
@@ -318,81 +315,86 @@ export function SnackbarHost() {
     return () => animation.stop();
   }, [keyboardHeight, keyboardOffset, reduceMotion]);
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponder: (_, gestureState) =>
-        gestureState.dy > 8 &&
-        Math.abs(gestureState.dy) > Math.abs(gestureState.dx),
-      onPanResponderMove: (_, gestureState) => {
-        dragY.setValue(Math.max(0, gestureState.dy));
-      },
-      onPanResponderRelease: (_, gestureState) => {
-        const shouldDismiss =
-          gestureState.dy > SWIPE_DISMISS_DISTANCE ||
-          gestureState.vy > SWIPE_DISMISS_VELOCITY;
+  const isMessageShown = message !== null;
+  const dragGesture = useMemo(() => {
+    function dismissFromSwipe() {
+      isSwipeDismissingRef.current = true;
+      dismissSnackbar();
+    }
 
-        if (shouldDismiss) {
-          const effectiveHeight = Math.max(
-            snackbarHeightRef.current,
-            SNACKBAR_FALLBACK_HEIGHT
-          );
+    return Gesture.Pan()
+      .enabled(isMessageShown)
+      .activeOffsetY([
+        -SNACKBAR_DRAG_ACTIVE_OFFSET,
+        SNACKBAR_DRAG_ACTIVE_OFFSET
+      ])
+      .failOffsetX([-SNACKBAR_DRAG_ACTIVE_OFFSET, SNACKBAR_DRAG_ACTIVE_OFFSET])
+      .onBegin(() => {
+        cancelAnimation(dragY);
+        dragStartY.value = dragY.value;
+      })
+      .onUpdate(event => {
+        dragY.value = getSnackbarDragOffset(
+          dragStartY.value + event.translationY,
+          snackbarHeight.value
+        );
+      })
+      .onFinalize((event, success) => {
+        const position = dragStartY.value + event.translationY;
+        const dismissDistance =
+          snackbarHeight.value + SNACKBAR_DISMISS_EXTRA_OFFSET;
 
-          swipeDismissTargetRef.current =
-            gestureState.dy + effectiveHeight + SNACKBAR_DISMISS_EXTRA_OFFSET;
-          swipeDismissVelocityRef.current = Math.max(0, gestureState.vy);
-          dismissSnackbar();
+        if (
+          success &&
+          shouldDismissSnackbarOnRelease(
+            position,
+            event.velocityY,
+            dismissDistance
+          )
+        ) {
+          if (!reduceMotion) {
+            dragY.value = withSpring(Math.max(position, 0) + dismissDistance, {
+              ...MOTION_SPRING.release,
+              velocity: event.velocityY
+            });
+          }
+
+          runOnJS(dismissFromSwipe)();
 
           return;
         }
 
-        swipeDismissTargetRef.current = null;
-        swipeDismissVelocityRef.current = 0;
-        resetSnackbarDrag(dragY, reduceMotionRef.current);
-      },
-      onPanResponderTerminate: () => {
-        swipeDismissTargetRef.current = null;
-        swipeDismissVelocityRef.current = 0;
-        resetSnackbarDrag(dragY, reduceMotionRef.current);
-      }
-    })
-  ).current;
+        dragY.value = reduceMotion
+          ? 0
+          : withSpring(0, {
+              ...MOTION_SPRING.release,
+              velocity: event.velocityY
+            });
+      });
+  }, [
+    dismissSnackbar,
+    dragStartY,
+    dragY,
+    isMessageShown,
+    reduceMotion,
+    snackbarHeight
+  ]);
 
   useEffect(() => {
     if (!message) {
-      const swipeDismissTarget = swipeDismissTargetRef.current;
-      const swipeDismissVelocity = swipeDismissVelocityRef.current;
-      swipeDismissTargetRef.current = null;
-      swipeDismissVelocityRef.current = 0;
-
-      const exitAnimations = [];
+      const isSwipeDismissing = isSwipeDismissingRef.current;
+      isSwipeDismissingRef.current = false;
 
       if (reduceMotion) {
-        dragY.stopAnimation();
-        dragY.setValue(0);
-      } else if (swipeDismissTarget !== null) {
-        exitAnimations.push(
-          Animated.spring(dragY, {
-            toValue: swipeDismissTarget,
-            velocity: swipeDismissVelocity,
-            damping: 18,
-            stiffness: 220,
-            useNativeDriver: true
-          })
-        );
-      } else {
-        exitAnimations.push(
-          Animated.timing(dragY, {
-            toValue: 0,
-            duration: MOTION_DURATION_MS.exit,
-            easing: SNACKBAR_DRAG_EASE_OUT,
-            useNativeDriver: true
-          })
-        );
+        cancelAnimation(dragY);
+        dragY.value = 0;
+      } else if (!isSwipeDismissing) {
+        dragY.value = withTiming(0, {
+          duration: MOTION_DURATION_MS.exit,
+          easing: SNACKBAR_DRAG_EASE_OUT
+        });
       }
 
-      const exitAnimation = Animated.parallel(exitAnimations);
-
-      exitAnimation.start();
       opacity.value = withTiming(
         0,
         {
@@ -414,13 +416,15 @@ export function SnackbarHost() {
         easing: SNACKBAR_EXIT_EASING
       });
 
-      return () => exitAnimation.stop();
+      return;
     }
 
     const isEntering = renderedMessageRef.current === null;
     renderedMessageRef.current = message;
     setRenderedMessage(message);
-    resetSnackbarDrag(dragY, reduceMotion);
+    isSwipeDismissingRef.current = false;
+    cancelAnimation(dragY);
+    dragY.value = reduceMotion ? 0 : withSpring(0, MOTION_SPRING.release);
 
     if (isEntering) {
       opacity.value = 0;
@@ -518,11 +522,6 @@ export function SnackbarHost() {
   const variantStyles = snackbarVariantStyles[variant];
   const StatusIcon = variantStyles.icon;
   const isUrgent = variant === 'danger' || variant === 'warning';
-  const dragOpacity = dragY.interpolate({
-    inputRange: [0, 100],
-    outputRange: [1, 1 / 3],
-    extrapolate: 'clamp'
-  });
 
   return (
     <View
@@ -534,41 +533,38 @@ export function SnackbarHost() {
         pointerEvents="box-none"
         style={{ transform: [{ translateY: keyboardOffset }] }}
       >
-        <Animated.View
-          style={{
-            opacity: dragOpacity,
-            transform: [{ translateY: dragY }]
-          }}
-        >
+        <Reanimated.View style={dragAnimatedStyle}>
           <Reanimated.View style={lifecycleAnimatedStyle}>
             <View
               onLayout={event => {
-                snackbarHeightRef.current = event.nativeEvent.layout.height;
+                snackbarHeight.value = Math.max(
+                  event.nativeEvent.layout.height,
+                  SNACKBAR_FALLBACK_HEIGHT
+                );
               }}
               accessibilityLiveRegion={isUrgent ? 'assertive' : 'polite'}
               accessibilityRole={isUrgent ? 'alert' : undefined}
               className="border-border bg-popover min-h-14 w-full flex-row items-center gap-2.5 rounded-md border py-1.5 pr-2 pl-3.5 shadow-xl"
             >
-              <View
-                {...panResponder.panHandlers}
-                className="min-w-0 flex-1 flex-row items-center gap-2.5"
-              >
-                <View
-                  className={cn(
-                    'h-8 w-8 shrink-0 items-center justify-center rounded-full',
-                    variantStyles.iconContainerClassName
-                  )}
-                >
-                  <Icon as={StatusIcon} size="sm" tone={variant} />
+              <GestureDetector gesture={dragGesture}>
+                <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+                  <View
+                    className={cn(
+                      'h-8 w-8 shrink-0 items-center justify-center rounded-full',
+                      variantStyles.iconContainerClassName
+                    )}
+                  >
+                    <Icon as={StatusIcon} size="sm" tone={variant} />
+                  </View>
+                  <Text
+                    variant="body"
+                    className="min-w-0 flex-1"
+                    numberOfLines={2}
+                  >
+                    {renderedMessage.message}
+                  </Text>
                 </View>
-                <Text
-                  variant="body"
-                  className="min-w-0 flex-1"
-                  numberOfLines={2}
-                >
-                  {renderedMessage.message}
-                </Text>
-              </View>
+              </GestureDetector>
 
               {renderedMessage.actionLabel ? (
                 <Button
@@ -588,7 +584,7 @@ export function SnackbarHost() {
               ) : null}
             </View>
           </Reanimated.View>
-        </Animated.View>
+        </Reanimated.View>
       </Animated.View>
     </View>
   );
