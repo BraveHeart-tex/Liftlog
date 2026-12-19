@@ -1,16 +1,29 @@
 import { Text } from '@/src/components/ui/text';
+import { subscribeToRestTimerCompletionBeats } from '@/src/features/rest-timer/rest-timer-completion-beats';
+import { MOTION_SPRING } from '@/src/lib/animations/motion.constants';
 import { cn } from '@/src/lib/utils/cn.utils';
 import { formatTime } from '@/src/lib/utils/format-time.utils';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { useAppTheme } from '@/src/theme/app-theme-provider';
 import { nativeFontSizes } from '@/src/theme/sizes';
-import { Canvas, Circle, Path, Skia } from '@shopify/react-native-skia';
+import {
+  Canvas,
+  Circle,
+  Group,
+  Path,
+  Skia,
+  vec
+} from '@shopify/react-native-skia';
 import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
-import {
+import Animated, {
   cancelAnimation,
   Easing,
+  useAnimatedStyle,
+  useDerivedValue,
   useSharedValue,
+  withSequence,
+  withSpring,
   withTiming
 } from 'react-native-reanimated';
 
@@ -31,6 +44,12 @@ const CENTER = CHART_SIZE / 2;
 const RING_INSET = CENTER - RADIUS;
 const START_ANGLE_DEGREES = -90;
 const MAX_SWEEP_DEGREES = 359.9;
+const COMPLETION_PULSE_SCALE = 1.04;
+const COMPLETION_DIM_OPACITY = 0.6;
+// Fade timing: 120 ms out, 150 ms in, on the shared ease-out curve.
+const fadeEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
+const completionDimOut = { duration: 120, easing: fadeEaseOut };
+const completionDimIn = { duration: 150, easing: fadeEaseOut };
 
 function getProgressFromMs({
   remainingMs,
@@ -138,6 +157,46 @@ export function RestTimerCountdown({
     totalMs
   ]);
 
+  const chartScale = useSharedValue(1);
+  const ringOpacity = useSharedValue(1);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      cancelAnimation(chartScale);
+      cancelAnimation(ringOpacity);
+      chartScale.set(1);
+      ringOpacity.set(1);
+
+      return;
+    }
+
+    return subscribeToRestTimerCompletionBeats(beat => {
+      if (beat === 'pulse') {
+        chartScale.set(
+          withSpring(COMPLETION_PULSE_SCALE, MOTION_SPRING.emphasized)
+        );
+
+        return;
+      }
+
+      // The pulse turns back with the first impact rather than waiting for the
+      // emphasized spring to settle; the retarget keeps its current velocity.
+      chartScale.set(withSpring(1, MOTION_SPRING.smooth));
+      ringOpacity.set(
+        withSequence(
+          withTiming(COMPLETION_DIM_OPACITY, completionDimOut),
+          withTiming(1, completionDimIn)
+        )
+      );
+    });
+  }, [chartScale, reduceMotion, ringOpacity]);
+
+  // The ring scales inside Skia; a View transform over the canvas lags it.
+  const ringTransform = useDerivedValue(() => [{ scale: chartScale.get() }]);
+  const labelStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: chartScale.get() }]
+  }));
+
   const progressPath = useMemo(() => {
     const path = Skia.Path.Make();
 
@@ -166,27 +225,36 @@ export function RestTimerCountdown({
           style={{ width: CHART_SIZE, height: CHART_SIZE }}
         >
           <Canvas style={{ width: CHART_SIZE, height: CHART_SIZE }}>
-            <Circle
-              cx={CENTER}
-              cy={CENTER}
-              r={RADIUS}
-              color={colors.border}
-              style="stroke"
-              strokeWidth={STROKE_WIDTH}
-            />
-            <Path
-              path={progressPath}
-              color={ringColor}
-              style="stroke"
-              strokeWidth={STROKE_WIDTH}
-              strokeCap="round"
-              start={0}
-              end={progressEnd}
-            />
+            <Group
+              opacity={ringOpacity}
+              origin={vec(CENTER, CENTER)}
+              transform={ringTransform}
+            >
+              <Circle
+                cx={CENTER}
+                cy={CENTER}
+                r={RADIUS}
+                color={colors.border}
+                style="stroke"
+                strokeWidth={STROKE_WIDTH}
+              />
+              <Path
+                path={progressPath}
+                color={ringColor}
+                style="stroke"
+                strokeWidth={STROKE_WIDTH}
+                strokeCap="round"
+                start={0}
+                end={progressEnd}
+              />
+            </Group>
           </Canvas>
         </View>
 
-        <View className="w-55 items-center gap-1 px-2">
+        <Animated.View
+          className="w-55 items-center gap-1 px-2"
+          style={labelStyle}
+        >
           <Text
             variant="caption"
             weight="bold"
@@ -221,7 +289,7 @@ export function RestTimerCountdown({
           >
             of {formatTime(activeDuration)}
           </Text>
-        </View>
+        </Animated.View>
       </View>
     </View>
   );

@@ -5,6 +5,7 @@ import {
   createRestTimerCoordinator,
   type RestTimerAppState
 } from '@/src/features/rest-timer/rest-timer.coordinator';
+import { emitRestTimerCompletionBeat } from '@/src/features/rest-timer/rest-timer-completion-beats';
 import { getExactAlarmAccess } from '@/src/features/rest-timer/rest-timer-exact-alarm';
 import { createLatestRestTimerNotificationAccessReconciler } from '@/src/features/rest-timer/rest-timer-notification-access';
 import {
@@ -100,10 +101,12 @@ export function RestTimerHost({ children }: PropsWithChildren) {
   const triggerCompletionHaptics = useCallback(() => {
     clearCompletionHapticTimeouts();
     triggerHapticAlarm('rest timer completion');
+    emitRestTimerCompletionBeat('pulse');
 
     completionHapticTimeoutsRef.current = [200, 400].map(delay =>
       setTimeout(() => {
         triggerHapticAlarmPulse('rest timer completion impact');
+        emitRestTimerCompletionBeat('dim');
       }, delay)
     );
   }, [clearCompletionHapticTimeouts]);

@@ -92,7 +92,7 @@ Times count from the frame the triggering state lands. Each degrades to its fina
 
 - **Set commit.** Commit haptic; field and save surfaces change tone with the fade timing, directly between the two tones; the check settles from scale 0.8 with `snappy`. Nothing else moves.
 - **Personal record.** Replaces the set commit moment for that set: success haptic only; a compact PR mark enters at the row's trailing edge, scale 0.6 to 1 with `emphasized` and opacity with the fade timing, and stays. Nothing else moves. No sound.
-- **Rest timer completion.** At 0 ms, with the existing sound and warning haptic, the countdown pulses to scale 1.04 with `emphasized` and back with `smooth`; at 200 and 400 ms, with each heavy impact, the ring dims to 0.6 and back with the fade timing.
+- **Rest timer completion.** At 0 ms, with the existing sound and warning haptic, the countdown pulses to scale 1.04 with `emphasized`, turning back with `smooth` at the first impact; at 200 and 400 ms, with each heavy impact, the ring dims to 0.6 and back with the fade timing. An open rest timer sheet holds the countdown at 0:00 for 1 s so the beats stay visible, then shows the idle content; under Reduce Motion the idle content returns at once.
 - **Workout finished.** Standard navigation back to Today; the finished workout enters at the top of the timeline from 12 px above with `smooth`, its values shown at once; older entries reflow with `smooth`.
 
 ## Reduced motion

@@ -10,10 +10,32 @@ import { TodayTimeline } from '@/src/features/workouts/today/components/today-ti
 import { TodayWorkoutBlock } from '@/src/features/workouts/today/components/today-workout-block';
 import { useTodayPage } from '@/src/features/workouts/today/hooks/use-today-page';
 import { formatTimelineSectionDate } from '@/src/features/workouts/today/timeline.utils';
+import { MOTION_SPRING } from '@/src/lib/animations/motion.constants';
+import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { iconSizes } from '@/src/theme/sizes';
 import { Stack } from 'expo-router';
 import { PlusIcon } from 'lucide-react-native';
+import { useState } from 'react';
 import { View } from 'react-native';
+import Animated, {
+  FadeInDown,
+  LinearTransition
+} from 'react-native-reanimated';
+
+// Workout finished: the finished workout enters the top of the timeline from
+// 12 px above, its values shown at once; older entries reflow.
+const finishedWorkoutEntering = FadeInDown.springify()
+  .mass(MOTION_SPRING.smooth.mass)
+  .stiffness(MOTION_SPRING.smooth.stiffness)
+  .damping(MOTION_SPRING.smooth.damping)
+  .withInitialValues({
+    opacity: 0,
+    transform: [{ translateY: -12 }]
+  });
+const timelineEntryLayout = LinearTransition.springify()
+  .mass(MOTION_SPRING.smooth.mass)
+  .stiffness(MOTION_SPRING.smooth.stiffness)
+  .damping(MOTION_SPRING.smooth.damping);
 
 export function TodayScreen() {
   const {
@@ -30,6 +52,22 @@ export function TodayScreen() {
     openTemplates,
     openWorkout
   } = useTodayPage();
+  const reduceMotion = useReducedMotion();
+  const activeWorkoutId = activeWorkout?.id ?? null;
+  const [observedActiveWorkoutId, setObservedActiveWorkoutId] =
+    useState(activeWorkoutId);
+  const [finishedWorkoutId, setFinishedWorkoutId] = useState<string | null>(
+    null
+  );
+
+  // The workout that was active a moment ago is the one that just finished; a
+  // discarded workout never reaches the timeline, so it never enters.
+  if (activeWorkoutId !== observedActiveWorkoutId) {
+    setObservedActiveWorkoutId(activeWorkoutId);
+    setFinishedWorkoutId(
+      activeWorkoutId === null ? observedActiveWorkoutId : null
+    );
+  }
 
   // The timeline stays out of the way until the workout in progress is finished.
   if (activeWorkout) {
@@ -60,12 +98,21 @@ export function TodayScreen() {
 
             <View className="gap-2">
               {finishedWorkouts.map(({ workout, setCount }) => (
-                <TodayWorkoutBlock
+                <Animated.View
                   key={workout.id}
-                  workout={workout}
-                  setCount={setCount}
-                  onPress={openWorkout}
-                />
+                  entering={
+                    !reduceMotion && workout.id === finishedWorkoutId
+                      ? finishedWorkoutEntering
+                      : undefined
+                  }
+                  layout={reduceMotion ? undefined : timelineEntryLayout}
+                >
+                  <TodayWorkoutBlock
+                    workout={workout}
+                    setCount={setCount}
+                    onPress={openWorkout}
+                  />
+                </Animated.View>
               ))}
 
               {showStartAnother ? (

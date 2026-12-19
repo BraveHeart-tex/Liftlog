@@ -12,10 +12,76 @@ import {
   type RestTimerContext,
   useRestTimerStore
 } from '@/src/features/rest-timer/rest-timer.store';
+import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
 import { XIcon } from 'lucide-react-native';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+
+// Keeps the countdown on screen at 0:00 while the completion beats at 0, 200
+// and 400 ms play out, then hands over to the idle content.
+const REST_TIMER_COMPLETION_HOLD_MS = 1000;
+
+interface RestTimerCompletionHold {
+  sequence: number;
+  activeDuration: number;
+}
+
+/**
+ * Derived during render, so the frame that lands the `complete` transition
+ * still shows the countdown instead of flashing the idle content first.
+ */
+function useRestTimerCompletionHold() {
+  const reduceMotion = useReducedMotion();
+  const status = useRestTimerStore(state => state.status);
+  const transition = useRestTimerStore(state => state.transition);
+  const activeDuration = useRestTimerStore(
+    state => state.activeDurationSeconds
+  );
+  const [observed, setObserved] = useState({ status, activeDuration });
+  const [hold, setHold] = useState<RestTimerCompletionHold | null>(null);
+
+  if (
+    observed.status !== status ||
+    observed.activeDuration !== activeDuration
+  ) {
+    setObserved({ status, activeDuration });
+
+    if (
+      !reduceMotion &&
+      status === 'idle' &&
+      observed.status !== 'idle' &&
+      transition?.kind === 'complete'
+    ) {
+      setHold({
+        sequence: transition.sequence,
+        activeDuration: observed.activeDuration
+      });
+    }
+  }
+
+  const activeHold =
+    !reduceMotion &&
+    status === 'idle' &&
+    hold !== null &&
+    transition?.sequence === hold.sequence
+      ? hold
+      : null;
+
+  useEffect(() => {
+    if (!activeHold) {
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      setHold(null);
+    }, REST_TIMER_COMPLETION_HOLD_MS);
+
+    return () => clearTimeout(timeout);
+  }, [activeHold]);
+
+  return activeHold;
+}
 
 interface RestTimerSheetProps {
   isOpen: boolean;
@@ -82,7 +148,10 @@ const RestTimerSheetContent = memo(function RestTimerSheetContent({
   onClose
 }: RestTimerSheetContentProps) {
   const { restTimerDuration: defaultDuration } = useSettings();
-  const status = useRestTimerStore(state => state.status);
+  const storeStatus = useRestTimerStore(state => state.status);
+  const completionHold = useRestTimerCompletionHold();
+  // The held completion still reads as a rest in progress until it hands over.
+  const status = completionHold ? 'running' : storeStatus;
   const activeContext = useRestTimerStore(state => state.context);
   const syncDefaultDuration = useRestTimerStore(
     state => state.syncDefaultDuration
@@ -160,7 +229,11 @@ const RestTimerSheetContent = memo(function RestTimerSheetContent({
             openToken={openToken}
           />
         </View>
-        {status !== 'idle' ? <RestTimerActiveContent /> : null}
+        {status !== 'idle' ? (
+          <RestTimerActiveContent
+            completedActiveDuration={completionHold?.activeDuration}
+          />
+        ) : null}
       </View>
     </>
   );
