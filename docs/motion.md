@@ -80,7 +80,7 @@ setting of its own.
 ## Transitions
 
 - Screens: push `slide_from_right`, modal `slide_from_bottom`, set explicitly on every stack screen; `'none'` under Reduce Motion.
-- Bottom sheets: shared `animationConfigs` from `release`, so release velocity carries through on both platforms.
+- Bottom sheets: shared `animationConfigs` from `release` with `overshootClamping`, so release velocity carries through on both platforms and an open never rises past its snap point.
 - Dropdown menu: grows from the trigger corner, scale 0.94 to 1 and y -6 to 0 with `snappy`; scrim fades; exit scales to 0.97 with the exit timing.
 - Alert dialog: in place, scale 0.94 to 1 with `snappy`; scrim fades; exit timing.
 - Snackbar: rises 10 px with `smooth`; leaves down with the exit timing or the swipe's velocity.

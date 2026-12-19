@@ -52,3 +52,19 @@ test('an open sheet consumes Android Back and releases the handler when closed',
   );
   expect(remove).toHaveBeenCalledTimes(1);
 });
+
+test('the sheet settles on the release spring without overshoot', async () => {
+  const { BottomSheet } = await sheetPromise;
+  const { BottomSheetModal } = await gorhomPromise;
+  const { MOTION_SPRING } =
+    await import('@/src/lib/animations/motion.constants');
+  const screen = render(
+    <BottomSheet isOpen onClose={jest.fn()}>
+      {null}
+    </BottomSheet>
+  );
+
+  expect(
+    screen.UNSAFE_getByType(BottomSheetModal).props.animationConfigs
+  ).toEqual({ ...MOTION_SPRING.release, overshootClamping: true });
+});

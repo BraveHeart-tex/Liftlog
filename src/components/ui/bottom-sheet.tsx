@@ -8,6 +8,7 @@ import {
 } from '@/src/components/ui/bottom-sheet.store';
 import { Text } from '@/src/components/ui/text';
 import { cn } from '@/src/lib/utils/cn.utils';
+import { MOTION_SPRING } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { useAppTheme } from '@/src/theme/app-theme-provider';
 import {
@@ -17,7 +18,8 @@ import {
   type BottomSheetBackdropProps,
   type BottomSheetBackgroundProps,
   type BottomSheetFooterProps,
-  type BottomSheetModalProps
+  type BottomSheetModalProps,
+  useBottomSheetSpringConfigs
 } from '@gorhom/bottom-sheet';
 import {
   memo,
@@ -65,6 +67,11 @@ interface BottomSheetSectionProps {
 
 const DEFAULT_SNAP_POINTS = ['50%', '90%'];
 
+// A spring config makes Gorhom settle with the release velocity on Android too,
+// where its default is a velocity-blind timing. Clamping keeps the sheet from
+// rising past its snap point and uncovering the screen beneath it.
+const SHEET_SPRING = { ...MOTION_SPRING.release, overshootClamping: true };
+
 const SheetBackground = memo(function SheetBackground({
   pointerEvents,
   style
@@ -107,6 +114,7 @@ export function BottomSheet({
   const [isContentReady, setIsContentReady] = useState(false);
   const { colors } = useAppTheme();
   const reduceMotion = useReducedMotion();
+  const animationConfigs = useBottomSheetSpringConfigs(SHEET_SPRING);
 
   const resolvedAndroidKeyboardInputMode =
     androidKeyboardInputMode ??
@@ -197,6 +205,7 @@ export function BottomSheet({
       ref={sheetRef}
       android_keyboardInputMode={resolvedAndroidKeyboardInputMode}
       activeOffsetY={activeOffsetY}
+      animationConfigs={animationConfigs}
       backdropComponent={renderBackdrop}
       backgroundComponent={SheetBackground}
       enableDynamicSizing={enableDynamicSizing}
