@@ -10,7 +10,8 @@ import { useRestTimerNotificationPreference } from '@/src/features/settings/hook
 import { Switch } from '@/src/components/ui/switch';
 import {
   MOTION_DURATION_MS,
-  MOTION_SPRING
+  MOTION_SPRING,
+  MOTION_EASE_OUT
 } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import type { WeightUnit } from '@/src/lib/utils/weight.utils';
@@ -20,19 +21,17 @@ import { useCallback, useState } from 'react';
 
 import { Platform, View } from 'react-native';
 import Animated, {
-  Easing,
   FadeIn,
   FadeOut,
   LinearTransition
 } from 'react-native-reanimated';
 
-const notificationEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
 const notificationActionEntering = FadeIn.duration(
   MOTION_DURATION_MS.standard
-).easing(notificationEaseOut);
+).easing(MOTION_EASE_OUT);
 const notificationActionExiting = FadeOut.duration(
   MOTION_DURATION_MS.exit
-).easing(notificationEaseOut);
+).easing(MOTION_EASE_OUT);
 const notificationLayout = LinearTransition.springify()
   .mass(MOTION_SPRING.smooth.mass)
   .stiffness(MOTION_SPRING.smooth.stiffness)

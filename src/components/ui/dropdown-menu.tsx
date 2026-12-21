@@ -1,206 +1,283 @@
-// Adapted from React Native Reusables' dropdown-menu (reactnativereusables.com),
-// trimmed to the parts the app uses. Each part renders a project component through
-// `asChild`, so NativeWind styles stay in project code.
+// A dropdown menu that opens on the UI thread. The menu stays mounted, hidden,
+// while its trigger is on screen, so a tap needs no React render before the
+// first frame: the trigger's tap gesture measures, places and animates the menu
+// in a worklet. React learns that it opened or closed only once the fade has
+// finished, for focus and the accessibility boundary: its render would hold the
+// UI thread's first frames. See docs/motion.md#transitions.
 import { registerOpenSheet } from '@/src/components/ui/bottom-sheet.store';
+import type {
+  MenuAlign,
+  MenuInsets
+} from '@/src/components/ui/dropdown-menu-placement';
 import {
-  MOTION_DURATION_MS,
-  MOTION_SPRING
-} from '@/src/lib/animations/motion.constants';
-import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
+  useDropdownMenuMotion,
+  type DropdownMenuMotion
+} from '@/src/components/ui/use-dropdown-menu-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
+import { Portal } from '@rn-primitives/portal';
 import {
-  Content as DropdownMenuPrimitiveContent,
-  Item as DropdownMenuPrimitiveItem,
-  Overlay as DropdownMenuPrimitiveOverlay,
-  Portal as DropdownMenuPrimitivePortal,
-  Root as DropdownMenuPrimitiveRoot,
-  Separator as DropdownMenuPrimitiveSeparator,
-  Trigger as DropdownMenuPrimitiveTrigger,
-  useRootContext as useDropdownMenuRootContext
-} from '@rn-primitives/dropdown-menu';
-import {
+  cloneElement,
+  createContext,
   Fragment,
+  use,
   useEffect,
+  useId,
   useLayoutEffect,
-  type ComponentProps,
+  useRef,
+  useState,
   type ReactElement,
-  type ReactNode
+  type ReactNode,
+  type RefObject
 } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  FadeIn,
-  FadeOut,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-  type EntryExitAnimationFunction
-} from 'react-native-reanimated';
+import {
+  AccessibilityInfo,
+  findNodeHandle,
+  Platform,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  type AccessibilityState,
+  type GestureResponderEvent
+} from 'react-native';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView
+} from 'react-native-gesture-handler';
+import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import { FullWindowOverlay as NativeFullWindowOverlay } from 'react-native-screens';
+import { scheduleOnUI } from 'react-native-worklets';
 
-// The menu grows out of its trigger on the `snappy` spring: it scales from the
-// corner nearest the trigger while its opacity fades, and leaves faster than it
-// arrives.
-const MENU_EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
-const MENU_ENTER_SCALE = 0.94;
-const MENU_EXIT_SCALE = 0.97;
-const MENU_ENTER_OFFSET_Y = -6;
+const NO_INSETS: MenuInsets = { top: 0, bottom: 0, left: 0, right: 0 };
 
 const FullWindowOverlay =
   Platform.OS === 'ios' ? NativeFullWindowOverlay : Fragment;
 
-const menuExiting: EntryExitAnimationFunction = () => {
-  'worklet';
-
-  const config = { duration: MOTION_DURATION_MS.exit, easing: MENU_EASE_OUT };
-
-  return {
-    initialValues: { opacity: 1, transform: [{ scale: 1 }] },
-    animations: {
-      opacity: withTiming(0, config),
-      transform: [{ scale: withTiming(MENU_EXIT_SCALE, config) }]
-    }
-  };
-};
-
-const scrimEntering = FadeIn.duration(MOTION_DURATION_MS.standard).easing(
-  MENU_EASE_OUT
-);
-const scrimExiting = FadeOut.duration(MOTION_DURATION_MS.exit).easing(
-  MENU_EASE_OUT
-);
-
-export const DropdownMenu = DropdownMenuPrimitiveRoot;
-
-export function DropdownMenuTrigger({ children }: { children: ReactElement }) {
-  return (
-    <DropdownMenuPrimitiveTrigger asChild>
+// Gestures inside iOS's full-window overlay need a root of their own.
+function OverlayGestureRoot({ children }: { children: ReactNode }) {
+  return Platform.OS === 'ios' ? (
+    <GestureHandlerRootView
+      style={StyleSheet.absoluteFill}
+      pointerEvents="box-none"
+    >
       {children}
-    </DropdownMenuPrimitiveTrigger>
+    </GestureHandlerRootView>
+  ) : (
+    children
   );
 }
 
-type DropdownMenuContentProps = Pick<
-  ComponentProps<typeof DropdownMenuPrimitiveContent>,
-  'align' | 'side' | 'sideOffset' | 'insets'
-> & {
-  children: ReactNode;
-  className?: string;
-};
+interface MenuContextValue {
+  isOpen: boolean;
+  menuRef: RefObject<View | null>;
+  motion: DropdownMenuMotion;
+}
 
-type MenuSurfaceProps = ComponentProps<typeof Animated.View> & {
-  transformOrigin: string;
-};
+const MenuContext = createContext<MenuContextValue | null>(null);
 
-// Rendered inside the portal, so it mounts fresh on every open. The primitive
-// renders it off screen until it has measured it, so the enter animation waits
-// for the first positioned frame. `Content` passes its position, layout and
-// accessibility props through `asChild`.
-function MenuSurface({
-  children,
-  className,
-  style,
-  transformOrigin,
-  ...props
-}: MenuSurfaceProps) {
-  const reduceMotion = useReducedMotion();
-  const { contentLayout, triggerPosition } = useDropdownMenuRootContext();
-  const isPositioned = Boolean(contentLayout && triggerPosition);
-  const progress = useSharedValue(0);
-  const opacity = useSharedValue(0);
+function useMenuContext() {
+  const context = use(MenuContext);
 
-  // `aria-modal` reaches iOS only: an open menu hides the app content from
-  // assistive technologies through the boundary that open sheets use. The root
-  // `PortalHost` renders outside it.
-  useEffect(() => registerOpenSheet(), []);
+  if (!context) {
+    throw new Error(
+      'Dropdown menu parts must be rendered inside DropdownMenu.'
+    );
+  }
 
-  useLayoutEffect(() => {
-    if (!isPositioned) {
+  return context;
+}
+
+export function DropdownMenu({ children }: { children: ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<View>(null);
+  const motion = useDropdownMenuMotion(setIsOpen);
+
+  useEffect(() => {
+    if (isOpen) {
+      return registerOpenSheet();
+    }
+  }, [isOpen]);
+
+  return (
+    <MenuContext value={{ isOpen, menuRef, motion }}>{children}</MenuContext>
+  );
+}
+
+// Moves screen reader focus into the menu as it opens and back to the trigger
+// as it closes.
+function useMenuAccessibilityFocus(
+  isOpen: boolean,
+  menuRef: RefObject<View | null>,
+  triggerRef: AnimatedRef<Animated.View>
+) {
+  const wasOpen = useRef(isOpen);
+
+  useEffect(() => {
+    const hasChanged = wasOpen.current !== isOpen;
+
+    wasOpen.current = isOpen;
+
+    if (!hasChanged) {
       return;
     }
 
-    progress.set(reduceMotion ? 1 : withSpring(1, MOTION_SPRING.snappy));
-    opacity.set(
-      reduceMotion
-        ? 1
-        : withTiming(1, {
-            duration: MOTION_DURATION_MS.standard,
-            easing: MENU_EASE_OUT
-          })
-    );
-  }, [isPositioned, opacity, progress, reduceMotion]);
+    const target = isOpen ? menuRef.current : triggerRef.current;
+    const timeout = setTimeout(() => {
+      const node = target ? findNodeHandle(target) : null;
 
-  const animatedStyle = useAnimatedStyle(() => {
-    const value = progress.get();
+      if (node != null) {
+        AccessibilityInfo.setAccessibilityFocus(node);
+      }
+    }, 50);
 
-    return {
-      opacity: opacity.get(),
-      transform: [
-        { translateY: (1 - value) * MENU_ENTER_OFFSET_Y },
-        { scale: MENU_ENTER_SCALE + (1 - MENU_ENTER_SCALE) * value }
-      ]
-    };
-  });
+    return () => clearTimeout(timeout);
+  }, [isOpen, menuRef, triggerRef]);
+}
+
+type TriggerChildProps = {
+  accessibilityState?: AccessibilityState;
+  disabled?: boolean | null;
+  onPress?: (event: GestureResponderEvent) => void;
+};
+
+export function DropdownMenuTrigger({
+  children
+}: {
+  children: ReactElement<TriggerChildProps>;
+}) {
+  const {
+    isOpen,
+    menuRef,
+    motion: { triggerRef, show }
+  } = useMenuContext();
+
+  useMenuAccessibilityFocus(isOpen, menuRef, triggerRef);
+
+  // The tap opens the menu on the UI thread. The child's own press stays as
+  // the path for screen readers and hardware keys; `show` ignores a second
+  // open, so a tap that also reaches it opens the menu once.
+  const tap = Gesture.Tap()
+    .enabled(!children.props.disabled)
+    .onEnd((_event, success) => {
+      if (success) {
+        show();
+      }
+    });
 
   return (
-    <Animated.View
-      {...props}
-      className={className}
-      exiting={reduceMotion ? undefined : menuExiting}
-      onStartShouldSetResponder={() => true}
-      style={[style, { transformOrigin }, animatedStyle]}
-    >
-      {children}
-    </Animated.View>
+    <GestureDetector gesture={tap}>
+      <Animated.View ref={triggerRef} collapsable={false}>
+        {cloneElement(children, {
+          accessibilityState: {
+            ...children.props.accessibilityState,
+            expanded: isOpen
+          },
+          onPress: (event: GestureResponderEvent) => {
+            scheduleOnUI(show);
+            children.props.onPress?.(event);
+          }
+        })}
+      </Animated.View>
+    </GestureDetector>
   );
 }
+
+type DropdownMenuContentProps = {
+  children: ReactNode;
+  className?: string;
+  align?: MenuAlign;
+  sideOffset?: number;
+  insets?: MenuInsets;
+};
 
 export function DropdownMenuContent({
   children,
   className,
   align = 'end',
-  side = 'bottom',
   sideOffset = 4,
-  insets
+  insets = NO_INSETS
 }: DropdownMenuContentProps) {
-  const reduceMotion = useReducedMotion();
-  const transformOrigin = `${side === 'top' ? 'bottom' : 'top'} ${
-    align === 'start' ? 'left' : align === 'center' ? 'center' : 'right'
-  }`;
+  const context = useMenuContext();
+  const {
+    isOpen,
+    menuRef,
+    motion: {
+      layerRef,
+      menuSize,
+      options,
+      hide,
+      layerStyle,
+      scrimStyle,
+      menuStyle
+    }
+  } = context;
+  const portalName = useId();
+  const window = useWindowDimensions();
 
+  useLayoutEffect(() => {
+    options.set({ align, sideOffset, insets });
+  }, [align, insets, options, sideOffset]);
+
+  // A tap outside closes the menu as the finger lands.
+  const dismiss = Gesture.Tap().onBegin(() => {
+    hide();
+  });
+
+  // The portal renders at the root host, outside this menu's context.
   return (
-    <DropdownMenuPrimitivePortal>
-      <FullWindowOverlay>
-        <DropdownMenuPrimitiveOverlay style={StyleSheet.absoluteFill}>
-          <Animated.View
-            pointerEvents="none"
-            className="bg-background/60 absolute inset-0"
-            entering={reduceMotion ? undefined : scrimEntering}
-            exiting={reduceMotion ? undefined : scrimExiting}
-          />
-          <DropdownMenuPrimitiveContent
-            asChild
-            align={align}
-            side={side}
-            sideOffset={sideOffset}
-            insets={insets}
-          >
-            <MenuSurface
-              className={cn(
-                'border-border bg-popover rounded-xl border shadow-xl',
-                className
-              )}
-              transformOrigin={transformOrigin}
+    <Portal name={portalName}>
+      <MenuContext value={context}>
+        <FullWindowOverlay>
+          <OverlayGestureRoot>
+            <View
+              ref={layerRef}
+              collapsable={false}
+              pointerEvents="box-none"
+              style={StyleSheet.absoluteFill}
             >
-              <View className="overflow-hidden rounded-xl py-1.5">
-                {children}
-              </View>
-            </MenuSurface>
-          </DropdownMenuPrimitiveContent>
-        </DropdownMenuPrimitiveOverlay>
-      </FullWindowOverlay>
-    </DropdownMenuPrimitivePortal>
+              <Animated.View
+                accessibilityElementsHidden={!isOpen}
+                importantForAccessibility={
+                  isOpen ? 'auto' : 'no-hide-descendants'
+                }
+                style={[StyleSheet.absoluteFill, layerStyle]}
+              >
+                <GestureDetector gesture={dismiss}>
+                  <Animated.View
+                    accessible={false}
+                    className="bg-background/60 absolute inset-0"
+                    style={scrimStyle}
+                  />
+                </GestureDetector>
+                <Animated.View
+                  ref={menuRef}
+                  aria-modal
+                  role="menu"
+                  className={cn(
+                    'border-border bg-popover absolute top-0 left-0 rounded-xl border shadow-xl',
+                    className
+                  )}
+                  style={[
+                    { maxWidth: window.width - insets.left - insets.right },
+                    menuStyle
+                  ]}
+                  onAccessibilityEscape={() => scheduleOnUI(hide)}
+                  onLayout={event => {
+                    const { width, height } = event.nativeEvent.layout;
+                    menuSize.set({ width, height });
+                  }}
+                >
+                  <View className="overflow-hidden rounded-xl py-1.5">
+                    {children}
+                  </View>
+                </Animated.View>
+              </Animated.View>
+            </View>
+          </OverlayGestureRoot>
+        </FullWindowOverlay>
+      </MenuContext>
+    </Portal>
   );
 }
 
@@ -219,31 +296,35 @@ export function DropdownMenuItem({
   onPress,
   textValue
 }: DropdownMenuItemProps) {
+  // Read without `useMenuContext`: Fast Refresh recreates the context while
+  // the root portal host still holds the tree from before the edit, which
+  // renders once without a menu before the new tree replaces it.
+  const menu = use(MenuContext);
+
   return (
-    <DropdownMenuPrimitiveItem
-      asChild
+    <Pressable
+      accessibilityRole="menuitem"
+      accessibilityLabel={textValue}
+      accessibilityState={{ disabled }}
       disabled={disabled}
-      textValue={textValue}
-      onPress={onPress}
+      className={cn(
+        'active:bg-muted h-12 flex-row items-center justify-between gap-3 px-4',
+        disabled && 'opacity-50',
+        className
+      )}
+      onPress={() => {
+        if (menu) {
+          scheduleOnUI(menu.motion.hide);
+        }
+
+        onPress();
+      }}
     >
-      <Pressable
-        accessibilityRole="menuitem"
-        className={cn(
-          'active:bg-muted h-12 flex-row items-center justify-between gap-3 px-4',
-          disabled && 'opacity-50',
-          className
-        )}
-      >
-        {children}
-      </Pressable>
-    </DropdownMenuPrimitiveItem>
+      {children}
+    </Pressable>
   );
 }
 
 export function DropdownMenuSeparator({ className }: { className?: string }) {
-  return (
-    <DropdownMenuPrimitiveSeparator asChild>
-      <View className={cn('bg-border h-px', className)} />
-    </DropdownMenuPrimitiveSeparator>
-  );
+  return <View className={cn('bg-border h-px', className)} />;
 }

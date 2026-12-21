@@ -14,17 +14,19 @@ import {
   formatSupersetLabel,
   groupSupersetBlocks
 } from '@/src/features/workouts/shared/superset.utils';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_EASE_OUT
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { useMemo } from 'react';
-import Animated, { Easing, FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
-const listEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
 const listEntering = FadeIn.duration(MOTION_DURATION_MS.standard).easing(
-  listEaseOut
+  MOTION_EASE_OUT
 );
 const listExiting = FadeOut.duration(MOTION_DURATION_MS.exit).easing(
-  listEaseOut
+  MOTION_EASE_OUT
 );
 
 interface ActiveWorkoutExerciseListProps {

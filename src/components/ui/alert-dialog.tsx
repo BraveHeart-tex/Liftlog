@@ -14,7 +14,8 @@ import { Button } from '@/src/components/ui/button';
 import { Text } from '@/src/components/ui/text';
 import {
   MOTION_DURATION_MS,
-  MOTION_SPRING
+  MOTION_SPRING,
+  MOTION_EASE_OUT
 } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import {
@@ -36,7 +37,6 @@ import {
 } from 'react';
 import { Keyboard, Platform, ScrollView, View } from 'react-native';
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -57,9 +57,8 @@ const ALERT_DIALOG_PORTAL_HOST = 'alert-dialog';
 const FullWindowOverlay =
   Platform.OS === 'ios' ? NativeFullWindowOverlay : Fragment;
 
-// Same motion as the dropdown menu, scaled from the center: a dialog answers a
+// Scaled in place from the center on the `snappy` spring: a dialog answers a
 // question, not a trigger, so it has no corner to grow from.
-const DIALOG_EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 const DIALOG_ENTER_SCALE = 0.94;
 const DIALOG_EXIT_SCALE = 0.97;
 
@@ -115,7 +114,7 @@ function AlertDialogSurface({
 
     const fade = {
       duration: isOpen ? MOTION_DURATION_MS.standard : MOTION_DURATION_MS.exit,
-      easing: DIALOG_EASE_OUT
+      easing: MOTION_EASE_OUT
     };
 
     scaleProgress.set(
