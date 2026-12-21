@@ -17,17 +17,18 @@ LiftLog moves like well-made equipment: it answers at the touch, carries the use
 
 Springs use Reanimated's physics form with `mass: 1`, converted from duration `d` (s) and bounce `b`: `stiffness = (2π/d)²`, `damping = 4π(1 - b)/d` (damping ratio `1 - b`). The duration form re-solves stiffness from the initial velocity, so a fling would change the spring's material.
 
-| Token        | d / b             | Config                                                       | Use                                                                                        |
-| ------------ | ----------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `press`      | 0.15 / ratio 0.86 | `{ mass: 1, stiffness: 1755, damping: 72 }`                  | press scale, switch thumb squash, reorder lift and drop                                    |
-| `snappy`     | 0.35 / 0.15       | `{ mass: 1, stiffness: 322, damping: 30.5 }`                 | switch thumb, segmented indicator, menu and dialog enter, calendar selection, check settle |
-| `smooth`     | 0.45 / 0          | `{ mass: 1, stiffness: 195, damping: 27.9 }`                 | layout reflow, list insert and remove, snackbar enter                                      |
-| `release`    | 0.40 / 0.20       | `{ mass: 1, stiffness: 247, damping: 25.1 }` plus `velocity` | every settle after a drag: sheet, snackbar, swipe row, reorder drop                        |
-| `emphasized` | 0.50 / 0.30       | `{ mass: 1, stiffness: 158, damping: 17.6 }`                 | signature moments only                                                                     |
+| Token        | d / b             | Config                                                       | Use                                                                               |
+| ------------ | ----------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `press`      | 0.15 / ratio 0.86 | `{ mass: 1, stiffness: 1755, damping: 72 }`                  | press scale, switch thumb squash, reorder lift and drop                           |
+| `snappy`     | 0.35 / 0.15       | `{ mass: 1, stiffness: 322, damping: 30.5 }`                 | switch thumb, segmented indicator, dialog enter, calendar selection, check settle |
+| `smooth`     | 0.45 / 0          | `{ mass: 1, stiffness: 195, damping: 27.9 }`                 | layout reflow, list insert and remove, snackbar enter                             |
+| `release`    | 0.40 / 0.20       | `{ mass: 1, stiffness: 247, damping: 25.1 }` plus `velocity` | every settle after a drag: sheet, snackbar, swipe row, reorder drop; menu enter   |
+| `emphasized` | 0.50 / 0.30       | `{ mass: 1, stiffness: 158, damping: 17.6 }`                 | signature moments only                                                            |
 
 Timing, only where a spring is wrong:
 
-- Fade: opacity or color only, 150 ms in, 120 ms out, `Easing.bezier(0.23, 1, 0.32, 1)`. Crossfades, tone colors, scrims.
+- Fade: opacity or color only, 150 ms in, 120 ms out, `MOTION_EASE_OUT` (`Easing.bezier(0.23, 1, 0.32, 1)`). Crossfades, tone colors, scrims.
+- Menu enter fade: `MOTION_DURATION_MS.menuEnterFade` (120 ms), same curve. Makes a dropdown menu opaque before it is half grown.
 - Exit: an element leaving for good, `MOTION_DURATION_MS.exit` (160 ms), same curve. Exits are faster than entries.
 - Linear: values bound to time (rest timer ring, progress), never UI movement.
 
@@ -81,7 +82,7 @@ setting of its own.
 
 - Screens: push `slide_from_right`, modal `slide_from_bottom`, set explicitly on every stack screen; `'none'` under Reduce Motion.
 - Bottom sheets: shared `animationConfigs` from `release` with `overshootClamping`, so release velocity carries through on both platforms and an open never rises past its snap point.
-- Dropdown menu: grows from the trigger corner, scale 0.94 to 1 and y -6 to 0 with `snappy`; scrim fades; exit scales to 0.97 with the exit timing.
+- Dropdown menu: unfolds from the trigger corner like an iOS pull-down menu, scale 0.4 to 1 with `release` (slight overshoot) and opacity over `menuEnterFade`; scrim fades; exit shrinks toward the trigger to 0.7 with the exit timing. The menu stays mounted while its trigger is on screen; the trigger's tap measures, places and animates it on the UI thread, and React hears of an open or close only after the fade, since its render would hold the first frames. A menu that fits on neither side is moved onto the screen and still grows from its trigger.
 - Alert dialog: in place, scale 0.94 to 1 with `snappy`; scrim fades; exit timing.
 - Snackbar: rises 10 px with `smooth`; leaves down with the exit timing or the swipe's velocity.
 - Lists: insert fades in from 8 px below with `smooth`; remove fades with the exit timing; neighbours reflow with `LinearTransition.springify()` at `smooth`; reorder lifts with `press` to scale 1.03, neighbours shift with `smooth`, drop settles with `release`.

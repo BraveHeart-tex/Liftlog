@@ -1,19 +1,19 @@
 import { Button } from '@/src/components/ui/button';
 import { Icon } from '@/src/components/ui/icon';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_EASE_OUT
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { iconSizes } from '@/src/theme/sizes';
 import { LinkIcon } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useSharedValue,
   withTiming
 } from 'react-native-reanimated';
-
-const pairControlEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
 
 interface PairWithNextControlProps {
   isReordering: boolean;
@@ -38,7 +38,7 @@ export function PairWithNextControl({
           duration: isReordering
             ? MOTION_DURATION_MS.pressOut
             : MOTION_DURATION_MS.pressIn,
-          easing: pairControlEaseOut
+          easing: MOTION_EASE_OUT
         });
   }, [isReordering, reduceMotion, visibilityProgress]);
 

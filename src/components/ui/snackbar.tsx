@@ -7,7 +7,8 @@ import {
 } from '@/src/components/ui/snackbar-swipe';
 import {
   MOTION_DURATION_MS,
-  MOTION_SPRING
+  MOTION_SPRING,
+  MOTION_EASE_OUT
 } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
@@ -53,7 +54,6 @@ const SNACKBAR_ENTER_OFFSET = 10;
 const SNACKBAR_EXIT_OFFSET = 6;
 const SNACKBAR_ENTER_EASING = ReanimatedEasing.bezier(0.2, 0.8, 0.2, 1);
 const SNACKBAR_EXIT_EASING = ReanimatedEasing.bezier(0.4, 0, 1, 1);
-const SNACKBAR_DRAG_EASE_OUT = ReanimatedEasing.bezier(0.23, 1, 0.32, 1);
 const SNACKBAR_DISMISS_EXTRA_OFFSET = 24;
 const SNACKBAR_FALLBACK_HEIGHT = 56;
 const SNACKBAR_DRAG_ACTIVE_OFFSET = 8;
@@ -391,7 +391,7 @@ export function SnackbarHost() {
       } else if (!isSwipeDismissing) {
         dragY.value = withTiming(0, {
           duration: MOTION_DURATION_MS.exit,
-          easing: SNACKBAR_DRAG_EASE_OUT
+          easing: MOTION_EASE_OUT
         });
       }
 

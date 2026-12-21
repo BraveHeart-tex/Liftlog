@@ -2,12 +2,14 @@ import {
   getSetFormToneColor,
   getSetFormToneRange
 } from '@/src/features/workouts/set-entry/components/set-form/set-form.utils';
-import { MOTION_DURATION_MS } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_DURATION_MS,
+  MOTION_EASE_OUT
+} from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { cn } from '@/src/lib/utils/cn.utils';
 import { useEffect, useRef, type ReactNode } from 'react';
 import Animated, {
-  Easing,
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
@@ -23,7 +25,7 @@ export interface SetFormFieldColors {
 
 const toneFade = {
   duration: MOTION_DURATION_MS.standard,
-  easing: Easing.bezier(0.23, 1, 0.32, 1)
+  easing: MOTION_EASE_OUT
 };
 
 // Fades from the color on screen straight to the new tone's colors, so a

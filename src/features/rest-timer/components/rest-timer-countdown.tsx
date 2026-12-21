@@ -1,6 +1,9 @@
 import { Text } from '@/src/components/ui/text';
 import { subscribeToRestTimerCompletionBeats } from '@/src/features/rest-timer/rest-timer-completion-beats';
-import { MOTION_SPRING } from '@/src/lib/animations/motion.constants';
+import {
+  MOTION_SPRING,
+  MOTION_EASE_OUT
+} from '@/src/lib/animations/motion.constants';
 import { cn } from '@/src/lib/utils/cn.utils';
 import { formatTime } from '@/src/lib/utils/format-time.utils';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
@@ -47,9 +50,8 @@ const MAX_SWEEP_DEGREES = 359.9;
 const COMPLETION_PULSE_SCALE = 1.04;
 const COMPLETION_DIM_OPACITY = 0.6;
 // Fade timing: 120 ms out, 150 ms in, on the shared ease-out curve.
-const fadeEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
-const completionDimOut = { duration: 120, easing: fadeEaseOut };
-const completionDimIn = { duration: 150, easing: fadeEaseOut };
+const completionDimOut = { duration: 120, easing: MOTION_EASE_OUT };
+const completionDimIn = { duration: 150, easing: MOTION_EASE_OUT };
 
 function getProgressFromMs({
   remainingMs,

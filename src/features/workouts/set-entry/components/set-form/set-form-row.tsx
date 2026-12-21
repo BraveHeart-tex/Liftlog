@@ -23,7 +23,8 @@ import type { SetFormRow as SetFormRowModel } from '@/src/features/workouts/set-
 import { getFieldHeaderLabel } from '@/src/features/workouts/set-entry/components/set-form/set-form.utils';
 import {
   MOTION_DURATION_MS,
-  MOTION_SPRING
+  MOTION_SPRING,
+  MOTION_EASE_OUT
 } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { triggerHapticThreshold } from '@/src/lib/haptics/haptics';
@@ -33,7 +34,6 @@ import { useEffect, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import ReanimatedSwipeable from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Animated, {
-  Easing,
   FadeIn,
   FadeInUp,
   FadeOut,
@@ -48,7 +48,6 @@ const TRAILING_REGION_WIDTH = 56;
 // Past the actions the row moves a quarter of the finger's travel.
 const SWIPE_OVERSHOOT_FRICTION = 4;
 const swipeSettleSpring: Record<string, unknown> = { ...MOTION_SPRING.release };
-const rowEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
 const rowEntering = FadeInUp.springify()
   .mass(MOTION_SPRING.smooth.mass)
   .stiffness(MOTION_SPRING.smooth.stiffness)
@@ -57,23 +56,25 @@ const rowEntering = FadeInUp.springify()
     opacity: 0,
     transform: [{ translateY: 8 }]
   });
-const rowExiting = FadeOut.duration(MOTION_DURATION_MS.exit).easing(rowEaseOut);
+const rowExiting = FadeOut.duration(MOTION_DURATION_MS.exit).easing(
+  MOTION_EASE_OUT
+);
 const rowLayout = LinearTransition.springify()
   .mass(MOTION_SPRING.smooth.mass)
   .stiffness(MOTION_SPRING.smooth.stiffness)
   .damping(MOTION_SPRING.smooth.damping);
 const saveStateEntering = FadeIn.duration(MOTION_DURATION_MS.pressIn).easing(
-  rowEaseOut
+  MOTION_EASE_OUT
 );
 const saveStateExiting = FadeOut.duration(MOTION_DURATION_MS.pressOut).easing(
-  rowEaseOut
+  MOTION_EASE_OUT
 );
 const emptyInputSelection = { start: 0, end: 0 };
 const CHECK_SETTLE_FROM_SCALE = 0.8;
 const PERSONAL_RECORD_MARK_FROM_SCALE = 0.6;
 const personalRecordMarkFade = {
   duration: MOTION_DURATION_MS.standard,
-  easing: rowEaseOut
+  easing: MOTION_EASE_OUT
 };
 
 interface SetFormRowProps {

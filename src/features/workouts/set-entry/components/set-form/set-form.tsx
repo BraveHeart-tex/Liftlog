@@ -16,7 +16,8 @@ import type { SetCommitResult } from '@/src/features/workouts/set-entry/componen
 import { useSetFormController } from '@/src/features/workouts/set-entry/components/set-form/use-set-form-controller';
 import {
   MOTION_DURATION_MS,
-  MOTION_SPRING
+  MOTION_SPRING,
+  MOTION_EASE_OUT
 } from '@/src/lib/animations/motion.constants';
 import { useReducedMotion } from '@/src/lib/animations/use-reduced-motion.hook';
 import { useAppTheme } from '@/src/theme/app-theme-provider';
@@ -24,19 +25,17 @@ import { PlusIcon } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Animated, {
-  Easing,
   FadeIn,
   FadeOut,
   Keyframe,
   LinearTransition
 } from 'react-native-reanimated';
 
-const formEaseOut = Easing.bezier(0.23, 1, 0.32, 1);
 const formStateEntering = FadeIn.duration(MOTION_DURATION_MS.standard).easing(
-  formEaseOut
+  MOTION_EASE_OUT
 );
 const formStateExiting = FadeOut.duration(MOTION_DURATION_MS.exit).easing(
-  formEaseOut
+  MOTION_EASE_OUT
 );
 const emptyStateEntering = new Keyframe({
   0: {
@@ -46,7 +45,7 @@ const emptyStateEntering = new Keyframe({
   100: {
     opacity: 1,
     transform: [{ scale: 1 }],
-    easing: formEaseOut
+    easing: MOTION_EASE_OUT
   }
 }).duration(MOTION_DURATION_MS.standard);
 const emptyStateExiting = new Keyframe({
@@ -57,7 +56,7 @@ const emptyStateExiting = new Keyframe({
   100: {
     opacity: 0,
     transform: [{ scale: 0.97 }],
-    easing: formEaseOut
+    easing: MOTION_EASE_OUT
   }
 }).duration(MOTION_DURATION_MS.exit);
 const formLayout = LinearTransition.springify()

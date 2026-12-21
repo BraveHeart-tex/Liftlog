@@ -1,9 +1,15 @@
+import { Easing } from 'react-native-reanimated';
+
 export const MOTION_DURATION_MS = {
   pressIn: 120,
   pressOut: 100,
+  menuEnterFade: 120,
   exit: 160,
   standard: 180
 } as const;
+
+// The ease-out curve every Fade and Exit timing shares (docs/motion.md#tokens).
+export const MOTION_EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 interface MotionSpringConfig {
   mass: 1;

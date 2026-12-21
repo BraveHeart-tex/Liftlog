@@ -295,7 +295,7 @@ Sheets use a Steel Plate or Clean White surface, 20px top corners, a short tonal
 
 ### Feedback
 
-Snackbars float above the screen with a restrained shadow, border, and slim Ignition Orange status rail. Set-entry fields animate between neutral, valid, committed, and error tones; a successful save may use one brief spring pulse. Switch thumbs, dropdown menus and alert dialogs enter on the `snappy` spring; colors and scrims fade, and exits use timing. Haptics reinforce selected high-value actions without becoming constant noise.
+Snackbars float above the screen with a restrained shadow, border, and slim Ignition Orange status rail. Set-entry fields animate between neutral, valid, committed, and error tones; a successful save may use one brief spring pulse. Switch thumbs and alert dialogs enter on the `snappy` spring, and dropdown menus unfold from their trigger on the `release` spring; colors and scrims fade, and exits use timing. Haptics reinforce selected high-value actions without becoming constant noise.
 
 ## Do's and Don'ts
 
